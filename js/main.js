@@ -7,7 +7,7 @@ import { APP_NAME } from "./config.js";
 import { refreshReminders, startReminders } from "./desktop.js";
 import { isStandalone } from "./host.js";
 import { h, mount } from "./lib/dom.js";
-import { prepareOffline } from "./offline.js";
+import { applyUpdate, hasUpdateReady, prepareOffline } from "./offline.js";
 import { flushNow, getState, init, saveLocalNow, subscribe } from "./store.js";
 import { renderChat } from "./views/chat.js";
 import { renderHome } from "./views/home.js";
@@ -103,6 +103,12 @@ function render() {
   renderTopbar();
   renderTabs();
   if (isStageOpen() || isTyping()) return;
+  if (hasUpdateReady()) {
+    // A new release arrived while the app was open: load it now, between two activities.
+    saveLocalNow();
+    applyUpdate();
+    return;
+  }
   renderView();
 }
 
@@ -132,7 +138,7 @@ function reminderSnapshot() {
 
 async function boot() {
   // First of all: the offline copy must come to be even if something below fails.
-  prepareOffline();
+  prepareOffline(requestRender);
   subscribe(requestRender);
   window.addEventListener("hashchange", () => {
     byId("view").scrollTop = 0;

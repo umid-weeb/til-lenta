@@ -2,7 +2,7 @@
 // version that changes whenever any file does, so a new release replaces the
 // old copy as a whole and the app never runs a mix of two releases.
 
-const VERSION = "48b223489f35";
+const VERSION = "89ad2dcac14f";
 const FILES = ["css/app.css", "data/dialogs.js", "data/grammar.js", "data/media.js", "data/words.js", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "index.html", "js/actions.js", "js/app.js", "js/audio.js", "js/backup.js", "js/config.js", "js/core/backup.js", "js/core/day.js", "js/core/decks.js", "js/core/gender.js", "js/core/merge.js", "js/core/plan.js", "js/core/session.js", "js/core/srs.js", "js/desktop.js", "js/host.js", "js/lib/dom.js", "js/main.js", "js/offline.js", "js/store.js", "js/views/backupcard.js", "js/views/chat.js", "js/views/deckcard.js", "js/views/dialog.js", "js/views/extras.js", "js/views/grammar.js", "js/views/home.js", "js/views/lessons.js", "js/views/parts.js", "js/views/progress.js", "js/views/quiz.js", "js/views/reminders.js", "js/views/settings.js", "js/views/stage.js", "js/views/study.js", "js/views/summary.js", "js/views/webapp.js", "manifest.webmanifest"];
 const CACHE_PREFIX = "til-lenta-";
 const APP_CACHE = `${CACHE_PREFIX}app-${VERSION}`;
