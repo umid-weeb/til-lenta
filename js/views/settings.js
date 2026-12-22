@@ -1,10 +1,12 @@
 // "Sozlama": pace, voice, reminders, word lists, sync state, reset.
 
+import { usesAccounts } from "../account.js";
 import { currentDeck } from "../app.js";
 import { audioStatus, speak } from "../audio.js";
 import { isStandalone } from "../host.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { getState, getSyncError, pendingCount, resetSpace, savePrefs } from "../store.js";
+import { accountCard } from "./accountcard.js";
 import { backupCard } from "./backupcard.js";
 import { deckCard } from "./deckcard.js";
 import { remindersCard } from "./reminders.js";
@@ -30,6 +32,13 @@ const VOICE_ERRORS = Object.freeze({
 const VOICE_NAMES = Object.freeze({ device: "qurilma ovozi", claude: "Claude ovozi" });
 const TEST_PHRASE = "Привет! Как дела?";
 const CLAUDE_VOICE = "claude";
+// Why the last attempt to save to the account failed, in words; other codes are shown as they are.
+const SYNC_ERROR_TEXT = Object.freeze({
+  unavailable: "serverga ulanib bo'lmadi",
+  server_error: "serverda xato chiqdi",
+  quota: "akkauntdagi joy to'ldi (ustozingga ayt)",
+  too_large: "bitta to'plam juda kattalashib ketdi",
+});
 
 /** Whether the reset button has been pressed once and waits for confirmation. */
 let isResetArmed = false;
@@ -76,20 +85,26 @@ function voiceCard(prefs) {
   );
 }
 
+/** Progress that belongs to this device alone: the app on its own address with no accounts. */
+const isDeviceOnly = () => isStandalone() && !usesAccounts();
+
 function syncCard(state) {
   const waiting = pendingCount();
+  const offline = usesAccounts()
+    ? "Hozir serverga ulanib bo'lmadi: javoblaring shu qurilmada turibdi va internet kelganda o'zi yuboriladi."
+    : "Hozir faqat shu qurilmada saqlanyapti. Claude ichida ochilganda hisobingga bog'lanadi.";
   const text = state.status === "synced"
     ? waiting > 0 ? "Saqlanmoqda…" : "Hammasi saqlangan. Mac va iPhone'da bir xil ko'rinadi."
     : state.status === "loading"
       ? "Ulanmoqda…"
-      : "Hozir faqat shu qurilmada saqlanyapti. Claude ichida ochilganda hisobingga bog'lanadi.";
+      : offline;
   const error = getSyncError();
   return h(
     "section",
     { class: "card stack" },
     h("h2", { class: "title" }, "Saqlash"),
     h("p", { class: "small" }, text),
-    error ? h("p", { class: "muted small" }, `So'nggi urinish xatosi: ${error}. Ilova o'zi qayta urinadi.`) : null,
+    error ? h("p", { class: "muted small" }, `So'nggi urinish xatosi: ${SYNC_ERROR_TEXT[error] ?? error}. Ilova o'zi qayta urinadi.`) : null,
   );
 }
 
@@ -108,7 +123,7 @@ function resetCard(view) {
     "section",
     { class: "card stack" },
     h("h2", { class: "title" }, "Noldan boshlash"),
-    h("p", { class: "muted small" }, `«${deck.name}» bo'yicha barcha natija, ketma-ketlik va takrorlash jadvali o'chadi. ${isStandalone() ? "Faqat oldin olingan zaxira faylidan qaytarish mumkin." : "Buni qaytarib bo'lmaydi."}`),
+    h("p", { class: "muted small" }, `«${deck.name}» bo'yicha barcha natija, ketma-ketlik va takrorlash jadvali o'chadi. ${isDeviceOnly() ? "Faqat oldin olingan zaxira faylidan qaytarish mumkin." : "Barcha qurilmalaringda o'chadi. Buni qaytarib bo'lmaydi."}`),
     isResetArmed
       ? h("div", { class: "row" }, h("button", { class: "btn grow hot", onclick: reset }, "Ha, o'chirilsin"), h("button", { class: "btn grow ghost", onclick: () => { isResetArmed = false; renderSettings(view); } }, "Bekor"))
       : h("button", { class: "btn block line", onclick: arm }, "Natijalarni o'chirish"),
@@ -117,7 +132,8 @@ function resetCard(view) {
 
 export function renderSettings(view) {
   const state = getState();
-  // On its own the app has no account to save to: a backup file takes that place.
-  const storage = isStandalone() ? backupCard(() => renderSettings(view)) : syncCard(state);
-  mount(view, paceCard(state.prefs), voiceCard(state.prefs), storage, remindersCard(), deckCard(), resetCard(view));
+  const redraw = () => renderSettings(view);
+  // With no account to save to, a backup file takes that place.
+  const storage = isDeviceOnly() ? backupCard(redraw) : syncCard(state);
+  mount(view, accountCard(redraw), paceCard(state.prefs), voiceCard(state.prefs), storage, remindersCard(), deckCard(), resetCard(view));
 }

@@ -28,7 +28,8 @@ function stat(value, label) {
   return h("div", { class: "stat" }, h("span", { class: "num" }, String(value)), h("span", null, label));
 }
 
-function heat(day, days) {
+/** The calendar of the last five weeks. @param day result of buildDay  @param days the deck's saved days */
+export function heat(day, days) {
   const cells = Array.from({ length: HEAT_DAYS }, (_, index) => {
     const number = day.today - (HEAT_DAYS - 1) + index;
     const status = number === day.today ? day.status : days[number]?.st ?? 0;
@@ -50,7 +51,8 @@ function heat(day, days) {
   );
 }
 
-function stages(deck, cards) {
+/** How many words sit at each review stage. */
+export function stages(deck, cards) {
   const counts = stageCounts(deck, cards, STAGES.length);
   const total = Math.max(1, deck.words.length);
   return h(

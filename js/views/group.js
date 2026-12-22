@@ -1,0 +1,126 @@
+// The teacher's panel, inside one group: who studied today, and adding students.
+
+import { ROLE, signedIn } from "../account.js";
+import { groupTotals, readRoster } from "../core/summary.js";
+import { dayNumber } from "../core/srs.js";
+import { h, mount, toast } from "../lib/dom.js";
+import { change, findGroup, staffState } from "../staff.js";
+import { attempt, backLink, dangerButton, displayName, field, foldable, givenPasswordField, makePassword, statusLine } from "./forms.js";
+import { handoverCard, showCredentials } from "./handover.js";
+import { studentRow } from "./roster.js";
+
+const LOOSE = "loose";
+const emptyDraft = (place = "") => ({ place, isAdding: false, name: "", username: "", password: "" });
+
+/** The "add a student" form: for which group it is, whether it is open, what was typed. */
+let draft = emptyDraft();
+/** The group name being edited, and for which group. */
+let renaming = { id: "", name: "" };
+
+function draftFor(place) {
+  if (draft.place !== place) draft = emptyDraft(place);
+  return draft;
+}
+
+function renamingOf(group) {
+  if (renaming.id !== group.id) renaming = { id: group.id, name: group.name };
+  return renaming;
+}
+
+function stat(value, label) {
+  return h("div", { class: "stat" }, h("span", { class: "num" }, String(value)), h("span", null, label));
+}
+
+/**
+ * The "add a student" block: a button, then a form. Also used for students in no group.
+ * @param {string | null} groupId
+ */
+export function addStudent(groupId, redraw) {
+  const place = groupId ?? LOOSE;
+  const current = draftFor(place);
+  if (!current.isAdding) {
+    return h("button", { class: "btn block ghost", onclick: () => { draft = { ...current, isAdding: true, password: makePassword(ROLE.student) }; redraw(); } }, "+ O'quvchi qo'shish");
+  }
+  const status = statusLine();
+  const submit = async (event) => {
+    event.preventDefault();
+    const account = { role: ROLE.student, name: current.name.trim(), username: current.username.trim().toLowerCase(), password: current.password };
+    const isDone = await attempt(status, () => change("account_create", { ...account, group_id: groupId }));
+    if (!isDone) return;
+    showCredentials(account);
+    draft = emptyDraft(place);
+    redraw();
+  };
+  return h(
+    "form",
+    { class: "card stack", onsubmit: submit, novalidate: true },
+    h("h2", { class: "title sm" }, "Yangi o'quvchi"),
+    field(current, { label: "Ismi", key: "name", placeholder: "Ali Valiyev" }),
+    field(current, { label: "Username", key: "username", placeholder: "ali.valiyev", hint: "Shu bilan kiradi: lotin harflari, raqam, nuqta." }),
+    givenPasswordField(current, "password", ROLE.student, redraw),
+    status,
+    h(
+      "div",
+      { class: "row" },
+      h("button", { class: "btn grow", type: "submit" }, "Qo'shish"),
+      h("button", { class: "btn grow ghost", type: "button", onclick: () => { current.isAdding = false; redraw(); } }, "Bekor"),
+    ),
+  );
+}
+
+function settings(group, redraw) {
+  const current = renamingOf(group);
+  const status = statusLine();
+  const rename = async (event) => {
+    event.preventDefault();
+    if (!(await attempt(status, () => change("group_update", { id: group.id, name: current.name.trim() })))) return;
+    toast("Nomi o'zgardi");
+    redraw();
+  };
+  const remove = async () => {
+    if (await attempt(status, () => change("group_update", { id: group.id, delete: true }))) location.hash = "guruhlar";
+  };
+  return foldable(
+    `group:${group.id}`,
+    "Guruh sozlamalari",
+    h(
+      "form",
+      { class: "stack spaced", onsubmit: rename, novalidate: true },
+      field(current, { label: "Guruh nomi", key: "name" }),
+      h("button", { class: "btn block ghost", type: "submit" }, "Nomini saqlash"),
+      status,
+      dangerButton(`group:${group.id}`, "Guruhni o'chirish", "Ha, o'chirilsin", remove, redraw),
+      h("p", { class: "muted small" }, "O'quvchilar va ularning natijalari o'chmaydi: ular guruhsiz bo'lib qoladi."),
+    ),
+  );
+}
+
+export function renderGroup(view, groupId) {
+  const redraw = () => renderGroup(view, groupId);
+  const group = findGroup(groupId);
+  if (!group) {
+    const text = staffState().overview ? "Bu guruh topilmadi." : "Yuklanmoqda…";
+    mount(view, backLink("Guruhlar", "guruhlar"), h("p", { class: "muted" }, text));
+    return;
+  }
+  const roster = readRoster(group.students, dayNumber());
+  const totals = groupTotals(roster);
+  const isAdmin = signedIn()?.role === ROLE.superadmin;
+  mount(
+    view,
+    backLink("Guruhlar", "guruhlar"),
+    h(
+      "header",
+      { class: "stack tight" },
+      h("h1", { class: "title" }, group.name),
+      isAdmin ? h("p", { class: "muted small" }, `Ustoz: ${displayName(group.teacher)}`) : null,
+    ),
+    h("div", { class: "stats" }, stat(totals.count, "o'quvchi"), stat(`${totals.done}/${totals.count}`, "bugun qildi"), stat(`${totals.percent}%`, "o'zlashtirish")),
+    handoverCard(redraw),
+    roster.length > 0
+      ? h("section", { class: "people" }, roster.map(studentRow))
+      : h("p", { class: "muted" }, "Bu guruhda hali o'quvchi yo'q. Pastdan qo'sh."),
+    addStudent(group.id, redraw),
+    settings(group, redraw),
+  );
+}

@@ -1,0 +1,40 @@
+# A free database project is paused after a week without requests. One small
+# request a day keeps this one awake. Written by tools/build_web.py: change
+# standalone/keepalive.template.yml, not this file.
+name: Keep the database awake
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+env:
+  BACKEND_URL: "https://kbaingjnzvpedggwrzuh.supabase.co"
+  BACKEND_KEY: "sb_publishable_wexurkO8HviuoDUBrIbmCA_jDDJ2Yx9"
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the backend whether it is there
+        run: |
+          answer=$(curl --silent --show-error --fail-with-body --max-time 30 \
+            --retry 3 --retry-all-errors \
+            --request POST "$BACKEND_URL/rest/v1/rpc/til_lenta" \
+            --header "Content-Type: application/json" \
+            --header "apikey: $BACKEND_KEY" \
+            --header "Authorization: Bearer $BACKEND_KEY" \
+            --data '{"payload":{"action":"ping"}}')
+          echo "$answer"
+          echo "$answer" | grep -Eq '"ok" *: *true'
+      # A schedule is switched off after 60 days without changes in the
+      # repository; switching it on again each day restarts that count.
+      - name: Keep this schedule switched on
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"

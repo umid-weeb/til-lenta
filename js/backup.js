@@ -92,8 +92,11 @@ function restoreSpace(deckId, incoming) {
   };
 }
 
-/** Fold a checked backup into this device's progress; nothing here is lost. */
-function applyBackup(backup) {
+/**
+ * Fold a checked backup into the progress this device shows; nothing here is lost.
+ * @returns {{cards: number, decks: number, homeless: number}}
+ */
+export function foldBackup(backup) {
   const wasEmpty = progressCount() === 0;
   const newDecks = Object.entries(backup.decks).filter(([deckId]) => !getState().decks[deckId]);
   for (const [deckId, meta] of newDecks) saveDeck(deckId, meta, backup.deckItems[deckId]);
@@ -114,6 +117,6 @@ export async function restoreBackup(file, now = Date.now()) {
   if (file.size > MAX_FILE_BYTES) return { ok: false, reason: "too_big" };
   const result = readBackup(await file.text(), now);
   if (!result.ok) return result;
-  const { cards, decks, homeless } = applyBackup(result.backup);
+  const { cards, decks, homeless } = foldBackup(result.backup);
   return { ok: true, cards, decks, skipped: result.skipped + homeless };
 }

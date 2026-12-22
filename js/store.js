@@ -1,5 +1,7 @@
-// Progress store. The truth lives in the artifact database (per person, shared
-// by all their devices); localStorage is only a fast-start copy.
+// Progress store. The truth lives in a database (per person, shared by all
+// their devices): Claude's own inside Claude, the accounts backend when the app
+// runs on its own address and someone is signed in. localStorage is only a
+// fast-start copy, kept apart for every account.
 //
 // Safety rules:
 // - nothing is written until a snapshot that is not from cache has arrived;
@@ -9,18 +11,21 @@
 // - a patch stays in the local copy until its write has landed;
 // - a reset leaves a timestamp, and progress older than it is ignored everywhere.
 
+import { deckOfDocument as deckOf, resetCut } from "./core/docs.js";
 import { deepMerge, mergeCards, mergeDays, mergeTracks, packCard, patchSince, spaceSince } from "./core/merge.js";
-import { dayNumber } from "./core/srs.js";
 
-const LOCAL_KEY = "til-lenta:v1";
+/** Where progress is kept on a device that nobody is signed in on. */
+export const DEVICE_KEY = "til-lenta:v1";
 const FLUSH_DELAY_MS = 900;
 const LOCAL_SAVE_DELAY_MS = 400;
 const LOAD_TIMEOUT_MS = 10_000;
 const RETRY_DELAY_MS = 8_000;
-const MS_PER_SECOND = 1000;
+const REFUSED_RETRY_DELAY_MS = 10 * 60_000;
+// Refusals that the same write will meet again until something is freed or made smaller.
+const LASTING_WRITE_ERRORS = Object.freeze(["quota", "too_large"]);
 const MAX_LISTEN_DELAY_MS = 5 * 60_000;
 // After these the database is gone for this page load; listening again cannot help.
-const FINAL_LISTENER_ERRORS = Object.freeze(["revoked", "invalid_argument", "not_granted"]);
+const FINAL_LISTENER_ERRORS = Object.freeze(["revoked", "invalid_argument", "not_granted", "unauthorized"]);
 
 export const DEFAULT_PREFS = Object.freeze({
   deck: "ru",
@@ -36,7 +41,9 @@ let state = { status: "loading", prefs: { ...DEFAULT_PREFS }, decks: {}, spaces:
 let pending = {}; // patches waiting to be written, by document id
 let sending = {}; // patches being written right now
 let collection = null;
-let hasHost = false; // false when the page runs on its own, with no Claude account behind it
+let localKey = DEVICE_KEY;
+let hasStarted = false; // true once init() has read the local copy
+let hasHost = false; // false when the page runs on its own with nobody signed in
 let definitive = false;
 let blockedUntil = 0;
 let isFlushing = false;
@@ -87,22 +94,13 @@ function withSpace(deckId, update) {
 
 const omit = (entries, test) => Object.fromEntries(Object.entries(entries).filter(([id]) => !test(id)));
 
-/** The deck a progress document belongs to; null for prefs and item lists. */
-function deckOf(id) {
-  if (id === "prefs" || id.startsWith("items_")) return null;
-  return /^(.+)_(?:meta|c[A-Za-z0-9]+)$/.exec(id)?.[1] ?? null;
-}
-
-function resetPoint(deckId) {
-  const at = state.resets[deckId] ?? 0;
-  return at ? { seconds: Math.floor(at / MS_PER_SECOND), day: dayNumber(new Date(at)) } : { seconds: 0, day: 0 };
-}
+const resetPoint = (deckId) => resetCut(state.resets[deckId]);
 
 // ---- local copy -----------------------------------------------------------
 
 function loadLocal() {
   try {
-    const raw = localStorage.getItem(LOCAL_KEY);
+    const raw = localStorage.getItem(localKey);
     if (!raw) return;
     const saved = JSON.parse(raw);
     state = {
@@ -121,13 +119,16 @@ function loadLocal() {
 
 /** Write the fast-start copy right away; also called when the page is being hidden. */
 export function saveLocalNow() {
+  // Before init() the state is still empty and the key is not the account's
+  // yet: saving now would wipe the copy that init() is about to read.
+  if (!hasStarted) return;
   clearTimeout(localTimer);
   const hadFailed = localSaveFailed;
   try {
     const { prefs, decks, spaces, deckItems, resets } = state;
     const unsent = { ...sending };
     for (const [id, patch] of Object.entries(pending)) unsent[id] = deepMerge(unsent[id] ?? {}, patch);
-    localStorage.setItem(LOCAL_KEY, JSON.stringify({ prefs, decks, spaces, deckItems, resets, pending: unsent }));
+    localStorage.setItem(localKey, JSON.stringify({ prefs, decks, spaces, deckItems, resets, pending: unsent }));
     localSaveFailed = false;
   } catch {
     // Storage full or unavailable. With an account the database still holds the
@@ -288,7 +289,7 @@ async function flushOne(id) {
     if (sending[id]) pending = { ...pending, [id]: deepMerge(patch, pending[id] ?? {}) };
   } finally {
     sending = omit(sending, (key) => key === id);
-    if (hasFailed) blockedUntil = Date.now() + RETRY_DELAY_MS;
+    if (hasFailed) blockedUntil = Date.now() + (LASTING_WRITE_ERRORS.includes(syncError) ? REFUSED_RETRY_DELAY_MS : RETRY_DELAY_MS);
     scheduleLocalSave();
     emit();
   }
@@ -338,9 +339,23 @@ function goLocal(error) {
   if (state.status === "loading") setState({ ...state, status: "local" });
 }
 
-export async function init() {
+/**
+ * @param {{collection: object, localKey: string} | null} account  the signed-in
+ *   account's documents and the name of its copy on this device; null when the
+ *   app runs inside Claude or with nobody signed in
+ */
+export async function init(account = null) {
+  if (account) localKey = account.localKey;
   loadLocal();
+  hasStarted = true;
   emit();
+  if (account) {
+    hasHost = true;
+    collection = account.collection;
+    loadTimer = setTimeout(goLocal, LOAD_TIMEOUT_MS);
+    listen();
+    return;
+  }
   const claude = globalThis.window?.claude;
   if (!claude?.use) {
     goLocal();
