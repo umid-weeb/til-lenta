@@ -1,0 +1,90 @@
+// Everything that changes saved progress goes through here.
+
+import { currentDay, currentDeck } from "./app.js";
+import { bucketOf } from "./core/decks.js";
+import { RESULT } from "./core/session.js";
+import { graduate, markKnown, review } from "./core/srs.js";
+import { patchDay, saveCard, saveTrack, space } from "./store.js";
+
+const XP_PER_ANSWER = 10;
+const XP_COMBO_BONUS = 5;
+const COMBO_FOR_BONUS = 3;
+const XP_PER_ACTIVITY = 30;
+
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+function bump(patch) {
+  const deck = currentDeck();
+  const day = currentDay();
+  const increased = Object.fromEntries(
+    Object.entries(patch).map(([key, amount]) => [key, (day.entry[key] ?? 0) + amount]),
+  );
+  patchDay(deck.id, day.today, increased);
+}
+
+/** Store the day's status once it rises (none -> minimal -> full). */
+export function refreshStatus() {
+  const deck = currentDeck();
+  const day = currentDay();
+  if (day.status > (day.entry.st ?? 0)) patchDay(deck.id, day.today, { st: day.status });
+}
+
+/** Fix today's quota the first time the learner starts studying. */
+export function startDay() {
+  const deck = currentDeck();
+  const day = currentDay();
+  if (day.entry.q === undefined) patchDay(deck.id, day.today, { q: day.plannedQuota });
+  refreshStatus();
+}
+
+export function countAnswer(correct, combo) {
+  const bonus = correct && combo >= COMBO_FOR_BONUS ? XP_COMBO_BONUS : 0;
+  bump({ a: 1, x: correct ? XP_PER_ANSWER + bonus : 0 });
+}
+
+/** Save what a finished queue item means for its card. */
+export function applyResult({ id, result }) {
+  const deck = currentDeck();
+  const item = deck.byId.get(id);
+  if (!item) return;
+  const day = currentDay();
+  const card = space(deck.id).cards[id];
+  const now = nowSeconds();
+  const save = (next) => saveCard(deck.id, bucketOf(item), id, next);
+
+  if (result === RESULT.graduated) {
+    save(graduate(day.today, now));
+    bump({ n: 1 });
+  } else if (result === RESULT.known) {
+    save(markKnown(day.today, now));
+    bump({ k: 1 });
+  } else if (card) {
+    save(review(card, result === RESULT.reviewedOk, day.today, now));
+    bump({ r: 1 });
+  }
+  refreshStatus();
+}
+
+/** Put dialogue phrases into the review cycle, as if learned today. */
+export function addPhrases(ids) {
+  const deck = currentDeck();
+  const { today } = currentDay();
+  const cards = space(deck.id).cards;
+  for (const id of ids) {
+    const item = deck.byId.get(id);
+    if (item && !cards[id]) saveCard(deck.id, bucketOf(item), id, graduate(today, nowSeconds()));
+  }
+}
+
+/**
+ * Mark a lesson, dialogue, song or night replay as done today.
+ * @param track    "g" | "d" | "m" | "nt" | "gd"
+ * @param key      item number within the track
+ * @param dayField counter of the day entry to set
+ */
+export function finishActivity(track, key, dayField) {
+  const deck = currentDeck();
+  const day = currentDay();
+  if (space(deck.id).tracks[track]?.[key] === undefined) saveTrack(deck.id, track, String(key), day.today);
+  if (!day.entry[dayField]) patchDay(deck.id, day.today, { [dayField]: 1, x: (day.entry.x ?? 0) + XP_PER_ACTIVITY });
+}

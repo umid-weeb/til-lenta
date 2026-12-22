@@ -1,0 +1,74 @@
+// Offline copy of the standalone app. The build fills in the file list and a
+// version that changes whenever any file does, so a new release replaces the
+// old copy as a whole and the app never runs a mix of two releases.
+
+const VERSION = "48b223489f35";
+const FILES = ["css/app.css", "data/dialogs.js", "data/grammar.js", "data/media.js", "data/words.js", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "index.html", "js/actions.js", "js/app.js", "js/audio.js", "js/backup.js", "js/config.js", "js/core/backup.js", "js/core/day.js", "js/core/decks.js", "js/core/gender.js", "js/core/merge.js", "js/core/plan.js", "js/core/session.js", "js/core/srs.js", "js/desktop.js", "js/host.js", "js/lib/dom.js", "js/main.js", "js/offline.js", "js/store.js", "js/views/backupcard.js", "js/views/chat.js", "js/views/deckcard.js", "js/views/dialog.js", "js/views/extras.js", "js/views/grammar.js", "js/views/home.js", "js/views/lessons.js", "js/views/parts.js", "js/views/progress.js", "js/views/quiz.js", "js/views/reminders.js", "js/views/settings.js", "js/views/stage.js", "js/views/study.js", "js/views/summary.js", "js/views/webapp.js", "manifest.webmanifest"];
+const CACHE_PREFIX = "til-lenta-";
+const APP_CACHE = `${CACHE_PREFIX}app-${VERSION}`;
+const FONT_CACHE = `${CACHE_PREFIX}fonts`;
+const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
+const START_PAGE = "index.html";
+
+const absolute = (path) => new URL(path, self.registration.scope).href;
+
+/**
+ * Fetch one file past every cache on the way (the version in the address is
+ * new to the host's cache too) and keep it under its plain address.
+ */
+async function store(cache, path) {
+  const response = await fetch(`${absolute(path)}?v=${VERSION}`, { cache: "reload" });
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  // A fresh Response carries no address of its own, so the page sees the file under the address it asked for.
+  // Only the type is carried over: length and encoding headers describe the bytes on the wire, not this body.
+  const body = await response.blob();
+  const type = response.headers.get("Content-Type") ?? body.type;
+  await cache.put(absolute(path), new Response(body, { headers: { "Content-Type": type } }));
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(APP_CACHE)
+      .then((cache) => Promise.all(FILES.map((path) => store(cache, path))))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  const isOutdated = (name) => name.startsWith(CACHE_PREFIX) && name !== APP_CACHE && name !== FONT_CACHE;
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) => Promise.all(names.filter(isOutdated).map((name) => caches.delete(name))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+/** The app's own files: always from the stored copy; the network only for something the copy lacks. */
+async function fromApp(request) {
+  const cache = await caches.open(APP_CACHE);
+  const wanted = request.mode === "navigate" ? absolute(START_PAGE) : request.url;
+  return (await cache.match(wanted, { ignoreSearch: true })) ?? fetch(request);
+}
+
+/** Web fonts: the stored copy at once, refreshed in the background for next time. */
+function fromFonts(event) {
+  const address = event.request.url;
+  const stored = caches.open(FONT_CACHE).then((cache) => cache.match(address));
+  const fresh = fetch(address, { mode: "cors", credentials: "omit" }).then(async (response) => {
+    if (response.ok) await (await caches.open(FONT_CACHE)).put(address, response.clone());
+    return response;
+  });
+  // Keep the worker alive until the refresh is stored; offline it simply fails.
+  event.waitUntil(fresh.catch(() => undefined));
+  return stored.then((response) => response ?? fresh);
+}
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.href.startsWith(self.registration.scope)) event.respondWith(fromApp(request));
+  else if (FONT_HOSTS.includes(url.hostname)) event.respondWith(fromFonts(event));
+});

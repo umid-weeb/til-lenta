@@ -1,0 +1,123 @@
+// "Sozlama": pace, voice, reminders, word lists, sync state, reset.
+
+import { currentDeck } from "../app.js";
+import { audioStatus, speak } from "../audio.js";
+import { isStandalone } from "../host.js";
+import { h, mount, toast } from "../lib/dom.js";
+import { getState, getSyncError, pendingCount, resetSpace, savePrefs } from "../store.js";
+import { backupCard } from "./backupcard.js";
+import { deckCard } from "./deckcard.js";
+import { remindersCard } from "./reminders.js";
+
+const PACES = Object.freeze([
+  { id: "light", label: "Yengil", note: "Kuniga 20 tagacha yangi so'z. 1000 so'z taxminan 2 oyda." },
+  { id: "plan", label: "1 oy", note: "5 tadan boshlanib 48 tagacha o'sadi. 1000 so'z 31-34 kunda; oxirgi haftalarda kuniga 50-60 daqiqa." },
+  { id: "turbo", label: "Turbo", note: "Kuniga 60 tagacha. Faqat vaqting ko'p bo'lsa." },
+]);
+const VOICES = Object.freeze([
+  { id: "auto", label: "Avto" },
+  { id: "device", label: "Qurilma ovozi" },
+  { id: "claude", label: "Claude ovozi" },
+  { id: "off", label: "Ovozsiz" },
+]);
+const VOICE_ERRORS = Object.freeze({
+  no_device_voice: "Qurilmada bu til uchun ovoz topilmadi.",
+  device_silent: "Qurilma ovozi ishga tushmadi.",
+  no_claude_voice: "Claude ovozi bu yerda mavjud emas.",
+  rate_limited: "Claude ovozi limiti tugadi, birozdan keyin urin.",
+  not_granted: "Claude ovozi o'chirib qo'yilgan.",
+});
+const VOICE_NAMES = Object.freeze({ device: "qurilma ovozi", claude: "Claude ovozi" });
+const TEST_PHRASE = "Привет! Как дела?";
+const CLAUDE_VOICE = "claude";
+
+/** Whether the reset button has been pressed once and waits for confirmation. */
+let isResetArmed = false;
+
+function chips(options, active, onPick) {
+  return h("div", { class: "chips" }, options.map((option) => h("button", { "aria-pressed": String(option.id === active), onclick: () => onPick(option.id) }, option.label)));
+}
+
+function paceCard(prefs) {
+  const pace = PACES.find((option) => option.id === prefs.pace) ?? PACES[1];
+  return h(
+    "section",
+    { class: "card stack" },
+    h("h2", { class: "title" }, "Sur'at"),
+    chips(PACES, pace.id, (id) => savePrefs({ pace: id })),
+    h("p", { class: "muted small" }, pace.note),
+    h("p", { class: "muted small" }, "Sur'at faqat yangi so'zlar soniga ta'sir qiladi; takrorlar har doim o'z kunida keladi. Bugun boshlab qo'ygan bo'lsang, o'zgarish ertadan kuchga kiradi."),
+  );
+}
+
+function voiceCard(prefs) {
+  const result = h("p", { class: "muted small", role: "status" });
+  const test = async () => {
+    result.textContent = "Tinglab ko'r…";
+    const spoken = await speak(TEST_PHRASE, { lang: "ru" });
+    const status = audioStatus();
+    result.textContent = spoken
+      ? `Ishladi: ${VOICE_NAMES[status.working] ?? "ovoz"}. Eshitilmagan bo'lsa, telefonning ovozsiz rejimini tekshir${isStandalone() ? "" : " yoki «Claude ovozi»ni tanla"}.`
+      : `Ovoz chiqmadi. ${VOICE_ERRORS[status.lastError] ?? ""} Ilova matn bilan ham to'liq ishlaydi.`;
+  };
+  return h(
+    "section",
+    { class: "card stack" },
+    h("h2", { class: "title" }, "Ovoz"),
+    chips(isStandalone() ? VOICES.filter((voice) => voice.id !== CLAUDE_VOICE) : VOICES, prefs.voice, (id) => savePrefs({ voice: id })),
+    h(
+      "label",
+      { class: "row small" },
+      h("input", { type: "checkbox", checked: prefs.autoSpeak, onchange: (event) => savePrefs({ autoSpeak: event.target.checked }) }),
+      "So'z chiqqanda avtomatik o'qisin",
+    ),
+    h("button", { class: "btn block ghost", onclick: test }, `🔊 Sinash: ${TEST_PHRASE}`),
+    result,
+  );
+}
+
+function syncCard(state) {
+  const waiting = pendingCount();
+  const text = state.status === "synced"
+    ? waiting > 0 ? "Saqlanmoqda…" : "Hammasi saqlangan. Mac va iPhone'da bir xil ko'rinadi."
+    : state.status === "loading"
+      ? "Ulanmoqda…"
+      : "Hozir faqat shu qurilmada saqlanyapti. Claude ichida ochilganda hisobingga bog'lanadi.";
+  const error = getSyncError();
+  return h(
+    "section",
+    { class: "card stack" },
+    h("h2", { class: "title" }, "Saqlash"),
+    h("p", { class: "small" }, text),
+    error ? h("p", { class: "muted small" }, `So'nggi urinish xatosi: ${error}. Ilova o'zi qayta urinadi.`) : null,
+  );
+}
+
+function resetCard(view) {
+  const deck = currentDeck();
+  const arm = () => {
+    isResetArmed = true;
+    renderSettings(view);
+  };
+  const reset = async () => {
+    isResetArmed = false;
+    await resetSpace(deck.id).catch(() => toast("O'chirishda xato. Qayta urinib ko'r."));
+    toast("Natijalar o'chirildi");
+  };
+  return h(
+    "section",
+    { class: "card stack" },
+    h("h2", { class: "title" }, "Noldan boshlash"),
+    h("p", { class: "muted small" }, `«${deck.name}» bo'yicha barcha natija, ketma-ketlik va takrorlash jadvali o'chadi. ${isStandalone() ? "Faqat oldin olingan zaxira faylidan qaytarish mumkin." : "Buni qaytarib bo'lmaydi."}`),
+    isResetArmed
+      ? h("div", { class: "row" }, h("button", { class: "btn grow hot", onclick: reset }, "Ha, o'chirilsin"), h("button", { class: "btn grow ghost", onclick: () => { isResetArmed = false; renderSettings(view); } }, "Bekor"))
+      : h("button", { class: "btn block line", onclick: arm }, "Natijalarni o'chirish"),
+  );
+}
+
+export function renderSettings(view) {
+  const state = getState();
+  // On its own the app has no account to save to: a backup file takes that place.
+  const storage = isStandalone() ? backupCard(() => renderSettings(view)) : syncCard(state);
+  mount(view, paceCard(state.prefs), voiceCard(state.prefs), storage, remindersCard(), deckCard(), resetCard(view));
+}
