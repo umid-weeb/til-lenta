@@ -2,74 +2,69 @@
 
 import { course, currentDay, currentDeck, hasCourse } from "../app.js";
 import { nextInTrack } from "../core/day.js";
+import { ribbon, ribbonCounts, studyDayNumber } from "../core/ribbon.js";
 import { desktopStatus, enableReminders, installApp } from "../desktop.js";
 import { h, mount, toast } from "../lib/dom.js";
+import { icon } from "../lib/icons.js";
+import { space } from "../store.js";
+import { band } from "./band.js";
 import { openDialog } from "./dialog.js";
 import { openMedia, openNight } from "./extras.js";
 import { openLesson } from "./grammar.js";
 import { startRound } from "./study.js";
-import { webAppNotice } from "./webapp.js";
+import { webAppAlerts, webAppOffers } from "./webapp.js";
 
-const RING_RADIUS = 40;
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+const BAND_DAYS = 30;
 const SECONDS_PER_REVIEW = 9;
 const SECONDS_PER_NEW_WORD = 50;
 const SECONDS_PER_MINUTE = 60;
-const SVG_NS = "http://www.w3.org/2000/svg";
-
-function ring(done, total) {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 92 92");
-  for (const name of ["track", "fill"]) {
-    const circle = document.createElementNS(SVG_NS, "circle");
-    circle.setAttribute("class", name);
-    circle.setAttribute("cx", "46");
-    circle.setAttribute("cy", "46");
-    circle.setAttribute("r", String(RING_RADIUS));
-    circle.setAttribute("fill", "none");
-    circle.setAttribute("stroke-width", "9");
-    if (name === "fill") {
-      circle.setAttribute("stroke-dasharray", String(RING_LENGTH));
-      circle.setAttribute("stroke-dashoffset", String(RING_LENGTH * (1 - (total > 0 ? done / total : 0))));
-    }
-    svg.append(circle);
-  }
-  return h(
-    "div",
-    { class: "ring", role: "img", "aria-label": `${total} tadan ${done} ta so'z o'rganildi` },
-    svg,
-    h("div", { class: "label" }, h("div", null, h("div", { class: "num" }, String(done)), h("div", { class: "muted small" }, `/ ${total}`))),
-  );
-}
 
 function minutesFor(day) {
   const seconds = day.due.length * SECONDS_PER_REVIEW + day.newLeft * SECONDS_PER_NEW_WORD;
   return Math.max(1, Math.round(seconds / SECONDS_PER_MINUTE));
 }
 
-function heroText(day) {
-  if (day.isFull) return { big: "Bugungi reja bajarildi", small: `Ketma-ket ${day.streak.streak} kun. Mukofot va tungi takror pastda.` };
-  if (day.nothingToDo) return { big: "Bugun vazifa yo'q", small: "Hamma so'z o'z vaqtida takrorlangan." };
-  const parts = [
-    day.newLeft > 0 ? `${day.newLeft} ta yangi so'z` : "",
-    day.due.length > 0 ? `${day.due.length} ta takror` : "",
-  ].filter(Boolean);
-  return { big: parts.join(" + "), small: `Taxminan ${minutesFor(day)} daqiqa. Boshlasang bo'ldi, qolgani o'zi ketadi.` };
+/** What the line under the band says about the days on it. */
+function bandCounts(stripes) {
+  const { woven, spare, bare } = ribbonCounts(stripes);
+  if (woven === 0) return "Har o'qigan kuning bitta chiziq bo'ladi";
+  return [`${woven} kun to'qildi`, spare > 0 ? `${spare} zaxira` : "", bare > 0 ? `${bare} bo'sh` : ""].filter(Boolean).join(" · ");
 }
 
-function hero(day) {
-  const text = heroText(day);
+/** The last thirty days as cloth; a tap opens the calendar, where the colours are explained. */
+function dayBand(day, days) {
+  const stripes = ribbon({ days, today: day.today, todayStatus: day.status, length: BAND_DAYS });
+  const counts = bandCounts(stripes);
+  return [
+    h("a", { class: "band-link", href: "#natija", "aria-label": `Kunlar lentasi: ${counts}. Taqvimni ochish` }, band(stripes, { variant: "wide", marksToday: true })),
+    h("p", { class: "band-cap" }, h("span", null, h("b", null, `${studyDayNumber(days, day.today)}-kun`), " · bugun"), h("span", null, counts)),
+  ];
+}
+
+/** The day's load in one line; the counts are the part to read first. */
+function headline(day) {
+  if (day.isFull) return { words: ["Bugungi reja bajarildi"], small: `Ketma-ket ${day.streak.streak} kun. Mukofot va tungi takror pastda.` };
+  if (day.nothingToDo) return { words: ["Bugun vazifa yo'q"], small: "Hamma so'z o'z vaqtida takrorlangan." };
+  const parts = [
+    day.newLeft > 0 ? [h("em", null, String(day.newLeft)), " yangi so'z"] : null,
+    day.due.length > 0 ? [h("em", null, String(day.due.length)), " takror"] : null,
+  ].filter(Boolean);
+  const words = parts.flatMap((part, index) => (index === 0 ? part : [", ", ...part]));
+  return { words, small: `Taxminan ${minutesFor(day)} daqiqa. Boshlasang bo'ldi, qolgani o'zi ketadi.` };
+}
+
+function hero(day, days) {
+  const text = headline(day);
   const next = day.due.length > 0 ? "review" : day.newLeft > 0 ? "learn" : null;
   return h(
     "section",
-    { class: "card hero" },
-    h(
-      "div",
-      { class: "row" },
-      ring(day.learnedCount, day.total),
-      h("div", { class: "grow stack", style: "gap:6px" }, h("div", { class: "eyebrow" }, `Bugun · ${day.level + 1}-bosqich`), h("div", { class: "big" }, text.big), h("div", { class: "muted small" }, text.small)),
-    ),
-    next ? h("button", { class: "btn block hot", onclick: () => startRound(next) }, next === "review" ? "Boshlash: takror" : "Boshlash: yangi so'zlar") : null,
+    { class: "hero" },
+    dayBand(day, days),
+    h("h1", { class: "big" }, text.words),
+    h("p", { class: "muted" }, text.small),
+    next
+      ? h("button", { class: "btn block go", onclick: () => startRound(next) }, next === "review" ? "Boshlash: takror" : "Boshlash: yangi so'zlar", icon("arrowRight"))
+      : null,
   );
 }
 
@@ -87,21 +82,28 @@ function notice(day) {
   return null;
 }
 
-function mission({ icon, name, detail, tail, done = false, locked = false, onclick }) {
+/**
+ * One row of the day's list. A dyed tile means the task counts toward today's
+ * stripe; an undyed one is an extra.
+ */
+function mission({ mark, dye = "", name, detail, tail, done = false, locked = false, onclick }) {
   const state = done ? " done" : locked ? " locked" : "";
+  const shown = done ? "check" : locked ? "lock" : mark;
   return h(
     "button",
     { class: `mission${state}`, onclick },
-    h("span", { class: "ico" }, done ? "✓" : icon),
-    h("span", { class: "grow" }, h("span", { class: "name" }, name), h("span", { class: "detail muted small" }, detail)),
-    h("span", { class: "tail" }, tail),
+    h("span", { class: `ico ${done || locked ? "" : dye}`.trim() }, icon(shown)),
+    h("span", { class: "grow" }, h("span", { class: "name" }, name, done ? h("span", { class: "sr-only" }, " (bajarildi)") : null), h("span", { class: "detail muted small" }, detail)),
+    tail ? h("span", { class: "tail" }, tail) : null,
+    icon("chevronRight", { size: "sm" }),
   );
 }
 
 function wordMissions(day) {
   return [
     mission({
-      icon: "🔁",
+      mark: "repeat",
+      dye: "indigo",
       name: "Takrorlash",
       detail: day.due.length > 0 ? "1, 3, 7, 14 kun oldingi so'zlar" : "Bugunga takror qolmadi",
       tail: day.due.length > 0 ? String(day.due.length) : "",
@@ -109,7 +111,8 @@ function wordMissions(day) {
       onclick: () => (day.due.length > 0 ? startRound("review") : toast("Bugunga takror yo'q")),
     }),
     mission({
-      icon: "✨",
+      mark: "plusCard",
+      dye: "ruby",
       name: "Yangi so'zlar",
       detail: day.unseen.length === 0 ? "Hamma so'z kiritilgan" : "Har raund 5 tadan",
       tail: `${day.newDone}/${day.quota}`,
@@ -126,7 +129,7 @@ function courseMissions(day) {
   const reward = nextInTrack(media, day.tracks.m, day.today);
   return [
     mission({
-      icon: "🧩",
+      mark: "book",
       name: "Grammatika",
       detail: `${lesson.item.n}-dars: ${lesson.item.title}`,
       tail: lesson.done ? "" : "5 daq",
@@ -134,15 +137,15 @@ function courseMissions(day) {
       onclick: () => openLesson(lesson.item.n),
     }),
     mission({
-      icon: "💬",
+      mark: "chat",
       name: "Dialog",
-      detail: `${dialog.item.em} ${dialog.item.title}`,
+      detail: dialog.item.title,
       tail: dialog.done ? "" : "3 daq",
       done: dialog.done,
       onclick: () => openDialog(dialog.item.n),
     }),
     mission({
-      icon: "🎧",
+      mark: "headphones",
       name: "Mukofot: qo'shiq va video",
       detail: day.isFull || reward.done ? reward.item.song.t : "So'zlar tugagach ochiladi",
       tail: "",
@@ -176,7 +179,7 @@ function appOffer(view) {
     refreshAppStatus(view);
   }
   const offer = (text, label, action) =>
-    h("div", { class: "card stack" }, h("p", { class: "small" }, text), h("button", { class: "btn block", onclick: action }, label));
+    h("div", { class: "note stack" }, h("p", { class: "small" }, text), h("button", { class: "btn block line", onclick: action }, label));
   if (appStatus.kind === "installable") {
     return offer("Mac'da alohida ilova qilib o'rnat: Dock'da belgi, menyu qatorida hisoblagich, bildirishnomalar.", "Mac ilovasi qilib o'rnatish", async () => {
       const result = await installApp().catch(() => "failed");
@@ -197,23 +200,27 @@ function appOffer(view) {
 
 export function renderHome(view) {
   const day = currentDay();
+  const { days } = space(currentDeck().id);
   const night = mission({
-    icon: "🌙",
+    mark: "moon",
     name: "Tungi takror",
     detail: "Uxlashdan oldin 2 daqiqa tinglash",
     tail: "",
     done: Boolean(day.entry.nt),
     onclick: openNight,
   });
+  const redraw = () => renderHome(view);
   mount(
     view,
-    hero(day),
-    appOffer(view),
-    webAppNotice(() => renderHome(view)),
+    hero(day, days),
+    webAppAlerts(redraw),
     notice(day),
     h("section", { class: "missions", "aria-label": "Bugungi vazifalar" }, wordMissions(day), hasCourse() ? courseMissions(day) : null, night),
+    // Offers come after the day's tasks: they must not stand between the learner and the start.
+    appOffer(view),
+    webAppOffers(redraw),
     day.unseen.length > 0
-      ? h("p", { class: "muted small", style: "text-align:center" }, `${currentDeck().name}: shu sur'atda yana taxminan ${day.daysLeft + 1} kunda hamma so'z kiritiladi.`)
+      ? h("p", { class: "muted small foot-note" }, `${currentDeck().name}: shu sur'atda yana taxminan ${day.daysLeft + 1} kunda hamma so'z kiritiladi.`)
       : null,
   );
 }

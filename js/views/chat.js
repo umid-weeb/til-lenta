@@ -4,6 +4,7 @@
 import { currentDeck } from "../app.js";
 import { speak } from "../audio.js";
 import { h, mount } from "../lib/dom.js";
+import { icon } from "../lib/icons.js";
 import { getState, space } from "../store.js";
 
 const HISTORY_TURNS = 12;
@@ -11,12 +12,12 @@ const KNOWN_WORDS_SENT = 60;
 const MAX_MESSAGE_LENGTH = 300;
 const SAMPLE_WAIT_MS = 8000;
 const SCENES = Object.freeze([
-  { id: "meet", label: "👋 Tanishuv", role: "a friendly stranger who has just met the learner in a park" },
-  { id: "shop", label: "🍞 Do'konda", role: "a seller in a small grocery shop; the learner is the customer" },
-  { id: "taxi", label: "🚕 Taksi", role: "a taxi driver; the learner is the passenger" },
-  { id: "cafe", label: "☕ Kafe", role: "a waiter in a cafe; the learner is the guest" },
-  { id: "way", label: "🧭 Yo'l so'rash", role: "a passer-by on the street; the learner asks you for directions" },
-  { id: "free", label: "💬 Erkin", role: "a friendly acquaintance making small talk about the day" },
+  { id: "meet", label: "Tanishuv", role: "a friendly stranger who has just met the learner in a park" },
+  { id: "shop", label: "Do'konda", role: "a seller in a small grocery shop; the learner is the customer" },
+  { id: "taxi", label: "Taksi", role: "a taxi driver; the learner is the passenger" },
+  { id: "cafe", label: "Kafe", role: "a waiter in a cafe; the learner is the guest" },
+  { id: "way", label: "Yo'l so'rash", role: "a passer-by on the street; the learner asks you for directions" },
+  { id: "free", label: "Erkin", role: "a friendly acquaintance making small talk about the day" },
 ]);
 const ERRORS = Object.freeze({
   rate_limited: "Limit tugadi. Birozdan keyin urinib ko'r.",
@@ -129,8 +130,8 @@ function partnerBubble(turn) {
     meaning,
     h(
       "div",
-      { class: "row", style: "gap:14px;margin-top:6px" },
-      h("button", { class: "reveal", onclick: () => speak(turn.ru, { lang: "ru" }) }, "🔊 tinglash"),
+      { class: "row bubble-actions" },
+      h("button", { class: "reveal", onclick: () => speak(turn.ru, { lang: "ru" }) }, icon("speaker", { size: "sm" }), "tinglash"),
       turn.uz ? h("button", { class: "reveal", onclick: () => { meaning.hidden = !meaning.hidden; } }, "tarjima") : null,
     ),
   );
@@ -139,7 +140,7 @@ function partnerBubble(turn) {
 function myBubble(turn) {
   return [
     h("div", { class: "bubble me" }, turn.text),
-    turn.fix ? h("div", { class: "banner small", style: "align-self:flex-end;max-width:86%" }, h("b", null, "To'g'risi: "), turn.fix) : null,
+    turn.fix ? h("div", { class: "banner small fix" }, h("b", null, "To'g'risi: "), turn.fix) : null,
   ];
 }
 
@@ -147,7 +148,7 @@ function scenePicker(view) {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "title" }, "Rus bilan suhbat"),
+    h("h1", { class: "display" }, "Rus bilan suhbat"),
     h("p", { class: "muted" }, "Vaziyatni tanla. Suhbatdosh sodda ruscha gapiradi, xatongni tuzatadi va nima deyishni bilmasang, tayyor javoblar beradi. Yozganlaring javob olish uchun Claude'ga yuboriladi."),
     h("div", { class: "chips" }, SCENES.map((scene) => h("button", { onclick: () => start(view, scene) }, scene.label))),
     chat.isAvailable === false ? h("div", { class: "banner" }, "Suhbat faqat Claude ilovasi ichida ishlaydi.") : null,
@@ -162,11 +163,11 @@ function conversation(view) {
     "form",
     { class: "chat-form", onsubmit: (event) => { event.preventDefault(); send(view, input.value); } },
     input,
-    h("button", { class: "btn", type: "submit", disabled: chat.isBusy }, "→"),
+    h("button", { class: "btn peek", type: "submit", disabled: chat.isBusy, "aria-label": "Yuborish" }, icon("send")),
   );
   return [
     h("div", { class: "row" }, h("h2", { class: "title grow" }, chat.scene.label), h("button", { class: "btn sm ghost", onclick: () => leaveScene(view) }, "Boshqa vaziyat")),
-    h("div", { class: "chat-log" }, chat.turns.map((turn) => (turn.who === "me" ? myBubble(turn) : partnerBubble(turn))), chat.isBusy ? h("div", { class: "bubble muted" }, "…") : null),
+    h("div", { class: "chat-log" }, chat.turns.map((turn) => (turn.who === "me" ? myBubble(turn) : partnerBubble(turn))), chat.isBusy ? h("div", { class: "bubble muted", role: "status" }, "Yozyapti…") : null),
     chat.error ? h("div", { class: "banner" }, chat.error) : null,
     hints.length > 0 ? h("div", { class: "chips", lang: "ru" }, hints.map((hint) => h("button", { onclick: () => send(view, hint) }, hint))) : null,
     form,

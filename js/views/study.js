@@ -8,7 +8,7 @@ import { PHRASE_BUCKET } from "../core/decks.js";
 import { RESULT, advance, learnQueue, makeTiles, pickOptions, reviewQueue, stepsLeft } from "../core/session.js";
 import { h } from "../lib/dom.js";
 import { getState, space } from "../store.js";
-import { button, exampleBox, grammarTag, speakButton, stressed, verdict, wordClass } from "./parts.js";
+import { button, exampleBox, grammarTag, markOptions, nextButton, optionButtons, speakButton, stressed, verdict, wordClass } from "./parts.js";
 import { openStage } from "./stage.js";
 import { renderSummary } from "./summary.js";
 
@@ -119,9 +119,8 @@ function renderIntro(item) {
     "div",
     { class: "prompt" },
     item.em ? h("div", { class: "emoji" }, item.em) : null,
-    h("div", { class: "eyebrow" }, "Yangi so'z"),
     h("div", { class: wordClass(item.ru), lang }, stressed(item.st ?? item.ru)),
-    h("div", { class: "row" }, speakButton(item.ru, lang), grammarTag(item)),
+    h("div", { class: "row wrap" }, speakButton(item.ru, lang), h("span", { class: "tag new" }, "yangi so'z"), grammarTag(item)),
     h("div", { class: "meaning" }, item.uz),
     item.alt ? h("div", { class: "muted small" }, item.alt) : null,
     item.f ? h("div", { class: "forms", lang }, item.f) : null,
@@ -129,7 +128,7 @@ function renderIntro(item) {
   );
   stage.show(
     [card, exampleBox(item, lang)],
-    [button("Davom →", () => settle("ok")), button("Buni bilaman ✓", () => settle("known"), "ghost")],
+    [nextButton("Davom", () => settle("ok")), button("Buni bilaman", () => settle("known"), "ghost", "check")],
   );
   say(item.ru);
 }
@@ -137,21 +136,11 @@ function renderIntro(item) {
 /** A four-option question; `toRussian` flips which side is the prompt. */
 function renderChoice(item, promptNodes, { toRussian, sayAnswer }) {
   const options = pickOptions(item, toRussian ? familiarPool(item) : poolFor(item));
-  const buttons = options.map((option) =>
-    h(
-      "button",
-      { class: toRussian ? "opt ru" : "opt", lang: toRussian ? round.lang : "uz", onclick: () => choose(option) },
-      toRussian ? option.ru : option.uz,
-    ),
-  );
-  const choose = (picked) => {
-    buttons.forEach((node, position) => {
-      node.disabled = true;
-      if (options[position].id === item.id) node.classList.add("right");
-      else if (options[position] === picked) node.classList.add("wrong");
-    });
-    finishStep(item, picked.id === item.id, { sayAnswer });
+  const choose = (pickedAt) => {
+    markOptions(buttons, options.findIndex((option) => option.id === item.id), pickedAt);
+    finishStep(item, options[pickedAt].id === item.id, { sayAnswer });
   };
+  const buttons = optionButtons(options.map((option) => (toRussian ? option.ru : option.uz)), choose, { lang: toRussian ? round.lang : "uz", isRussian: toRussian });
   round.stage.show([h("div", { class: "prompt" }, promptNodes), h("div", { class: "options" }, buttons)]);
 }
 
@@ -160,7 +149,7 @@ function renderRead(item) {
   renderChoice(
     item,
     [
-      h("div", { class: "eyebrow" }, "Ma'nosi qaysi?"),
+      h("p", { class: "ask" }, "Ma'nosi qaysi?"),
       h("div", { class: wordClass(item.ru), lang }, stressed(item.st ?? item.ru)),
       speakButton(item.ru, lang),
     ],
@@ -174,7 +163,7 @@ function renderProduce(item) {
     item,
     [
       item.em ? h("div", { class: "emoji" }, item.em) : null,
-      h("div", { class: "eyebrow" }, "Ruschasi qaysi?"),
+      h("p", { class: "ask" }, "Ruschasi qaysi?"),
       h("div", { class: "meaning" }, item.uz),
     ],
     { toRussian: true, sayAnswer: true },
@@ -186,7 +175,7 @@ function renderListen(item) {
   const fallbackWord = h("div", { class: wordClass(item.ru), lang, hidden: true }, stressed(item.st ?? item.ru));
   renderChoice(
     item,
-    [h("div", { class: "eyebrow" }, "Tingla. Ma'nosi qaysi?"), speakButton(item.ru, lang, { big: true }), fallbackWord],
+    [h("p", { class: "ask" }, "Tingla. Ma'nosi qaysi?"), speakButton(item.ru, lang, { big: true }), fallbackWord],
     { toRussian: false, sayAnswer: false },
   );
   speak(item.ru, { lang }).then((spoken) => {
@@ -234,7 +223,7 @@ function renderTiles(item) {
         "div",
         { class: "prompt" },
         item.em ? h("div", { class: "emoji" }, item.em) : null,
-        h("div", { class: "eyebrow" }, "Ruschasini yig'"),
+        h("p", { class: "ask" }, "Ruschasini yig'"),
         h("div", { class: "meaning" }, item.uz),
         slots,
       ),

@@ -4,11 +4,12 @@ import { ROLE, signedIn } from "../account.js";
 import { groupTotals, readRoster } from "../core/summary.js";
 import { dayNumber, dayToDate } from "../core/srs.js";
 import { h, mount } from "../lib/dom.js";
+import { icon } from "../lib/icons.js";
 import { change, loadOverview, staffState } from "../staff.js";
 import { attempt, displayName, errorText, field, statusLine } from "./forms.js";
 import { addStudent, renderGroup } from "./group.js";
 import { handoverCard } from "./handover.js";
-import { studentRow } from "./roster.js";
+import { dayBar, studentRow } from "./roster.js";
 import { renderStudent } from "./student.js";
 
 const OWN = "";
@@ -25,28 +26,19 @@ function dateText(day) {
 /** The "new group" form: whether it is open and what was typed. */
 let draft = { isOpen: false, name: "", teacherId: OWN };
 
-function share(part, whole) {
-  return whole > 0 ? `${(100 * part) / whole}%` : "0%";
-}
-
 function groupCard(group, today, isAdmin) {
   const totals = groupTotals(readRoster(group.students, today));
   const line = totals.count === 0
     ? "Hali o'quvchi yo'q"
     : `Bugun: ${totals.done} qildi · ${totals.started} boshladi · ${totals.missing} qilmadi`;
+  const about = [`${totals.count} o'quvchi`, isAdmin ? `Ustoz: ${displayName(group.teacher)}` : ""].filter(Boolean).join(" · ");
   return h(
     "button",
     { class: "group", onclick: () => { location.hash = `guruhlar/g/${group.id}`; } },
-    h("span", { class: "row" }, h("span", { class: "name grow" }, group.name), h("span", { class: "muted small" }, `${totals.count} o'quvchi`)),
-    isAdmin ? h("span", { class: "muted small" }, `Ustoz: ${displayName(group.teacher)}`) : null,
-    h(
-      "span",
-      { class: "daybar", "aria-hidden": "true" },
-      h("i", { class: "done", style: `width:${share(totals.done, totals.count)}` }),
-      h("i", { class: "started", style: `width:${share(totals.started, totals.count)}` }),
-    ),
-    h("span", { class: "small" }, line),
-    h("span", { class: "muted small" }, `O'rtacha o'zlashtirish: ${totals.percent}%`),
+    h("span", { class: "g-name" }, h("span", { class: "name" }, group.name), h("span", { class: "muted small" }, about)),
+    h("span", { class: "g-pct" }, h("span", { class: "num" }, `${totals.percent}%`), h("span", { class: "muted small" }, "o'zlashtirish")),
+    h("span", { class: "g-today" }, dayBar(totals), h("span", { class: "small" }, line)),
+    icon("chevronRight", { size: "sm" }),
   );
 }
 
@@ -64,9 +56,10 @@ function teacherPicker(teachers) {
   );
 }
 
-function newGroup(teachers, isAdmin, redraw) {
+/** @param {boolean} isFirst  no group exists yet: making one is the thing to do on this screen */
+function newGroup(teachers, isAdmin, isFirst, redraw) {
   if (!draft.isOpen) {
-    return h("button", { class: "btn block", onclick: () => { draft.isOpen = true; redraw(); } }, "+ Yangi guruh");
+    return h("button", { class: isFirst ? "btn block" : "btn block line", onclick: () => { draft.isOpen = true; redraw(); } }, icon("plus"), "Yangi guruh");
   }
   const status = statusLine();
   const submit = async (event) => {
@@ -96,7 +89,7 @@ function looseStudents(students, today, redraw) {
   return h(
     "section",
     { class: "stack" },
-    h("h2", { class: "title sm" }, "Guruhsiz o'quvchilar"),
+    h("h2", { class: "display md" }, "Guruhsiz o'quvchilar"),
     students.length > 0
       ? h("div", { class: "people" }, readRoster(students, today).map(studentRow))
       : h("p", { class: "muted small" }, "Guruhga qo'shilmagan o'quvchi yo'q."),
@@ -104,18 +97,23 @@ function looseStudents(students, today, redraw) {
   );
 }
 
+/** The shape of a list while it is on its way. */
+export function listSkeleton() {
+  return h("div", { class: "skeleton", role: "status", "aria-label": "Yuklanmoqda" }, h("i", { class: "sk row" }), h("i", { class: "sk row" }), h("i", { class: "sk row" }));
+}
+
 function renderGroups(view) {
   const redraw = () => renderGroups(view);
   const { overview, error, isLoading } = staffState();
-  const refresh = h("button", { class: "btn sm ghost", disabled: isLoading, onclick: loadOverview }, isLoading ? "…" : "↻ Yangilash");
+  const refresh = h("button", { class: "btn sm ghost", disabled: isLoading, onclick: loadOverview }, icon("refresh", { size: "sm" }), isLoading ? "Yangilanmoqda" : "Yangilash");
   const heading = h(
     "header",
     { class: "row" },
-    h("div", { class: "grow" }, h("h1", { class: "title" }, "Guruhlar"), h("p", { class: "muted small" }, `Bugun: ${dateText(dayNumber())}`)),
+    h("div", { class: "grow stack tight" }, h("h1", { class: "display" }, "Guruhlar"), h("p", { class: "muted small" }, `Bugun: ${dateText(dayNumber())}`)),
     refresh,
   );
   if (!overview) {
-    mount(view, heading, error ? h("div", { class: "banner" }, errorText(error)) : h("p", { class: "muted" }, "Yuklanmoqda…"));
+    mount(view, heading, error ? h("div", { class: "banner bad", role: "alert" }, errorText(error)) : listSkeleton());
     return;
   }
   const today = dayNumber();
@@ -123,12 +121,12 @@ function renderGroups(view) {
   mount(
     view,
     heading,
-    error ? h("div", { class: "banner" }, `Yangilab bo'lmadi: ${errorText(error)}`) : null,
+    error ? h("div", { class: "banner bad", role: "alert" }, `Yangilab bo'lmadi: ${errorText(error)}`) : null,
     handoverCard(redraw),
     overview.groups.length > 0
-      ? h("section", { class: "groups" }, overview.groups.map((group) => groupCard(group, today, isAdmin)))
-      : h("p", { class: "muted" }, "Hali guruh yo'q. Birinchisini yarat, keyin unga o'quvchi qo'shasan."),
-    newGroup(overview.teachers, isAdmin, redraw),
+      ? h("section", { class: "groups", "aria-label": "Guruhlar" }, overview.groups.map((group) => groupCard(group, today, isAdmin)))
+      : h("div", { class: "empty" }, h("p", { class: "title sm" }, "Hali guruh yo'q"), h("p", { class: "muted" }, "Birinchisini yarat, keyin unga o'quvchi qo'shasan. Har bir o'quvchining kunlari shu yerda lenta bo'lib ko'rinadi.")),
+    newGroup(overview.teachers, isAdmin, overview.groups.length === 0, redraw),
     looseStudents(overview.loose, today, redraw),
   );
 }

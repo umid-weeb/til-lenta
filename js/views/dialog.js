@@ -6,7 +6,7 @@ import { course } from "../app.js";
 import { speak, stopSpeaking } from "../audio.js";
 import { shuffle } from "../core/session.js";
 import { h } from "../lib/dom.js";
-import { button, speakButton, verdict } from "./parts.js";
+import { button, doneBlock, markOptions, nextButton, optionButtons, speakButton, verdict } from "./parts.js";
 import { openStage } from "./stage.js";
 
 const LEARNER = "B";
@@ -16,9 +16,10 @@ const LANG = "ru";
 function bubble(line, { showMeaning = true } = {}) {
   return h(
     "button",
-    { class: line.who === LEARNER ? "bubble me" : "bubble", style: "text-align:left", onclick: () => speak(line.ru, { lang: LANG }) },
-    h("div", { class: "ru", lang: LANG }, line.ru),
-    showMeaning ? h("div", { class: "muted small" }, line.uz) : null,
+    { class: line.who === LEARNER ? "bubble me" : "bubble", onclick: () => speak(line.ru, { lang: LANG }) },
+    h("span", { class: "sr-only" }, "Tinglash: "),
+    h("span", { class: "ru", lang: LANG }, line.ru),
+    showMeaning ? h("span", { class: "muted small" }, line.uz) : null,
   );
 }
 
@@ -37,7 +38,7 @@ export function openDialog(dialogNumber) {
   const dialog = course().dialogs.find((entry) => entry.n === dialogNumber);
   if (!dialog) return;
   const stage = openStage();
-  const header = h("div", { class: "stack" }, h("div", { class: "eyebrow" }, `${dialog.n}-dialog`), h("h2", { class: "title" }, `${dialog.em} ${dialog.title}`));
+  const header = h("h2", { class: "title" }, `${dialog.n}-dialog. ${dialog.title}`);
 
   let playCount = 0;
   const stopPlayback = () => {
@@ -57,7 +58,7 @@ export function openDialog(dialogNumber) {
     stage.setProgress(0.1);
     stage.show(
       [header, h("p", { class: "muted small" }, "Avval tingla. Har bir gapni bosib, alohida eshitsang ham bo'ladi."), h("div", { class: "chat-log" }, dialog.lines.map((line) => bubble(line)))],
-      [button("▶ Hammasini tinglash", playAll, "ghost"), button("Endi o'zim gapiraman →", () => { stopPlayback(); rolePlay(0, []); })],
+      [nextButton("Endi o'zim gapiraman", () => { stopPlayback(); rolePlay(0, []); }), button("Hammasini tinglash", playAll, "ghost", "play")],
     );
   };
 
@@ -76,22 +77,18 @@ export function openDialog(dialogNumber) {
       return;
     }
     const options = optionsFor(line, dialog);
-    const buttons = options.map((option) => h("button", { class: "opt ru", lang: LANG, onclick: () => pick(option) }, option.ru));
-    const pick = (option) => {
-      const isRight = option.ru === line.ru;
+    const pick = (pickedAt) => {
+      const isRight = options[pickedAt].ru === line.ru;
       countAnswer(isRight, 0);
-      buttons.forEach((node, index) => {
-        node.disabled = true;
-        if (options[index].ru === line.ru) node.classList.add("right");
-        else if (options[index] === option) node.classList.add("wrong");
-      });
+      markOptions(buttons, options.findIndex((option) => option.ru === line.ru), pickedAt);
       speak(line.ru, { lang: LANG });
       stage.setFoot(
         verdict(isRight, isRight ? "To'g'ri!" : line.ru, line.uz),
-        button("Davom →", () => rolePlay(position + 1, [...said, line])),
+        nextButton("Davom", () => rolePlay(position + 1, [...said, line])),
       );
     };
-    stage.show([header, log, h("div", { class: "banner" }, h("div", { class: "eyebrow" }, "Sen ayt"), h("div", { class: "meaning" }, line.uz))], [h("div", { class: "options" }, buttons)]);
+    const buttons = optionButtons(options.map((option) => option.ru), pick, { lang: LANG, isRussian: true });
+    stage.show([header, log, h("div", { class: "banner" }, h("p", { class: "small muted" }, "Sening gaping. Ruschasini tanla:"), h("div", { class: "meaning" }, line.uz))], [h("div", { class: "options" }, buttons)]);
   };
 
   const phrases = () => {
@@ -101,7 +98,7 @@ export function openDialog(dialogNumber) {
     stage.setProgress(1);
     stage.show(
       [
-        h("div", { class: "summary" }, h("div", { class: "flame" }, dialog.em), h("h2", { class: "title" }, "Dialog tugadi"), h("p", { class: "muted" }, "Bu iboralar takrorlashga qo'shildi: ertaga, keyin 3, 7 va 14 kundan so'ng so'raladi.")),
+        doneBlock({ title: "Dialog tugadi", text: "Bu iboralar takrorlashga qo'shildi: ertaga, keyin 3, 7 va 14 kundan so'ng so'raladi." }),
         dialog.key.map((phrase) =>
           h("div", { class: "example" }, h("div", { class: "grow" }, h("div", { class: "ru", lang: LANG }, phrase.ru), h("div", { class: "muted small" }, phrase.uz)), speakButton(phrase.ru, LANG)),
         ),

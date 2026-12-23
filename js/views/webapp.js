@@ -21,10 +21,21 @@ const SAVE_RESULTS = Object.freeze({
 
 function installHint() {
   const isPhone = navigator.maxTouchPoints > 0;
+  const hasAccount = usesAccounts();
+  // Folded: one line says what and why, the steps wait behind it.
   return h(
-    "div",
-    { class: "card stack" },
-    h("h2", { class: "title" }, "Avval ilova qilib o'rnat"),
+    "details",
+    { class: "note" },
+    h(
+      "summary",
+      null,
+      h(
+        "span",
+        { class: "grow" },
+        h("span", { class: "title sm" }, hasAccount ? "Ilova qilib o'rnat" : "Avval ilova qilib o'rnat"),
+        h("span", { class: "muted small" }, hasAccount ? "Natijalaring akkauntingda: ilovada ham shu username bilan kirasan." : "Brauzerda to'plangan natijalar ilovaga o'tmaydi."),
+      ),
+    ),
     isPhone
       ? h(
           "ol",
@@ -34,13 +45,6 @@ function installHint() {
           h("li", null, "Bosh ekranda paydo bo'lgan Til Lenta belgisidan kir."),
         )
       : h("p", { class: "small" }, "Safari'da: File → Add to Dock. Keyin Dock'dagi Til Lenta belgisidan kir."),
-    h(
-      "p",
-      { class: "muted small" },
-      usesAccounts()
-        ? "Ilovada shu username bilan kirasan: natijalaring akkauntingda, hamma qurilmada bir xil."
-        : "O'rganishni ilovada boshla: brauzerda to'plangan natijalar ilovaga o'tmaydi.",
-    ),
   );
 }
 
@@ -61,10 +65,10 @@ function legacyOffer(redraw) {
   };
   return h(
     "div",
-    { class: "card stack" },
-    h("h2", { class: "title" }, "Bu qurilmada eski natija bor"),
+    { class: "note stack" },
+    h("h2", { class: "title sm" }, "Bu qurilmada eski natija bor"),
     h("p", { class: "small" }, `Akkauntlar chiqmasidan oldin shu qurilmada ${cards} ta so'z o'rganilgan. Ular seniki bo'lsa, akkauntingga qo'shib ol.`),
-    h("div", { class: "row" }, h("button", { class: "btn grow", onclick: adopt }, "Ha, meniki"), h("button", { class: "btn grow ghost", onclick: skip }, "Meniki emas")),
+    h("div", { class: "row" }, h("button", { class: "btn grow line", onclick: adopt }, "Ha, meniki"), h("button", { class: "btn grow ghost", onclick: skip }, "Meniki emas")),
   );
 }
 
@@ -79,7 +83,7 @@ function backupNudge(redraw) {
   };
   return h(
     "div",
-    { class: "card stack" },
+    { class: "note stack" },
     h("p", { class: "small" }, days === null ? "Natijalaring faqat shu qurilmada turibdi. Yo'qolmasligi uchun zaxira ol." : `Zaxira olmaganingga ${days} kun bo'ldi. Natijalaring faqat shu qurilmada turibdi.`),
     h("button", { class: "btn block ghost", onclick: save }, "Zaxira olish"),
   );
@@ -89,14 +93,30 @@ function backupNudge(redraw) {
 function storageWarning() {
   return h(
     "div",
-    { class: "banner", role: "alert" },
+    { class: "banner bad", role: "alert" },
     "Natijalarni qurilmaga saqlab bo'lmayapti (xotira to'lgan bo'lishi mumkin). Ilovani yopmasdan Sozlama → Zaxira nusxa orqali faylga saqlab ol.",
   );
 }
 
-/** @param {() => void} redraw  redraws the home screen */
-export function webAppNotice(redraw) {
+/**
+ * What has to be seen before today's tasks: a save that failed, old progress
+ * waiting for its owner and, with no account, installing the app first,
+ * because what is learned in the browser stays in the browser.
+ * @param {() => void} redraw  redraws the home screen
+ */
+export function webAppAlerts(redraw) {
   if (!isStandalone()) return null;
-  if (usesAccounts()) return [legacyOffer(redraw), isInstalled() ? null : installHint()];
-  return [hasLocalSaveFailed() ? storageWarning() : null, isInstalled() ? backupNudge(redraw) : installHint()];
+  if (usesAccounts()) return legacyOffer(redraw);
+  return [hasLocalSaveFailed() ? storageWarning() : null, isInstalled() ? null : installHint()];
+}
+
+/**
+ * What can wait until today's tasks have been seen: installing the app when
+ * the progress is safe in an account, and saving a backup.
+ * @param {() => void} redraw  redraws the home screen
+ */
+export function webAppOffers(redraw) {
+  if (!isStandalone()) return null;
+  if (usesAccounts()) return isInstalled() ? null : installHint();
+  return isInstalled() ? backupNudge(redraw) : null;
 }

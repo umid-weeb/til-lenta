@@ -7,7 +7,7 @@ import { speak } from "../audio.js";
 import { dayNumber } from "../core/srs.js";
 import { h } from "../lib/dom.js";
 import { space } from "../store.js";
-import { button, searchLink, stressed, wordClass } from "./parts.js";
+import { button, doneBlock, searchLink, stressed, wordClass } from "./parts.js";
 import { openStage } from "./stage.js";
 
 const NIGHT_WORD_LIMIT = 30;
@@ -20,12 +20,11 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function mediaCard(kind, entry) {
   return h(
     "div",
-    { class: "card stack" },
-    h("div", { class: "eyebrow" }, kind),
-    h("div", { class: "title", lang: "ru" }, entry.t),
-    entry.a ? h("div", { class: "muted", lang: "ru" }, entry.a) : null,
+    { class: "note stack" },
+    h("div", { class: "row" }, h("span", { class: "tag" }, kind), entry.a ? h("span", { class: "muted small", lang: "ru" }, entry.a) : null),
+    h("h3", { class: "title", lang: "ru" }, entry.t),
     h("p", { class: "small" }, entry.why),
-    searchLink(entry.q, "YouTube'dan topish ↗"),
+    searchLink(entry.q, "YouTube'dan topish"),
   );
 }
 
@@ -36,16 +35,16 @@ export function openMedia(mediaNumber) {
   stage.setProgress(1);
   stage.show(
     [
-      h("div", { class: "stack" }, h("div", { class: "eyebrow" }, `Mukofot · ${entry.n}-kun`), h("h2", { class: "title" }, "Endi dam ol — ruscha")),
+      h("div", { class: "stack tight" }, h("h2", { class: "display md" }, "Endi dam ol: ruscha"), h("p", { class: "muted small" }, `${entry.n}-kun mukofoti`)),
       mediaCard("Qo'shiq", entry.song),
       mediaCard("Video", entry.video),
       h("p", { class: "muted small" }, "Vazifa bitta: tinglayotib kamida 3 ta tanish so'zni ilg'ab ol. Hammasini tushunish shart emas."),
     ],
     [
-      button("Tingladim ✓", () => {
+      button("Tingladim", () => {
         finishActivity("m", entry.n, "m");
         stage.close();
-      }),
+      }, "", "check"),
     ],
   );
 }
@@ -71,7 +70,7 @@ export function openNight() {
     finishActivity("nt", currentDay().today, "nt");
     stage.setProgress(1);
     stage.show(
-      [h("div", { class: "summary" }, h("div", { class: "flame" }, "🌙"), h("h2", { class: "title" }, "Yaxshi tushlar"), h("p", null, "Miya uyquda bugungi so'zlarni o'zi joylaydi. Ertaga ular birinchi bo'lib so'raladi."))],
+      [doneBlock({ mark: "moon", dye: "night", title: "Yaxshi tushlar", text: "Miya uyquda bugungi so'zlarni o'zi joylaydi. Ertaga ular birinchi bo'lib so'raladi." })],
       [button("Yopish", stage.close)],
     );
   };
@@ -92,21 +91,13 @@ export function openNight() {
 
   if (words.length === 0) {
     stage.show(
-      [h("div", { class: "summary" }, h("div", { class: "flame" }, "🌙"), h("p", null, "Bugun hali so'z o'rganilmadi. Avval bir raund qil, keyin shu yerga qayt."))],
+      [doneBlock({ mark: "moon", dye: "night", title: "Hali erta", text: "Bugun hali so'z o'rganilmadi. Avval bir raund qil, keyin shu yerga qayt." })],
       [button("Yopish", stage.close)],
     );
     return;
   }
   stage.show(
-    [
-      h(
-        "div",
-        { class: "summary" },
-        h("div", { class: "flame" }, "🌙"),
-        h("h2", { class: "title" }, "Tungi takror"),
-        h("p", null, `Bugungi ${words.length} ta so'z. Yotgan holda qarab tingla: so'z aytiladi, keyin ma'nosi chiqadi. Hech narsa bosish shart emas. Uxlashdan oldingi takror eng yaxshi saqlanadi.`),
-      ),
-    ],
+    [doneBlock({ mark: "moon", dye: "night", title: "Tungi takror", text: `Bugungi ${words.length} ta so'z. Yotgan holda qarab tingla: so'z aytiladi, keyin ma'nosi chiqadi. Hech narsa bosish shart emas. Uxlashdan oldingi takror eng yaxshi saqlanadi.` })],
     [button("Boshlash", play)],
   );
 }

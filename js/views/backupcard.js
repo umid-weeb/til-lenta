@@ -51,7 +51,7 @@ export function backupCard(refresh) {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "title" }, "Zaxira nusxa"),
+    h("h2", { class: "display md" }, "Zaxira nusxa"),
     h("p", { class: "small" }, "Natijalaring faqat shu qurilmada turadi. Ilova belgisini o'chirsang, ular ham o'chadi. Shuning uchun haftada bir zaxira ol."),
     h("p", { class: "muted small" }, lastSavedText()),
     h("button", { class: "btn block", onclick: save }, "Zaxira faylini saqlash"),

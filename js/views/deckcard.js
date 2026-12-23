@@ -36,7 +36,7 @@ export function deckCard() {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "title" }, "So'z ro'yxatlari"),
+    h("h2", { class: "display md" }, "So'z ro'yxatlari"),
     h("p", { class: "muted small" }, "Xuddi shu tizim istalgan til uchun ishlaydi. Har ro'yxatning o'z takrorlash jadvali va ketma-ketligi bor."),
     h(
       "div",
@@ -46,10 +46,10 @@ export function deckCard() {
     h(
       "details",
       null,
-      h("summary", { style: "font-weight:700;cursor:pointer" }, "Yangi ro'yxat qo'shish"),
+      h("summary", { class: "summary-line" }, "Yangi ro'yxat qo'shish"),
       h(
         "div",
-        { class: "stack", style: "margin-top:12px" },
+        { class: "stack spaced" },
         h("div", { class: "field" }, h("label", { for: "deck-name" }, "Nomi"), h("input", { class: "input", id: "deck-name", maxLength: MAX_NAME_LENGTH, placeholder: "Masalan: English A2", value: draft.name, oninput: (event) => { draft = { ...draft, name: event.target.value }; } })),
         h(
           "div",

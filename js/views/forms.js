@@ -2,7 +2,8 @@
 // what was typed, password helpers, error texts, buttons that ask twice.
 
 import { ROLE } from "../account.js";
-import { h } from "../lib/dom.js";
+import { h, mount } from "../lib/dom.js";
+import { icon } from "../lib/icons.js";
 
 const ERROR_TEXT = Object.freeze({
   bad_login: "Username yoki parol noto'g'ri.",
@@ -70,8 +71,14 @@ export function field(draft, { label, key, hint = "", type = "text", autocomplet
     spellcheck: false,
     oninput: (event) => { draft[key] = event.target.value; },
   });
+  const toggleSecret = (event) => {
+    const isShown = input.type === "password";
+    input.type = isShown ? "text" : "password";
+    event.currentTarget.setAttribute("aria-pressed", String(isShown));
+    mount(event.currentTarget, icon(isShown ? "eyeOff" : "eye"));
+  };
   const reveal = isSecret
-    ? h("button", { type: "button", class: "btn sm ghost", "aria-label": "Parolni ko'rsatish", onclick: () => { input.type = input.type === "password" ? "text" : "password"; } }, "👁")
+    ? h("button", { type: "button", class: "btn ghost peek", "aria-label": "Parolni ko'rsatish", "aria-pressed": "false", onclick: toggleSecret }, icon("eye"))
     : null;
   return h(
     "div",
@@ -96,7 +103,7 @@ export function givenPasswordField(draft, key, role, redraw) {
     "div",
     { class: "stack tight" },
     field(draft, { label: "Parol", key, hint: passwordRule(role) }),
-    h("button", { type: "button", class: "btn sm ghost", onclick: roll }, "🎲 Parol o'ylab top"),
+    h("button", { type: "button", class: "btn sm ghost", onclick: roll }, icon("shuffle", { size: "sm" }), "Boshqa parol o'ylab top"),
   );
 }
 
@@ -126,7 +133,9 @@ export function statusLine() {
 /** Put a message into a form's status line: an error unless it only reports progress. */
 export function say(status, text, { isProgress = false } = {}) {
   status.classList.toggle("progress", isProgress);
-  status.textContent = text;
+  // An error is never colour alone: it carries the warning mark as well.
+  const isError = Boolean(text) && !isProgress;
+  mount(status, isError ? [icon("alert", { size: "sm" }), h("span", null, text)] : text ? [text] : []);
 }
 
 /** Keys of the destructive buttons that were pressed once and wait for a second press. */
@@ -148,7 +157,7 @@ export function dangerButton(key, label, confirmLabel, onConfirm, redraw) {
       armed.add(key);
       redraw();
     };
-    return h("button", { type: "button", class: "btn block line", onclick: arm }, label);
+    return h("button", { type: "button", class: "btn block line danger", onclick: arm }, label);
   }
   const cancel = () => {
     armed.delete(key);
@@ -161,7 +170,7 @@ export function dangerButton(key, label, confirmLabel, onConfirm, redraw) {
   return h(
     "div",
     { class: "row" },
-    h("button", { type: "button", class: "btn grow hot", onclick: confirm }, confirmLabel),
+    h("button", { type: "button", class: "btn grow", onclick: confirm }, icon("alert"), confirmLabel),
     h("button", { type: "button", class: "btn grow ghost", onclick: cancel }, "Bekor"),
   );
 }
@@ -183,7 +192,7 @@ export function foldable(key, title, body, className = "card") {
 
 /** A link-like button that goes to another screen of the app. */
 export function backLink(label, hash) {
-  return h("button", { type: "button", class: "back", onclick: () => { location.hash = hash; } }, `‹ ${label}`);
+  return h("button", { type: "button", class: "back", onclick: () => { location.hash = hash; } }, icon("chevronLeft", { size: "sm" }), label);
 }
 
 /** How a person is shown: their name, or the username when no name was given. */

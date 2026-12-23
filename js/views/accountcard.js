@@ -3,6 +3,7 @@
 
 import { MODE, ROLE, changePassword, chooseMode, currentMode, groupName, isStaff, signOut, signedIn } from "../account.js";
 import { h, mount, toast } from "../lib/dom.js";
+import { icon } from "../lib/icons.js";
 import { flushNow, pendingCount } from "../store.js";
 import { attempt, displayName, field, foldable, passwordRule, say, statusLine } from "./forms.js";
 
@@ -50,7 +51,7 @@ function leaveBlock(redraw) {
     isHeldBack
       ? h("div", { class: "banner" }, "Oxirgi javoblaring hali akkauntga yetib bormadi (internet yo'q shekilli). Hozir chiqsang, ular shu qurilmada qoladi va shu qurilmada qayta kirganingda yuboriladi.")
       : null,
-    h("button", { class: "btn block line", disabled: isLeaving, onclick: () => leave(redraw) }, isLeaving ? "Chiqilmoqda…" : isHeldBack ? "Baribir chiqish" : "Chiqish"),
+    h("button", { class: "btn block ghost", disabled: isLeaving, onclick: () => leave(redraw) }, icon("logout"), isLeaving ? "Chiqilmoqda…" : isHeldBack ? "Baribir chiqish" : "Chiqish"),
     isHeldBack ? null : h("p", { class: "muted small" }, "Chiqsang ham natijalaring akkauntingda qoladi: qayta kirganingda joyida bo'ladi."),
   ];
 }
@@ -93,15 +94,15 @@ export function accountCard(redraw) {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "title" }, "Akkaunt"),
+    h("h2", { class: "display md" }, "Akkaunt"),
     h(
       "div",
-      null,
-      h("p", null, h("b", null, displayName(account))),
+      { class: "stack tight" },
+      h("p", { class: "title" }, displayName(account)),
       h("p", { class: "muted small" }, `@${account.username} · ${ROLE_TEXT[account.role]}${group ? ` · ${group}` : ""}`),
     ),
     isStaff()
-      ? h("button", { class: "btn block", onclick: () => switchMode(isPanel ? MODE.learner : MODE.staff) }, isPanel ? "📚 Talaba holatiga o'tish" : "🛡️ Boshqaruv paneliga o'tish")
+      ? h("button", { class: "btn block line", onclick: () => switchMode(isPanel ? MODE.learner : MODE.staff) }, icon(isPanel ? "book" : "shield"), isPanel ? "Talaba holatiga o'tish" : "Boshqaruv paneliga o'tish")
       : null,
     passwordForm(account, redraw),
     leaveBlock(redraw),

@@ -4,6 +4,7 @@
 import { ROLE, signIn } from "../account.js";
 import { APP_NAME } from "../config.js";
 import { h, mount } from "../lib/dom.js";
+import { sampleBand } from "./band.js";
 import { errorText, field, passwordRule, say, statusLine } from "./forms.js";
 
 const emptyDraft = () => ({ username: "", password: "", code: "", again: "", isFirst: false, message: "" });
@@ -55,9 +56,10 @@ export function renderLogin(view, onSignedIn) {
     view,
     h(
       "form",
-      { class: "card stack login", onsubmit: submit, novalidate: true },
-      h("p", { class: "eyebrow" }, APP_NAME),
-      h("h1", { class: "title" }, draft.isFirst ? "Birinchi kirish" : "Kirish"),
+      { class: "stack gate", onsubmit: submit, novalidate: true },
+      h("p", { class: "brand" }, APP_NAME),
+      sampleBand(),
+      h("h1", { class: "display" }, draft.isFirst ? "Birinchi kirish" : "Kirish"),
       field(draft, { label: "Username", key: "username", autocomplete: "username", placeholder: "masalan: ali.valiyev" }),
       draft.isFirst ? firstSignInFields() : field(draft, { label: "Parol", key: "password", isSecret: true, autocomplete: "current-password" }),
       status,

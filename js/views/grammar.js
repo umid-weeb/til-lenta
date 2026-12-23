@@ -7,7 +7,7 @@ import { genderQuestions } from "../core/gender.js";
 import { shuffle } from "../core/session.js";
 import { h } from "../lib/dom.js";
 import { space } from "../store.js";
-import { button, exampleBox } from "./parts.js";
+import { button, doneBlock, exampleBox, nextButton } from "./parts.js";
 import { runQuiz } from "./quiz.js";
 import { openStage } from "./stage.js";
 
@@ -31,8 +31,7 @@ function lessonBody(lesson) {
   return h(
     "article",
     { class: "lesson stack" },
-    h("div", { class: "eyebrow" }, `${lesson.n}-dars`),
-    h("h2", { class: "title" }, lesson.title),
+    h("h2", { class: "title" }, `${lesson.n}-dars. ${lesson.title}`),
     h("p", { class: "muted" }, lesson.hook),
     lesson.explain.map((paragraph) => h("p", null, paragraph)),
     h(
@@ -44,13 +43,13 @@ function lessonBody(lesson) {
         h("tbody", null, lesson.table.map(([ru, uz]) => h("tr", null, h("td", { lang: "ru" }, ru), h("td", null, uz)))),
       ),
     ),
-    lesson.examples.map((example) => exampleBox({ ex: example.ru, exu: example.uz }, "ru")),
+    h("div", { class: "examples" }, lesson.examples.map((example) => exampleBox({ ex: example.ru, exu: example.uz }, "ru"))),
   );
 }
 
 function doneScreen(stage, { title, text, extra }) {
   stage.show(
-    [h("div", { class: "summary" }, h("div", { class: "flame" }, "🧩"), h("h2", { class: "title" }, title), h("p", { class: "muted" }, text))],
+    [doneBlock({ title, text })],
     [extra, button("Tayyor", stage.close, extra ? "ghost" : "")],
   );
 }
@@ -68,15 +67,15 @@ export function openLesson(lessonNumber) {
       extra: button("Jins mashqi: он / она, мой / моя", openDrill),
     });
   };
-  const quiz = () => runQuiz(stage, lesson.quiz, { eyebrow: `${lesson.n}-dars · mashq`, onDone: finish });
+  const quiz = () => runQuiz(stage, lesson.quiz, { lead: `${lesson.n}-dars mashqi`, onDone: finish });
   const explain = () => {
     stage.setProgress(0);
-    stage.show([lessonBody(lesson)], [button(`Mashqqa o'tish (${lesson.quiz.length} savol)`, quiz)]);
+    stage.show([lessonBody(lesson)], [nextButton(`Mashqqa o'tish: ${lesson.quiz.length} savol`, quiz)]);
   };
 
   const warmUp = warmUpQuestions(lesson.n);
   if (warmUp.length === 0) explain();
-  else runQuiz(stage, warmUp, { eyebrow: "Isinish: o'tgan darslardan", onDone: explain });
+  else runQuiz(stage, warmUp, { lead: "Isinish: o'tgan darslardan", onDone: explain });
 }
 
 function knownNouns() {
@@ -93,7 +92,7 @@ export function openDrill() {
   if (questions.length === 0) return;
   const stage = openStage();
   runQuiz(stage, questions, {
-    eyebrow: "Jins mashqi",
+    lead: "Jins mashqi",
     onDone: ({ total, firstTry }) => {
       finishActivity("gd", currentDay().today, "gd");
       doneScreen(stage, {

@@ -5,6 +5,7 @@ import { currentDeck } from "../app.js";
 import { audioStatus, speak } from "../audio.js";
 import { isStandalone } from "../host.js";
 import { h, mount, toast } from "../lib/dom.js";
+import { icon } from "../lib/icons.js";
 import { getState, getSyncError, pendingCount, resetSpace, savePrefs } from "../store.js";
 import { accountCard } from "./accountcard.js";
 import { backupCard } from "./backupcard.js";
@@ -52,7 +53,7 @@ function paceCard(prefs) {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "title" }, "Sur'at"),
+    h("h2", { class: "display md" }, "Sur'at"),
     chips(PACES, pace.id, (id) => savePrefs({ pace: id })),
     h("p", { class: "muted small" }, pace.note),
     h("p", { class: "muted small" }, "Sur'at faqat yangi so'zlar soniga ta'sir qiladi; takrorlar har doim o'z kunida keladi. Bugun boshlab qo'ygan bo'lsang, o'zgarish ertadan kuchga kiradi."),
@@ -72,7 +73,7 @@ function voiceCard(prefs) {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "title" }, "Ovoz"),
+    h("h2", { class: "display md" }, "Ovoz"),
     chips(isStandalone() ? VOICES.filter((voice) => voice.id !== CLAUDE_VOICE) : VOICES, prefs.voice, (id) => savePrefs({ voice: id })),
     h(
       "label",
@@ -80,7 +81,7 @@ function voiceCard(prefs) {
       h("input", { type: "checkbox", checked: prefs.autoSpeak, onchange: (event) => savePrefs({ autoSpeak: event.target.checked }) }),
       "So'z chiqqanda avtomatik o'qisin",
     ),
-    h("button", { class: "btn block ghost", onclick: test }, `🔊 Sinash: ${TEST_PHRASE}`),
+    h("button", { class: "btn block ghost", onclick: test }, icon("speaker"), h("span", null, "Sinash: ", h("span", { lang: "ru" }, TEST_PHRASE))),
     result,
   );
 }
@@ -102,7 +103,7 @@ function syncCard(state) {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "title" }, "Saqlash"),
+    h("h2", { class: "display md" }, "Saqlash"),
     h("p", { class: "small" }, text),
     error ? h("p", { class: "muted small" }, `So'nggi urinish xatosi: ${SYNC_ERROR_TEXT[error] ?? error}. Ilova o'zi qayta urinadi.`) : null,
   );
@@ -122,11 +123,11 @@ function resetCard(view) {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "title" }, "Noldan boshlash"),
+    h("h2", { class: "display md" }, "Noldan boshlash"),
     h("p", { class: "muted small" }, `«${deck.name}» bo'yicha barcha natija, ketma-ketlik va takrorlash jadvali o'chadi. ${isDeviceOnly() ? "Faqat oldin olingan zaxira faylidan qaytarish mumkin." : "Barcha qurilmalaringda o'chadi. Buni qaytarib bo'lmaydi."}`),
     isResetArmed
-      ? h("div", { class: "row" }, h("button", { class: "btn grow hot", onclick: reset }, "Ha, o'chirilsin"), h("button", { class: "btn grow ghost", onclick: () => { isResetArmed = false; renderSettings(view); } }, "Bekor"))
-      : h("button", { class: "btn block line", onclick: arm }, "Natijalarni o'chirish"),
+      ? h("div", { class: "row" }, h("button", { class: "btn grow", onclick: reset }, icon("alert"), "Ha, o'chirilsin"), h("button", { class: "btn grow ghost", onclick: () => { isResetArmed = false; renderSettings(view); } }, "Bekor"))
+      : h("button", { class: "btn block line danger", onclick: arm }, icon("trash"), "Natijalarni o'chirish"),
   );
 }
 

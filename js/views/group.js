@@ -4,10 +4,11 @@ import { ROLE, signedIn } from "../account.js";
 import { groupTotals, readRoster } from "../core/summary.js";
 import { dayNumber } from "../core/srs.js";
 import { h, mount, toast } from "../lib/dom.js";
+import { icon } from "../lib/icons.js";
 import { change, findGroup, staffState } from "../staff.js";
 import { attempt, backLink, dangerButton, displayName, field, foldable, givenPasswordField, makePassword, statusLine } from "./forms.js";
 import { handoverCard, showCredentials } from "./handover.js";
-import { studentRow } from "./roster.js";
+import { dayBar, studentRow } from "./roster.js";
 
 const LOOSE = "loose";
 const emptyDraft = (place = "") => ({ place, isAdding: false, name: "", username: "", password: "" });
@@ -27,10 +28,6 @@ function renamingOf(group) {
   return renaming;
 }
 
-function stat(value, label) {
-  return h("div", { class: "stat" }, h("span", { class: "num" }, String(value)), h("span", null, label));
-}
-
 /**
  * The "add a student" block: a button, then a form. Also used for students in no group.
  * @param {string | null} groupId
@@ -39,7 +36,7 @@ export function addStudent(groupId, redraw) {
   const place = groupId ?? LOOSE;
   const current = draftFor(place);
   if (!current.isAdding) {
-    return h("button", { class: "btn block ghost", onclick: () => { draft = { ...current, isAdding: true, password: makePassword(ROLE.student) }; redraw(); } }, "+ O'quvchi qo'shish");
+    return h("button", { class: "btn block ghost", onclick: () => { draft = { ...current, isAdding: true, password: makePassword(ROLE.student) }; redraw(); } }, icon("plus"), "O'quvchi qo'shish");
   }
   const status = statusLine();
   const submit = async (event) => {
@@ -95,6 +92,17 @@ function settings(group, redraw) {
   );
 }
 
+/** Today in the group, in one line to read first and one thread to glance at. */
+function today(totals) {
+  return h(
+    "section",
+    { class: "stack tight brief" },
+    h("p", { class: "display md" }, h("em", null, String(totals.done)), ` / ${totals.count} bugun qildi`),
+    dayBar(totals),
+    h("p", { class: "muted small" }, `${totals.started} boshladi · ${totals.missing} qilmadi · o'rtacha o'zlashtirish ${totals.percent}%`),
+  );
+}
+
 export function renderGroup(view, groupId) {
   const redraw = () => renderGroup(view, groupId);
   const group = findGroup(groupId);
@@ -112,14 +120,14 @@ export function renderGroup(view, groupId) {
     h(
       "header",
       { class: "stack tight" },
-      h("h1", { class: "title" }, group.name),
+      h("h1", { class: "title lg" }, group.name),
       isAdmin ? h("p", { class: "muted small" }, `Ustoz: ${displayName(group.teacher)}`) : null,
     ),
-    h("div", { class: "stats" }, stat(totals.count, "o'quvchi"), stat(`${totals.done}/${totals.count}`, "bugun qildi"), stat(`${totals.percent}%`, "o'zlashtirish")),
+    totals.count > 0 ? today(totals) : null,
     handoverCard(redraw),
     roster.length > 0
-      ? h("section", { class: "people" }, roster.map(studentRow))
-      : h("p", { class: "muted" }, "Bu guruhda hali o'quvchi yo'q. Pastdan qo'sh."),
+      ? h("section", { class: "people", "aria-label": "O'quvchilar" }, roster.map(studentRow))
+      : h("div", { class: "empty" }, h("p", { class: "title sm" }, "Bu guruhda hali o'quvchi yo'q"), h("p", { class: "muted" }, "Pastdagi tugma bilan qo'sh: har biriga username va parol beriladi.")),
     addStudent(group.id, redraw),
     settings(group, redraw),
   );

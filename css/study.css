@@ -1,0 +1,112 @@
+/* The home screen's opening, and the full-screen stage every activity runs on:
+   words, questions, lessons, dialogues. */
+
+/* Home */
+.hero { display: flex; flex-direction: column; gap: var(--s4); }
+.hero .band-cap { margin-top: -2px; }
+.hero .big { margin-top: var(--s2); }
+.hero > .muted { margin-top: calc(-1 * var(--s1)); }
+.hero .big { font-family: var(--font-display); font-weight: 800; font-size: var(--d-xl); line-height: 0.94; text-transform: uppercase; }
+.hero .big em { font-style: normal; color: var(--ruby-display); }
+.foot-note { text-align: center; }
+
+/* Stage */
+#overlay { position: fixed; inset: 0; z-index: 20; display: flex; justify-content: center; background: var(--ground); color: var(--ink); }
+.stage {
+  width: 100%; max-width: 560px; height: 100%; display: flex; flex-direction: column; gap: var(--s4);
+  padding: calc(var(--s3) + env(safe-area-inset-top, 0px)) var(--gutter) calc(var(--s4) + env(safe-area-inset-bottom, 0px));
+}
+/* The stage takes focus only so that its keys work; it is not a control. */
+.stage:focus { outline: none; }
+.stage-top { display: flex; align-items: center; gap: var(--s3); }
+.x { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin-left: -8px; border-radius: var(--r-md); color: var(--ink-2); }
+.x:hover { background: var(--undyed); color: var(--ink); }
+/* Progress is a thread being drawn through. */
+.bar { flex: 1; height: 6px; background: var(--undyed); overflow: hidden; }
+.bar > i { display: block; width: 100%; height: 100%; background: var(--ruby); transform: scaleX(0); transform-origin: left; transition: transform var(--calm) var(--ease); }
+.combo { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 48px; color: var(--saffron-text); font-family: var(--font-display); font-weight: 800; font-size: var(--d-sm); line-height: 1; }
+.combo svg.ico { width: 18px; height: 18px; stroke-width: 2; }
+.stage-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s4); }
+.stage-foot { display: flex; flex-direction: column; gap: var(--s2); }
+.stage-foot > * { animation: settle var(--calm) var(--ease); }
+
+.prompt { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--s3); min-height: 180px; padding: var(--s3) 0; }
+.prompt .ask { color: var(--ink-2); }
+/* The word's small picture: a memory cue from the course, kept modest. */
+.emoji { font-size: 2.25rem; line-height: 1; }
+/* The Russian word: the text face, never the condensed one, so every letter has its schoolbook shape. */
+.word { font-size: 2.5rem; font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.word.long { font-size: 1.75rem; }
+.stress { color: var(--ruby-text); }
+.meaning { font-size: var(--t-xl); font-weight: 600; line-height: 1.25; }
+.forms { font-size: var(--t-sm); color: var(--ink-2); }
+.example { display: flex; align-items: center; gap: var(--s3); width: 100%; padding: var(--s3) 14px; border-radius: var(--r-md); background: var(--panel); text-align: left; }
+.example .ru { font-weight: 600; }
+.speak { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--r-md); background: var(--undyed); color: var(--ink); transition: background-color var(--quick) var(--ease), transform var(--quick) var(--ease); }
+.speak:hover { background: var(--line); }
+.speak:active { transform: scale(0.94); }
+.speak.big { width: 96px; height: 96px; background: var(--ruby); color: var(--on-ruby); }
+.speak.big:hover { background: var(--ruby-press); }
+.speak.big svg.ico { width: 40px; height: 40px; stroke-width: 1.5; }
+
+/* Answers. Right and wrong differ by fill, by mark and by words, not by hue alone. */
+.options { display: grid; gap: var(--s2); }
+.opt {
+  display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 54px; padding: 10px 14px;
+  border-radius: var(--r-md); background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  font-weight: 600; font-size: 1.0625rem; text-align: left; overflow-wrap: anywhere;
+  transition: background-color var(--quick) var(--ease), box-shadow var(--quick) var(--ease);
+}
+.opt.ru { font-size: var(--t-lg); }
+.opt .key { display: none; flex: none; width: 22px; height: 22px; border-radius: var(--r-sm); background: var(--undyed); color: var(--ink-2); font-size: var(--t-xs); font-weight: 700; place-items: center; }
+.opt .mark { flex: none; margin-left: auto; }
+.opt:disabled { cursor: default; color: var(--ink-2); box-shadow: inset 0 0 0 1.5px var(--line); }
+.opt.right { background: var(--emerald); color: var(--on-emerald); box-shadow: none; }
+.opt.wrong { background: var(--ruby-wash); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ruby-text); text-decoration: line-through; text-decoration-color: var(--ruby-text); }
+@media (hover: hover) {
+  .opt:hover:not(:disabled) { background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .opt .key { display: grid; }
+  .opt.right .key, .opt.wrong .key { display: none; }
+}
+.slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; min-height: 60px; padding: 10px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1.5px var(--line); background: var(--panel); }
+.tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); }
+.tile { min-width: 46px; min-height: 48px; padding: 8px 13px; border-radius: var(--r-md); background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--line-strong); font-weight: 700; font-size: 1.25rem; transition: transform var(--quick) var(--ease); }
+.tile:active { transform: scale(0.94); }
+.tile.used { visibility: hidden; }
+.tile.placed { background: var(--indigo); color: var(--on-indigo); box-shadow: none; animation: settle var(--quick) var(--ease); }
+.tile.shake { animation: shake 0.3s; box-shadow: inset 0 0 0 2px var(--ruby-text); }
+.verdict { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) 14px; border-radius: var(--r-md); font-weight: 700; }
+.verdict .detail { margin-top: 3px; font-size: var(--t-sm); font-weight: 500; color: var(--ink); }
+.verdict.ok { background: var(--emerald-wash); color: var(--emerald-text); }
+.verdict.no { background: var(--ruby-wash); color: var(--ruby-text); }
+
+/* The end of a round. */
+.summary { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s4); }
+.summary .band { --band-h: 96px; }
+.summary .mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-sm); background: var(--emerald); color: var(--on-emerald); animation: settle var(--calm) var(--ease); }
+.summary .mark.night { background: var(--indigo); color: var(--on-indigo); }
+.summary .display { font-size: var(--d-lg); }
+
+/* Lessons and dialogues. */
+.lesson p { max-width: 68ch; }
+/* A run of examples is a ruled list, not a pile of boxes. */
+.examples { display: grid; border-top: 1px solid var(--line); }
+.examples .example { padding: var(--s3) 0; border-radius: 0; background: none; border-bottom: 1px solid var(--line); }
+.forms-table { width: 100%; border-collapse: collapse; }
+.forms-table td { padding: var(--s2) var(--s1); border-bottom: 1px solid var(--line); vertical-align: top; }
+.forms-table td:first-child { font-weight: 700; }
+.forms-table tr:last-child td { border-bottom: 0; }
+.lesson .card { padding: var(--s1) var(--s4); border: 0; border-radius: var(--r-md); background: var(--panel); }
+.chat-log { display: flex; flex-direction: column; gap: var(--s2); }
+.bubble { display: block; align-self: flex-start; max-width: 86%; padding: 10px 14px; border-radius: var(--r-bubble); border-bottom-left-radius: var(--r-sm); background: var(--undyed); text-align: left; }
+.bubble.me { align-self: flex-end; border-radius: var(--r-bubble); border-bottom-right-radius: var(--r-sm); background: var(--indigo); color: var(--on-indigo); }
+.bubble.me .muted { color: var(--on-indigo); opacity: 0.8; }
+.bubble > span:not(.sr-only) { display: block; }
+.bubble .ru { font-weight: 600; }
+.chat-form { display: flex; gap: var(--s2); }
+
+/* The replay before sleep wears the dark theme's dyes: see #overlay.night in tokens.css. */
+
+@media (min-width: 900px) {
+  .stage { padding-top: var(--s8); padding-bottom: var(--s8); }
+}

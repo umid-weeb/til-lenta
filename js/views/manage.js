@@ -2,6 +2,7 @@
 // password, block, delete. Used for a student and for a teacher.
 
 import { h, toast } from "../lib/dom.js";
+import { icon } from "../lib/icons.js";
 import { change } from "../staff.js";
 import { attempt, dangerButton, field, foldable, makePassword, statusLine } from "./forms.js";
 import { showCredentials } from "./handover.js";
@@ -56,7 +57,7 @@ export function manageAccount(account, { redraw, afterDelete, deleteNote, extra 
       status,
       dangerButton(`password:${account.id}`, "Yangi parol berish", "Ha, yangi parol", newPassword, redraw),
       h("p", { class: "muted small" }, "Eski parol ishlamay qoladi va u barcha qurilmalaridan chiqariladi."),
-      h("button", { class: "btn block line", onclick: toggleBlock }, account.disabled ? "Blokdan chiqarish" : "Bloklash (kira olmaydi)"),
+      h("button", { class: "btn block line", onclick: toggleBlock }, icon(account.disabled ? "check" : "block"), account.disabled ? "Blokdan chiqarish" : "Bloklash (kira olmaydi)"),
       dangerButton(`delete:${account.id}`, "Akkauntni o'chirish", "Ha, o'chirilsin", remove, redraw),
       h("p", { class: "muted small" }, deleteNote),
     ),

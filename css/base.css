@@ -1,0 +1,68 @@
+/* The page itself, the text, and the handful of layout helpers every screen uses. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--t-md);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+  touch-action: manipulation;
+  caret-color: var(--ruby);
+  scrollbar-color: var(--line-strong) transparent;
+  font-variant-numeric: tabular-nums;
+}
+::selection { background: var(--saffron); color: var(--on-saffron); }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+a { color: var(--ruby-text); text-underline-offset: 0.18em; text-decoration-thickness: 1.5px; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+[hidden] { display: none !important; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* App-written headlines and figures: the condensed face, capitals only. */
+.display, .num {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 0.96;
+  letter-spacing: 0;
+}
+.display { font-size: var(--d-lg); }
+.display.md { font-size: var(--d-md); }
+.display em, .num em { font-style: normal; color: var(--ruby-display); }
+/* Names, lesson titles and anything a person typed: the text face. */
+.title { font-size: var(--t-xl); font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+.title.sm { font-size: var(--t-lg); }
+.muted { color: var(--ink-2); }
+.small { font-size: var(--t-sm); }
+.ask { font-size: var(--t-lg); font-weight: 600; }
+
+.stack { display: flex; flex-direction: column; gap: var(--s3); }
+.stack.tight { gap: var(--s1); }
+.stack.spaced { margin-top: var(--s4); }
+.row { display: flex; align-items: center; gap: var(--s3); }
+.row.tight { gap: var(--s2); }
+.row.wrap { flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+
+svg.ico { width: 24px; height: 24px; flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+svg.ico.sm { width: 18px; height: 18px; stroke-width: 2; }
+svg.ico.lg { width: 32px; height: 32px; stroke-width: 1.6; }
+
+/* Words a screen reader needs and the eye does not. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@keyframes settle { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes weave { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,92 @@
+/* The frame around every screen: brand row, the scrolling view, the dyed
+   navigation bar. On a phone the bar sits at the bottom; on a wide screen it
+   becomes a rail on the left. */
+#app { height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; }
+
+#topbar {
+  display: flex; align-items: center; gap: var(--s2);
+  padding: calc(var(--s4) + env(safe-area-inset-top, 0px)) var(--gutter) var(--s3);
+}
+.brand { font-family: var(--font-display); font-weight: 800; font-size: 1.5625rem; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; }
+#topbar .spacer { flex: 1; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px;
+  border-radius: var(--r-sm); background: var(--undyed); color: var(--ink);
+  font-weight: 700; font-size: var(--t-sm);
+}
+.chip svg.ico { width: 16px; height: 16px; stroke-width: 2; }
+.chip.hot { background: var(--saffron); color: var(--on-saffron); }
+
+/* Whether answers reach the account: a filled thread end when saved, an open one when not. */
+.sync { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line-strong); flex: none; }
+.sync.synced { background: var(--emerald); border-color: var(--emerald); }
+.sync.local { background: var(--saffron); border-color: var(--saffron-text); }
+
+#view {
+  flex: 1; overflow-y: auto; padding: var(--s1) var(--gutter) var(--s8);
+  display: flex; flex-direction: column; gap: var(--s5);
+}
+/* More room above a section than below its heading. */
+#view > * + section, #view > .card + .card { margin-top: var(--s3); }
+
+#tabs { display: flex; background: var(--nav); padding: 0 var(--s2) env(safe-area-inset-bottom, 0px); }
+#tabs .rail-brand { display: none; }
+#tabs button {
+  position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 11px 2px 12px; font-size: 0.75rem; font-weight: 600; color: var(--nav-ink-2);
+  transition: color var(--quick) var(--ease);
+}
+#tabs button::before {
+  content: ""; position: absolute; top: 0; left: 18%; right: 18%; height: 3px; background: var(--nav-mark);
+  transform: scaleX(0); transition: transform var(--calm) var(--ease);
+}
+#tabs button:hover { color: var(--nav-ink); }
+#tabs button[aria-current="page"] { color: var(--nav-mark); }
+#tabs button[aria-current="page"]::before { transform: scaleX(1); }
+#tabs button:focus-visible { outline-color: var(--nav-mark); outline-offset: -4px; }
+
+#toast {
+  position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40;
+  max-width: min(88vw, 420px); padding: 11px 16px; border-radius: var(--r-md);
+  background: var(--ink); color: var(--ground); font-weight: 600; font-size: var(--t-sm); text-align: center;
+  box-shadow: var(--lift); animation: settle var(--calm) var(--ease);
+}
+
+/* Signing in and choosing a mode: no navigation, one narrow column in the middle. */
+body[data-gate="login"] #app, body[data-gate="pick"] #app { max-width: 440px; }
+body[data-gate="login"] #topbar, body[data-gate="pick"] #topbar { display: none; }
+body[data-gate="login"] #view, body[data-gate="pick"] #view { padding-top: calc(var(--s8) + env(safe-area-inset-top, 0px)); }
+
+@media (min-width: 900px) {
+  body[data-gate="learner"] #app, body[data-gate="staff"] #app {
+    max-width: none; display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  }
+  body[data-gate="learner"] #tabs, body[data-gate="staff"] #tabs {
+    grid-column: 1; grid-row: 1 / 3; flex-direction: column; justify-content: flex-start; gap: 2px; padding: var(--s6) var(--s3);
+  }
+  #tabs .rail-brand { display: block; color: var(--nav-ink); padding: 2px var(--s3) var(--s6); }
+  #tabs button {
+    flex: none; flex-direction: row; justify-content: flex-start; gap: var(--s3);
+    padding: 11px var(--s3); border-radius: var(--r-md); font-size: var(--t-md);
+  }
+  #tabs button::before { top: 20%; bottom: 20%; left: 0; right: auto; width: 3px; height: auto; transform: scaleY(0); }
+  #tabs button[aria-current="page"]::before { transform: scaleY(1); }
+  #tabs button[aria-current="page"] { background: rgb(255 255 255 / 0.08); }
+  #topbar { grid-column: 2; padding-inline: var(--s8); justify-content: flex-end; }
+  #topbar .brand, #topbar .spacer { display: none; }
+  #view { grid-column: 2; padding-inline: max(var(--s8), calc((100% - 680px) / 2)); padding-bottom: var(--s10); }
+  body[data-gate="staff"] #view { padding-inline: var(--s8); }
+  body[data-gate="staff"] #view > * { width: 100%; max-width: 1120px; }
+  #toast { bottom: var(--s8); }
+}
+
+/* While results are on their way: the home screen's shape in undyed cloth. */
+.skeleton { display: flex; flex-direction: column; gap: var(--s4); }
+.sk { display: block; background: var(--undyed); border-radius: var(--r-sm); animation: breathe 1.4s ease-in-out infinite alternate; }
+.sk.band-like { height: 112px; margin-inline: calc(-1 * var(--gutter)); border-radius: 0; }
+.sk.line { height: 40px; width: 62%; }
+.sk.line.wide { width: 88%; }
+.sk.button { height: 56px; }
+.sk.row { height: 46px; }
+@keyframes breathe { from { opacity: 1; } to { opacity: 0.5; } }

@@ -5,7 +5,7 @@ import { countAnswer } from "../actions.js";
 import { speak } from "../audio.js";
 import { h } from "../lib/dom.js";
 import { getState } from "../store.js";
-import { button, verdict } from "./parts.js";
+import { markOptions, nextButton, optionButtons, verdict } from "./parts.js";
 
 const ADVANCE_DELAY_MS = 1500;
 const BLANK = "___";
@@ -22,9 +22,9 @@ function sentenceOf(question) {
 /**
  * @param stage     handles from openStage()
  * @param questions [{ q, opts, a, why, say? }]
- * @param options   { eyebrow, lang, onDone({ total, firstTry }) }
+ * @param options   { lead: a line saying what this run of questions is, lang, onDone({ total, firstTry }) }
  */
-export function runQuiz(stage, questions, { eyebrow = "", lang = "ru", onDone }) {
+export function runQuiz(stage, questions, { lead = "", lang = "ru", onDone }) {
   const total = questions.length;
   let run = { queue: questions.map((question, key) => ({ ...question, key })), missed: [], firstTry: 0, combo: 0 };
 
@@ -44,11 +44,7 @@ export function runQuiz(stage, questions, { eyebrow = "", lang = "ru", onDone })
 
   const answer = (question, picked, buttons) => {
     const isRight = picked === question.a;
-    buttons.forEach((node, position) => {
-      node.disabled = true;
-      if (position === question.a) node.classList.add("right");
-      else if (position === picked) node.classList.add("wrong");
-    });
+    markOptions(buttons, question.a, picked);
     const [, ...rest] = run.queue;
     const wasMissed = run.missed.includes(question.key);
     const combo = isRight ? run.combo + 1 : 0;
@@ -63,20 +59,18 @@ export function runQuiz(stage, questions, { eyebrow = "", lang = "ru", onDone })
     const sentence = sentenceOf(question);
     if (sentence && getState().prefs.autoSpeak) speak(sentence, { lang });
     const title = isRight ? "To'g'ri!" : `To'g'risi: ${question.opts[question.a]}`;
-    stage.setFoot(verdict(isRight, title, question.why), button("Davom →", next));
+    stage.setFoot(verdict(isRight, title, question.why), nextButton("Davom", next));
     if (isRight) advanceTimer = setTimeout(next, ADVANCE_DELAY_MS);
   };
 
   const ask = (question) => {
     stage.setProgress((total - run.queue.length) / total);
-    const buttons = question.opts.map((option, position) =>
-      h("button", { class: "opt ru", onclick: () => answer(question, position, buttons) }, option),
-    );
+    const buttons = optionButtons(question.opts, (position) => answer(question, position, buttons), { isRussian: true });
     stage.show([
       h(
         "div",
         { class: "prompt" },
-        eyebrow ? h("div", { class: "eyebrow" }, eyebrow) : null,
+        lead ? h("p", { class: "ask" }, lead) : null,
         h("div", { class: "meaning" }, question.q),
       ),
       h("div", { class: "options" }, buttons),

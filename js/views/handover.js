@@ -5,6 +5,7 @@
 import { ROLE } from "../account.js";
 import { APP_NAME } from "../config.js";
 import { h, toast } from "../lib/dom.js";
+import { icon } from "../lib/icons.js";
 
 const ROLE_NAMES = Object.freeze({ [ROLE.student]: "O'quvchi", [ROLE.teacher]: "Ustoz" });
 
@@ -64,10 +65,10 @@ export function handoverCard(redraw) {
   if (isNew) bringIntoView();
   return h(
     "section",
-    { class: "card stack banner good", [CARD_MARK]: "" },
+    { class: "stack banner good handover", [CARD_MARK]: "" },
     h("h2", { class: "title sm" }, `${ROLE_NAMES[shown.role] ?? "Akkaunt"}: ${shown.name || shown.username}`),
     h("p", { class: "small" }, "Parol faqat hozir ko'rinadi. Egasiga yubor, keyin yop."),
     h("pre", { class: "code" }, text),
-    h("div", { class: "row" }, h("button", { class: "btn grow", onclick: copy }, "Nusxalash"), h("button", { class: "btn grow ghost", onclick: close }, "Yopish")),
+    h("div", { class: "row" }, h("button", { class: "btn grow", onclick: copy }, icon("copy"), "Nusxalash"), h("button", { class: "btn grow ghost", onclick: close }, "Yopish")),
   );
 }

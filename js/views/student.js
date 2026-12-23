@@ -11,8 +11,9 @@ import { change, findStudent, loadStudent, staffState } from "../staff.js";
 import { attempt, backLink, displayName, errorText } from "./forms.js";
 import { handoverCard } from "./handover.js";
 import { manageAccount } from "./manage.js";
+import { ledgerRow } from "./parts.js";
 import { heat, stages } from "./progress.js";
-import { stateText } from "./roster.js";
+import { TONE, stateText, stateTone } from "./roster.js";
 
 const HARDEST_WORDS = 12;
 const MAX_NAME = 60;
@@ -21,9 +22,8 @@ const UNREADABLE = "?";
 const NO_GROUP = "";
 const emptySpace = () => ({ cards: {}, days: {}, tracks: {} });
 
-function stat(value, label) {
-  return h("div", { class: "stat" }, h("span", { class: "num" }, String(value)), h("span", null, label));
-}
+/** The wash of the note that opens a student's page, by how their day stands. */
+const TONE_BANNERS = Object.freeze({ [TONE.ok]: "banner good", [TONE.part]: "banner good", [TONE.warn]: "banner bad", [TONE.quiet]: "banner plain" });
 
 function lastSeen(report) {
   if (report.state === TODAY.never) return "Ilovaga kirib, birinchi darsini qilganda natijasi shu yerda ko'rinadi.";
@@ -33,16 +33,16 @@ function lastSeen(report) {
 
 function overview(report) {
   return [
-    h("div", { class: `banner${report.state === TODAY.full || report.state === TODAY.min ? " good" : ""}` }, h("b", null, stateText(report)), h("p", { class: "small" }, lastSeen(report))),
+    h("div", { class: TONE_BANNERS[stateTone(report)] }, h("b", null, stateText(report)), h("p", { class: "small" }, lastSeen(report))),
     h(
-      "div",
-      { class: "stats" },
-      stat(report.learned, "o'rganilgan so'z"),
-      stat(`${report.percent}%`, report.total > 0 ? `${report.total} so'zdan` : "o'zlashtirish"),
-      stat(report.mastered, "mustahkam"),
-      stat(report.streak, "kun ketma-ket"),
-      stat(report.lessons, "grammatika"),
-      stat(report.dialogs, "dialog"),
+      "dl",
+      { class: "ledger" },
+      ledgerRow("O'rganilgan so'z", report.total > 0 ? `${report.learned} / ${report.total}` : report.learned),
+      ledgerRow("O'zlashtirish", `${report.percent}%`),
+      ledgerRow("Mustahkam so'z", report.mastered),
+      ledgerRow("Ketma-ket kunlar", report.streak),
+      ledgerRow("Grammatika darslari", report.lessons),
+      ledgerRow("Dialoglar", report.dialogs),
     ),
   ];
 }
@@ -73,7 +73,7 @@ function hardest(deck, cards) {
     // A learner's own word list is the learner's text: it is cut to fit a line.
     return h("div", { class: "item" }, h("span", { class: "ru", lang: deck.lang }, word.ru.slice(0, MAX_WORD_CHARS)), h("span", { class: "grow" }, word.uz.slice(0, MAX_WORD_CHARS)), h("span", { class: "muted small" }, `${card.l} marta xato`));
   };
-  return h("section", { class: "card stack" }, h("h2", { class: "title sm" }, "Eng ko'p xato qilgan so'zlari"), h("div", { class: "list" }, missed.map(row)));
+  return h("section", { class: "card stack" }, h("h2", { class: "display md" }, "Eng ko'p xato qilgan so'zlari"), h("div", { class: "list" }, missed.map(row)));
 }
 
 /** The detailed view of the documents last looked at: building it from a large account takes a while. */
@@ -109,7 +109,7 @@ function detail(studentId) {
     loadStudent(studentId);
     return h("p", { class: "muted" }, "Batafsil natija yuklanmoqda…");
   }
-  if (loaded.error) return h("div", { class: "banner" }, `Batafsil natija yuklanmadi: ${errorText(loaded.error)}`);
+  if (loaded.error) return h("div", { class: "banner bad", role: "alert" }, `Batafsil natija yuklanmadi: ${errorText(loaded.error)}`);
   if (!loaded.docs || !isReady()) return h("p", { class: "muted" }, "Batafsil natija yuklanmoqda…");
   return studyOnce(loaded.docs);
 }
@@ -150,12 +150,11 @@ export function renderStudent(view, studentId) {
     h(
       "header",
       { class: "stack tight" },
-      h("h1", { class: "title" }, displayName(student)),
+      h("h1", { class: "title lg" }, displayName(student)),
       h("p", { class: "muted small" }, `@${student.username}${student.disabled ? " · bloklangan" : ""}${report.deck ? ` · ${report.deck}` : ""}`),
     ),
     handoverCard(redraw),
-    overview(report),
-    h("div", { class: "detail" }, detail(studentId)),
+    h("div", { class: "detail" }, h("section", { class: "stack standing" }, overview(report)), detail(studentId)),
     manageAccount(student, {
       redraw,
       afterDelete: back,

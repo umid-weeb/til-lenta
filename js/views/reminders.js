@@ -30,7 +30,7 @@ function macBlock(status, refresh) {
       h("p", { class: "small" }, isOn
         ? "Yoqilgan. Menyu qatorida «Я 12» ko'rinishida nechta vazifa qolgani turadi; tanlangan soatlarda reja bajarilmagan bo'lsa bildirishnoma keladi, kechki ikkita eslatmada oyna o'zi ochiladi."
         : "Bu oyna Mac ilovasi sifatida ochilgan. Eslatmalar uchun bir marta ruxsat ber."),
-      isOn ? null : h("button", { class: "btn block", onclick: async () => { await enableReminders().catch(() => toast("Ruxsat so'rab bo'lmadi")); refresh(); } }, "Eslatmalarni yoqish"),
+      isOn ? null : h("button", { class: "btn block line", onclick: async () => { await enableReminders().catch(() => toast("Ruxsat so'rab bo'lmadi")); refresh(); } }, "Eslatmalarni yoqish"),
       isDenied ? h("p", { class: "muted small" }, "Ruxsat rad etilgan. Ilova menyusi → Permissions orqali qayta yoqish mumkin.") : null,
       h("p", { class: "muted small" }, "Ilova ochiq turgandagina eslatadi (oynani yopsang ham menyu qatorida qoladi). Mac yonganda o'zi ochilishi uchun: System Settings → General → Login Items ga qo'sh."),
     ];
@@ -38,7 +38,7 @@ function macBlock(status, refresh) {
   if (status.kind === "installable") {
     return [
       h("p", { class: "small" }, "Mac'da alohida ilova qilib o'rnatsang: Dock'da belgi, menyu qatorida hisoblagich va bildirishnomalar bo'ladi."),
-      h("button", { class: "btn block", onclick: async () => { const result = await installApp().catch(() => "failed"); toast(result === "installed" ? "O'rnatilmoqda" : "O'rnatilmadi"); refresh(); } }, "Mac ilovasi qilib o'rnatish"),
+      h("button", { class: "btn block line", onclick: async () => { const result = await installApp().catch(() => "failed"); toast(result === "installed" ? "O'rnatilmoqda" : "O'rnatilmadi"); refresh(); } }, "Mac ilovasi qilib o'rnatish"),
     ];
   }
   if (status.kind === "installed") {
@@ -71,8 +71,8 @@ function standaloneCard() {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "title" }, "Eslatmalar"),
-    h("div", { class: "eyebrow" }, "iPhone"),
+    h("h2", { class: "display md" }, "Eslatmalar"),
+    h("h3", { class: "title sm" }, "iPhone'da"),
     h("p", { class: "small" }, "Ilova o'zi bildirishnoma yubora olmaydi, shuning uchun eslatishni telefonning o'ziga topshir (bir marta, 2 daqiqa):"),
     h(
       "ol",
@@ -83,7 +83,7 @@ function standaloneCard() {
       h("li", null, "Xuddi shuni 13:00 va 22:00 uchun ham takrorla."),
     ),
     h("p", { class: "muted small" }, `Bildirishnoma kelganda bosh ekrandagi ${APP_NAME} belgisini bos. Har doim shu belgidan kir: Safari'da ochilgan sahifa natijalarni alohida saqlaydi.`),
-    h("div", { class: "eyebrow" }, "Mac"),
+    h("h3", { class: "title sm" }, "Mac'da"),
     h("p", { class: "small" }, "Shu manzilni Mac'dagi Safari'da och va File → Add to Dock ni tanla: Dock'da alohida ilova bo'ladi. Mac va iPhone natijalari alohida turadi, ularni «Zaxira nusxa» orqali tenglashtirasan."),
   );
 }
@@ -96,11 +96,11 @@ export function remindersCard() {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "title" }, "Eslatmalar"),
+    h("h2", { class: "display md" }, "Eslatmalar"),
     h("div", { class: "field" }, h("label", null, "Qaysi soatlarda eslatsin"), hourChips()),
-    h("div", { class: "eyebrow" }, "Mac"),
+    h("h3", { class: "title sm" }, "Mac'da"),
     mac,
-    h("div", { class: "eyebrow" }, "iPhone"),
+    h("h3", { class: "title sm" }, "iPhone'da"),
     phoneBlock(),
   );
 }

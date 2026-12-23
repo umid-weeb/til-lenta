@@ -1,61 +1,81 @@
-/* Sign-in, the mode chooser and the teacher's panel. Phone first: one column
-   of large rows; a wide screen lays the same rows out in columns. */
-.title.sm { font-size: 1.02rem; }
-.stack.tight { gap: 5px; }
-.stack.spaced { margin-top: 14px; }
-.row.tight { gap: 8px; }
-.login { margin: auto 0; }
-.form-status { color: var(--bad); font-weight: 600; }
-.form-status.progress { color: var(--muted); }
-.form-status:empty { display: none; }
-.back { align-self: flex-start; min-height: 40px; padding: 6px 4px; color: var(--accent); font-weight: 700; }
-.summary-line { font-weight: 700; cursor: pointer; }
+/* Sign-in, the mode chooser and the teacher's panel. Phone first: ruled rows
+   in one column; a wide screen lays the same rows out in columns. */
+
+/* Signing in and choosing a mode: a piece of the cloth, the name, the form. */
+.gate { margin: auto 0; gap: var(--s4); }
+.gate .band { --band-h: 72px; margin: 0 calc(-1 * var(--gutter)) var(--s2); }
+.choice { min-height: 78px; }
 .choice .name, .choice .small { display: block; }
-.choice { min-height: 76px; }
-pre.code { margin: 0; white-space: pre-wrap; line-height: 1.6; }
-.banner > p { margin-top: 3px; }
+.choice .small { white-space: normal; }
 
-.groups, .people { display: grid; gap: 9px; }
+.title.lg { font-size: 1.75rem; line-height: 1.15; overflow-wrap: anywhere; }
+.banner.plain { background: var(--panel); border-color: var(--line); }
+.handover { padding: var(--s4); }
+.empty { display: grid; gap: var(--s1); padding: var(--s5) var(--s4); border-radius: var(--r-lg); background: var(--panel); }
+.btn.peek { flex: none; width: 50px; min-height: 50px; padding: 0; }
+
+/* Groups: a name, today as one thread, and how much of the course is learned. */
+.groups, .people { display: grid; border-top: 1px solid var(--line); }
 .group {
-  display: flex; flex-direction: column; gap: 7px; width: 100%; padding: 15px 16px; text-align: left;
-  border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; grid-template-areas: "name pct chev" "today today today";
+  align-items: center; gap: var(--s3) var(--s3); width: 100%; padding: var(--s4) 0; text-align: left;
+  border-bottom: 1px solid var(--line); transition: background-color var(--quick) var(--ease);
 }
-.group .row { align-items: baseline; }
-.group .name { font-weight: 700; font-size: 1.1rem; overflow-wrap: anywhere; }
-.daybar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--soft); }
-.daybar i { display: block; }
-.daybar .done { background: var(--good); }
-.daybar .started { background: var(--hot); }
+.group .g-name { grid-area: name; display: grid; gap: 2px; min-width: 0; }
+.group .name { font-weight: 700; font-size: var(--t-lg); overflow-wrap: anywhere; }
+.group .g-pct { grid-area: pct; display: grid; justify-items: end; gap: 2px; }
+.group .g-pct .num { font-size: var(--d-sm); }
+.group .g-today { grid-area: today; display: grid; gap: 6px; }
+.group > svg.ico { grid-area: chev; color: var(--ink-2); }
 
+/* People: a name, where their day stands, and their last seven days as cloth. */
 .person {
-  display: flex; align-items: center; gap: 11px; width: 100%; min-height: 62px; padding: 11px 13px; text-align: left;
-  border-radius: 15px; background: var(--surface); border: 1px solid var(--line);
+  display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 64px; padding: 10px 0; text-align: left;
+  border-bottom: 1px solid var(--line); transition: background-color var(--quick) var(--ease);
 }
-.person .name, .person .small { display: block; overflow-wrap: anywhere; }
+.person > .grow { min-width: 0; }
+.person .name { display: block; overflow-wrap: anywhere; }
+.person .facts { display: flex; flex-wrap: wrap; column-gap: var(--s2); }
+.person .facts > .muted { white-space: nowrap; }
 .person .name { font-weight: 700; }
-.person .tag { margin-left: 8px; }
-.person.off { opacity: 0.55; }
-.person .dot { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
-.person.full .dot, .person.min .dot { background: var(--good); }
-.person.started .dot { background: var(--hot); }
-.person.none .dot { background: var(--bad); }
-.week { display: flex; flex: none; gap: 3px; }
-.week i { width: 8px; height: 22px; border-radius: 3px; background: var(--soft); }
-.week i.full { background: var(--good); }
-.week i.min { background: color-mix(in srgb, var(--good) 50%, var(--soft)); }
-.week i.started { background: color-mix(in srgb, var(--hot) 55%, var(--soft)); }
-.detail { display: grid; gap: 16px; }
+.person .tag { margin-left: var(--s2); }
+.person.off .name, .person.off .facts { opacity: 0.6; }
+.person > svg.ico { color: var(--ink-2); }
+.state { font-weight: 600; }
+.state svg.ico { display: inline-block; vertical-align: -3px; margin-right: 4px; }
+.state.ok { color: var(--emerald-text); }
+.state.part { color: var(--saffron-text); }
+.state.quiet { color: var(--ink-2); }
+.state.warn { color: var(--ruby-text); }
+.streak { display: inline-flex; align-items: center; gap: 3px; flex: none; color: var(--saffron-text); font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; line-height: 1; }
+@media (hover: hover) {
+  .group:hover, .person:hover { background: var(--panel); }
+}
+.detail { display: grid; gap: var(--s5); }
+
+/* The conversation partner. */
+.bubble-actions { gap: var(--s4); margin-top: 6px; }
+.reveal { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; font-size: var(--t-sm); }
+.banner.fix { align-self: flex-end; max-width: 86%; }
 
 @media (min-width: 900px) {
-  body[data-gate="staff"] #app { max-width: 1120px; }
-  body[data-gate="staff"] #view { padding: 12px 28px 32px; }
-  body[data-gate="staff"] #tabs { justify-content: center; }
-  body[data-gate="staff"] #tabs button { flex: 0 1 180px; }
-  body[data-gate="staff"] .groups { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); }
-  body[data-gate="staff"] .people { grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); }
-  body[data-gate="staff"] .stats { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
-  body[data-gate="staff"] .detail { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  body[data-gate="staff"] .heat { max-width: 420px; }
-  body[data-gate="staff"] form.card, body[data-gate="staff"] details.card, body[data-gate="staff"] #view > .btn.block,
-  body[data-gate="staff"] #view > section > .btn.block, body[data-gate="staff"] section.banner { max-width: 560px; }
+  body[data-gate="staff"] .group {
+    grid-template-columns: minmax(220px, 1.1fr) minmax(280px, 2fr) 120px 18px; grid-template-areas: "name today pct chev";
+    column-gap: var(--s8); padding-inline: var(--s3);
+  }
+  body[data-gate="staff"] .person { padding-inline: var(--s3); }
+  body[data-gate="staff"] .week { width: 98px; --band-h: 28px; }
+  body[data-gate="staff"] .detail { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s10); align-items: start; }
+  body[data-gate="staff"] .detail > .standing + .card { padding-top: 0; border-top: 0; }
+  body[data-gate="staff"] .detail > p, body[data-gate="staff"] .detail > .banner { grid-column: 1 / -1; }
+  /* Forms and notes keep a width a line of text can be read at, however wide the screen. */
+  body[data-gate="staff"] #view > form.card, body[data-gate="staff"] #view > details.card, body[data-gate="staff"] #view > .banner,
+  body[data-gate="staff"] #view > .brief, body[data-gate="staff"] #view .btn.block, body[data-gate="staff"] #view > .empty,
+  body[data-gate="staff"] #view details:not(.card) { max-width: 560px; }
+  .gate .band { margin-inline: 0; }
+}
+
+/* Two columns of people only where each still has room for a name, a state and a week. */
+@media (min-width: 1200px) {
+  body[data-gate="staff"] .people { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s10); }
 }

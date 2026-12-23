@@ -1,0 +1,136 @@
+/* Atlas silk. Four dyes with fixed jobs on an undyed ground:
+   ruby acts and marks a woven day, indigo carries navigation and ink,
+   saffron marks a partial day and the streak, emerald marks what is finished.
+   By day the ground is white silk; by night it is cloth dyed deep indigo. */
+:root {
+  /* Dyes: fills. Text on them uses the matching --on-* colour. */
+  --ruby: #b5173a;
+  --ruby-press: #8f0f2c;
+  --saffron: #f0b323;
+  --emerald: #0c7a5c;
+  --indigo: #232a6b;
+  --on-ruby: #ffffff;
+  --on-saffron: #14163a;
+  --on-emerald: #ffffff;
+  --on-indigo: #ffffff;
+
+  /* Ground and ink. */
+  --ground: #ffffff;
+  --panel: #f6f5fa;
+  --undyed: #ecebf3;
+  /* Undyed cloth where a day should have been: a tone that still reads as a stripe. */
+  --bare: #c9c9da;
+  --line: #dcdbe8;
+  --line-strong: #8c8eab;
+  --ink: #14163a;
+  --ink-2: #565977;
+
+  /* A dye used as text, and as a wash behind text. Saffron is never text in its fill colour. */
+  --ruby-text: #a8132f;
+  /* Ruby for figures in headlines: large enough to carry the dye itself. */
+  --ruby-display: #b5173a;
+  --ruby-wash: #fbe9ed;
+  --saffron-text: #7a5200;
+  --saffron-wash: #fdf3d6;
+  --emerald-text: #0a6a50;
+  --emerald-wash: #e3f3ee;
+
+  /* The navigation bar is dyed cloth in both themes. */
+  --nav: #232a6b;
+  --nav-ink: #ffffff;
+  --nav-ink-2: #c3c6e8;
+  --nav-mark: #f0b323;
+
+  --focus: #232a6b;
+  --lift: 0 12px 28px -14px rgb(20 22 58 / 0.4), 0 2px 6px -2px rgb(20 22 58 / 0.18);
+
+  /* Type. The condensed face sets app-written headlines and figures in capitals only;
+     everything that is read, and every Russian word, is in the text face. */
+  --font-display: "Sofia Sans Extra Condensed", "Commissioner", system-ui, sans-serif;
+  /* Only for a username, password or address that is copied letter by letter: the device's own fixed-width face, nothing to download. */
+  --font-code: ui-monospace, "SF Mono", Menlo, monospace;
+  --font-text: "Commissioner", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --t-xs: 0.8125rem;
+  --t-sm: 0.875rem;
+  --t-md: 1rem;
+  --t-lg: 1.125rem;
+  --t-xl: 1.375rem;
+  --d-sm: 1.5rem;
+  --d-md: 2.125rem;
+  --d-lg: 2.75rem;
+  --d-xl: 3.375rem;
+
+  /* Space, on a 4px thread. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+  --gutter: 20px;
+
+  /* Cloth is cut square: small corners only. */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 6px;
+  --r-bubble: 12px;
+
+  --quick: 140ms;
+  --calm: 220ms;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ruby: #cf2a50;
+    --ruby-press: #b01e41;
+    --indigo: #5a63c8;
+    --ground: #131432;
+    --panel: #1b1d44;
+    --undyed: #272a5a;
+    --bare: #3d417e;
+    --line: #2e3166;
+    --line-strong: #6a6fb0;
+    --ink: #f3f1f8;
+    --ink-2: #aeb0d4;
+    --ruby-text: #f6708b;
+    --ruby-display: #e2415f;
+    --ruby-wash: #3b1733;
+    --saffron-text: #f3c14b;
+    --saffron-wash: #383018;
+    --emerald-text: #62d3b0;
+    --emerald-wash: #123a3d;
+    --focus: #f0b323;
+    --lift: 0 14px 30px -14px rgb(0 0 0 / 0.7), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+    color-scheme: dark;
+  }
+}
+
+/* The replay before sleep (#overlay.night) wears the dark cloth whatever the theme. */
+:root[data-theme="dark"], #overlay.night {
+  --ruby: #cf2a50;
+  --ruby-press: #b01e41;
+  --indigo: #5a63c8;
+  --ground: #131432;
+  --panel: #1b1d44;
+  --undyed: #272a5a;
+  --bare: #3d417e;
+  --line: #2e3166;
+  --line-strong: #6a6fb0;
+  --ink: #f3f1f8;
+  --ink-2: #aeb0d4;
+  --ruby-text: #f6708b;
+  --ruby-display: #e2415f;
+  --ruby-wash: #3b1733;
+  --saffron-text: #f3c14b;
+  --saffron-wash: #383018;
+  --emerald-text: #62d3b0;
+  --emerald-wash: #123a3d;
+  --focus: #f0b323;
+  --lift: 0 14px 30px -14px rgb(0 0 0 / 0.7), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  color-scheme: dark;
+}

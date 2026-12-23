@@ -2,10 +2,12 @@
 
 import { ROLE } from "../account.js";
 import { h, mount } from "../lib/dom.js";
+import { icon } from "../lib/icons.js";
 import { change, findTeacher, staffState } from "../staff.js";
 import { attempt, backLink, displayName, errorText, field, givenPasswordField, makePassword, statusLine } from "./forms.js";
 import { handoverCard, showCredentials } from "./handover.js";
 import { manageAccount } from "./manage.js";
+import { listSkeleton } from "./panel.js";
 
 const emptyDraft = () => ({ isOpen: false, name: "", username: "", password: "" });
 
@@ -22,13 +24,14 @@ function teacherRow(teacher) {
       h("span", { class: "name" }, displayName(teacher), teacher.disabled ? h("span", { class: "tag" }, "bloklangan") : null),
       h("span", { class: "muted small" }, `@${teacher.username} · ${teacher.groups} guruh · ${teacher.students} o'quvchi`),
     ),
-    h("span", { class: "muted", "aria-hidden": "true" }, "›"),
+    icon("chevronRight", { size: "sm" }),
   );
 }
 
-function newTeacher(redraw) {
+/** @param {boolean} isFirst  no teacher exists yet: adding one is the thing to do on this screen */
+function newTeacher(isFirst, redraw) {
   if (!draft.isOpen) {
-    return h("button", { class: "btn block", onclick: () => { draft = { ...draft, isOpen: true, password: makePassword(ROLE.teacher) }; redraw(); } }, "+ Ustoz qo'shish");
+    return h("button", { class: isFirst ? "btn block" : "btn block line", onclick: () => { draft = { ...draft, isOpen: true, password: makePassword(ROLE.teacher) }; redraw(); } }, icon("plus"), "Ustoz qo'shish");
   }
   const status = statusLine();
   const submit = async (event) => {
@@ -59,20 +62,19 @@ function newTeacher(redraw) {
 function renderList(view) {
   const redraw = () => renderList(view);
   const { overview, error } = staffState();
-  const heading = h("h1", { class: "title" }, "Ustozlar");
+  const heading = h("header", { class: "stack tight" }, h("h1", { class: "display" }, "Ustozlar"), h("p", { class: "muted small" }, "Ustoz o'z guruhlarini ochadi, o'quvchi qo'shadi va ularning natijasini ko'radi."));
   if (!overview) {
-    mount(view, heading, error ? h("div", { class: "banner" }, errorText(error)) : h("p", { class: "muted" }, "Yuklanmoqda…"));
+    mount(view, heading, error ? h("div", { class: "banner bad", role: "alert" }, errorText(error)) : listSkeleton());
     return;
   }
   mount(
     view,
     heading,
-    h("p", { class: "muted small" }, "Ustoz o'z guruhlarini ochadi, o'quvchi qo'shadi va ularning natijasini ko'radi."),
     handoverCard(redraw),
     overview.teachers.length > 0
-      ? h("section", { class: "people" }, overview.teachers.map(teacherRow))
-      : h("p", { class: "muted" }, "Hali ustoz yo'q."),
-    newTeacher(redraw),
+      ? h("section", { class: "people", "aria-label": "Ustozlar" }, overview.teachers.map(teacherRow))
+      : h("div", { class: "empty" }, h("p", { class: "title sm" }, "Hali ustoz yo'q"), h("p", { class: "muted" }, "Ustoz qo'sh: unga username va parol beriladi, u o'z guruhlarini o'zi ochadi.")),
+    newTeacher(overview.teachers.length === 0, redraw),
   );
 }
 
@@ -90,7 +92,7 @@ function renderTeacher(view, teacherId) {
       "button",
       { class: "person", onclick: () => { location.hash = `guruhlar/g/${group.id}`; } },
       h("span", { class: "grow" }, h("span", { class: "name" }, group.name), h("span", { class: "muted small" }, `${group.students.length} o'quvchi`)),
-      h("span", { class: "muted", "aria-hidden": "true" }, "›"),
+      icon("chevronRight", { size: "sm" }),
     );
   mount(
     view,
@@ -98,12 +100,12 @@ function renderTeacher(view, teacherId) {
     h(
       "header",
       { class: "stack tight" },
-      h("h1", { class: "title" }, displayName(teacher)),
+      h("h1", { class: "title lg" }, displayName(teacher)),
       h("p", { class: "muted small" }, `@${teacher.username}${teacher.disabled ? " · bloklangan" : ""}`),
     ),
     handoverCard(redraw),
     groups.length > 0
-      ? h("section", { class: "people" }, groups.map(groupRow))
+      ? h("section", { class: "people", "aria-label": "Guruhlari" }, groups.map(groupRow))
       : h("p", { class: "muted" }, "Bu ustozda hali guruh yo'q."),
     manageAccount(teacher, {
       redraw,

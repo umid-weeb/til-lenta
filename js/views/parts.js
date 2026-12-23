@@ -2,6 +2,7 @@
 
 import { speak } from "../audio.js";
 import { h } from "../lib/dom.js";
+import { icon } from "../lib/icons.js";
 
 const LONG_WORD_LETTERS = 12;
 const POS_LABELS = Object.freeze({ v: "fe'l", n: "ot", adj: "sifat", adv: "ravish", phr: "ibora", fn: "kerakli so'z" });
@@ -9,11 +10,7 @@ const GENDER_LABELS = Object.freeze({ m: "он", f: "она", n: "оно", pl: "
 const ASPECT_LABELS = Object.freeze({ i: "jarayon", p: "natija" });
 
 export function speakButton(text, lang, { big = false, label = "Tinglash" } = {}) {
-  return h(
-    "button",
-    { class: big ? "speak big" : "speak", "aria-label": label, onclick: () => speak(text, { lang }) },
-    "🔊",
-  );
+  return h("button", { class: big ? "speak big" : "speak", "aria-label": label, onclick: () => speak(text, { lang }) }, icon("speaker"));
 }
 
 const ACCENT = "\u0301";
@@ -42,26 +39,83 @@ export function exampleBox(item, lang) {
   return h(
     "div",
     { class: "example" },
-    h("div", { class: "grow" }, h("div", { class: "ru" }, item.ex), h("div", { class: "muted small" }, item.exu ?? "")),
+    h("div", { class: "grow" }, h("div", { class: "ru", lang }, item.ex), h("div", { class: "muted small" }, item.exu ?? "")),
     speakButton(item.ex, lang, { label: "Misolni tinglash" }),
   );
 }
 
+/** Right or wrong, said three ways: by the mark, by the words and by the colour. */
 export function verdict(isRight, title, detail) {
   return h(
     "div",
     { class: isRight ? "verdict ok" : "verdict no", role: "status" },
-    h("b", null, title),
-    detail ? h("div", { class: "small", style: "font-weight:500;margin-top:4px" }, detail) : null,
+    icon(isRight ? "check" : "close"),
+    h("div", { class: "grow" }, h("span", { class: "sr-only" }, isRight ? "To'g'ri. " : "Xato. "), h("b", null, title), detail ? h("div", { class: "detail" }, detail) : null),
   );
 }
 
-export function button(label, onclick, variant = "") {
-  return h("button", { class: `btn block ${variant}`.trim(), onclick }, label);
+/**
+ * A full-width button.
+ * @param {string} label
+ * @param {() => void} onclick
+ * @param {string} [variant]   "" (the main action), "ghost" or "line"
+ * @param {string} [iconName]  an icon shown before the label
+ */
+export function button(label, onclick, variant = "", iconName = "") {
+  return h("button", { class: `btn block ${variant}`.trim(), onclick }, iconName ? icon(iconName) : null, label);
+}
+
+/** The main action when it leads on to the next step: the label, and an arrow at the far end. */
+export function nextButton(label, onclick) {
+  return h("button", { class: "btn block go", onclick }, label, icon("arrowRight"));
+}
+
+/**
+ * The answers of a question as buttons. On a keyboard the number keys pick them.
+ * @param {string[]} labels
+ * @param {(position: number) => void} onPick
+ * @param {{ lang?: string, isRussian?: boolean }} [options]
+ */
+export function optionButtons(labels, onPick, { lang = "", isRussian = false } = {}) {
+  return labels.map((label, position) =>
+    h(
+      "button",
+      { class: isRussian ? "opt ru" : "opt", lang: lang || null, onclick: () => onPick(position) },
+      h("span", { class: "key", "aria-hidden": "true" }, String(position + 1)),
+      h("span", { class: "grow" }, label),
+    ),
+  );
+}
+
+/** Close a question: no more picking, the right answer marked, a wrong pick marked too. */
+export function markOptions(buttons, rightAt, pickedAt) {
+  buttons.forEach((node, position) => {
+    node.disabled = true;
+    if (position !== rightAt && position !== pickedAt) return;
+    const isRight = position === rightAt;
+    node.classList.add(isRight ? "right" : "wrong");
+    node.append(h("span", { class: "mark" }, icon(isRight ? "check" : "close", { label: isRight ? "to'g'ri javob" : "xato" })));
+  });
+}
+
+/** One line of a ledger: what is counted, then how much. Goes inside <dl class="ledger">. */
+export function ledgerRow(label, value) {
+  return h("div", { class: "ledger-row" }, h("dt", null, label), h("dd", { class: "num" }, String(value)));
 }
 
 /** A YouTube search link: the app never embeds or copies the media itself. */
 export function searchLink(query, label) {
   const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
-  return h("a", { class: "btn block line", href: url, target: "_blank", rel: "noopener noreferrer" }, label);
+  return h("a", { class: "btn block line", href: url, target: "_blank", rel: "noopener noreferrer" }, label, icon("external", { size: "sm" }));
+}
+
+/** The closing screen of an activity: a dyed mark, a headline, a line or two of text. */
+export function doneBlock({ mark = "check", dye = "", title, text }) {
+  return h(
+    "div",
+    { class: "summary" },
+    h("div", { class: dye ? `mark ${dye}` : "mark" }, icon(mark, { size: "lg" })),
+    title ? h("h2", { class: "display" }, title) : null,
+    text ? h("p", { class: "muted" }, text) : null,
+  );
 }
