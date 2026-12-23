@@ -59,13 +59,13 @@ export function isMastered(card) {
 }
 
 /**
- * How a word is tested at each stage, easiest first:
- * r = read Russian, pick the meaning; p = see the meaning, pick the Russian;
- * l = listen only; t = build the Russian word from tiles.
+ * How a word is tested at each review, easiest first:
+ * r = read Russian, pick the meaning (day 1); t = build the word from letters
+ * (day 3); l = listen only (day 7); g = build its example sentence (day 14 on).
  */
 export function stepForStage(stage) {
   if (stage <= 1) return "r";
-  if (stage === 2) return "p";
+  if (stage === 2) return "t";
   if (stage === 3) return "l";
-  return "t";
+  return "g";
 }

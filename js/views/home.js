@@ -9,14 +9,18 @@ import { icon } from "../lib/icons.js";
 import { space } from "../store.js";
 import { band } from "./band.js";
 import { openDialog } from "./dialog.js";
+import { openSentenceDrill } from "./drill.js";
 import { openMedia, openNight } from "./extras.js";
 import { openLesson } from "./grammar.js";
 import { startRound } from "./study.js";
 import { webAppAlerts, webAppOffers } from "./webapp.js";
 
 const BAND_DAYS = 30;
-const SECONDS_PER_REVIEW = 9;
-const SECONDS_PER_NEW_WORD = 50;
+// A review is now often a build (letters or a sentence); a new word has four steps.
+const SECONDS_PER_REVIEW = 13;
+const SECONDS_PER_NEW_WORD = 65;
+/** The sentence drill joins the day's list once there are words to build from. */
+const SENTENCE_DRILL_FROM = 5;
 const SECONDS_PER_MINUTE = 60;
 
 function minutesFor(day) {
@@ -74,7 +78,7 @@ function notice(day) {
     return h("div", { class: "banner" }, "Takrorlar yig'ilib qolgan, shuning uchun bugun yangi so'z ataylab kamroq. Avval eskilarini mustahkamlaymiz.");
   }
   if (day.learnedCount === 0) {
-    return h("div", { class: "banner good" }, "Birinchi kun: atigi 5 ta so'z. Uch daqiqa. Shu bilan boshlanadi.");
+    return h("div", { class: "banner good" }, "Birinchi kun: atigi 5 ta so'z. Besh daqiqa. Shu bilan boshlanadi.");
   }
   if (day.streak.frozen.includes(day.today - 1)) {
     return h("div", { class: "banner" }, "Kecha o'tkazib yuborilgan edi: zaxira kun sarflandi, ketma-ketlik saqlandi. Bugun 10 ta javob yetarli.");
@@ -144,6 +148,16 @@ function courseMissions(day) {
       done: dialog.done,
       onclick: () => openDialog(dialog.item.n),
     }),
+    day.learnedCount >= SENTENCE_DRILL_FROM
+      ? mission({
+          mark: "shuffle",
+          name: "Gap yig'ish",
+          detail: "O'rgangan so'zlaringdan 6 ta gap",
+          tail: day.entry.sb ? "" : "3 daq",
+          done: Boolean(day.entry.sb),
+          onclick: openSentenceDrill,
+        })
+      : null,
     mission({
       mark: "headphones",
       name: "Mukofot: qo'shiq va video",

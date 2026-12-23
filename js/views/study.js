@@ -2,18 +2,19 @@
 
 import { applyResult, countAnswer, startDay } from "../actions.js";
 import { currentDay, currentDeck } from "../app.js";
-import { speak } from "../audio.js";
+import { speak, voiceFailed } from "../audio.js";
+import { canBuildSentence, decoysForStage } from "../core/build.js";
 import { ROUND_NEW, ROUND_REVIEWS } from "../core/day.js";
 import { PHRASE_BUCKET } from "../core/decks.js";
-import { RESULT, advance, learnQueue, makeTiles, pickOptions, reviewQueue, stepsLeft } from "../core/session.js";
+import { RESULT, advance, learnQueue, pickOptions, reviewQueue, stepToShow, stepsLeft } from "../core/session.js";
 import { h } from "../lib/dom.js";
 import { getState, space } from "../store.js";
+import { showSentenceBuild, showWordBuild } from "./build.js";
 import { button, exampleBox, grammarTag, markOptions, nextButton, optionButtons, speakButton, stressed, verdict, wordClass } from "./parts.js";
 import { openStage } from "./stage.js";
 import { renderSummary } from "./summary.js";
 
 const ADVANCE_DELAY_MS = 900;
-const SHAKE_MS = 320;
 const MIN_FAMILIAR_POOL = 12;
 
 /** The round in progress; replaced by a new object on every step. */
@@ -92,23 +93,33 @@ function settle(outcome) {
   renderSummary(round, startRound);
 }
 
-function finishStep(item, isRight, { sayAnswer = true } = {}) {
+/** What the foot shows once a word step is answered: the pair, and after a miss its example. */
+function wordAnswer(item) {
+  return { ru: item.ru, uz: item.uz, context: exampleBox(item, round.lang) };
+}
+
+/** The same for a sentence step: the sentence itself, and after a miss the word it belongs to. */
+function sentenceAnswer(item) {
+  return { ru: item.ex, uz: item.exu, context: h("p", { class: "muted small" }, h("span", { lang: round.lang }, item.ru), ` — ${item.uz}`) };
+}
+
+function finishStep(item, isRight, { sayAnswer = true, answer = wordAnswer(item) } = {}) {
   const combo = isRight ? round.combo + 1 : 0;
   countAnswer(isRight, combo);
   round = { ...round, combo, right: round.right + (isRight ? 1 : 0), wrong: round.wrong + (isRight ? 0 : 1) };
   round.stage.setCombo(combo);
-  if (sayAnswer) say(item.ru);
+  if (sayAnswer) say(answer.ru);
   if (isRight) {
     const { stage } = round;
-    stage.setFoot(verdict(true, "To'g'ri!", `${item.ru} — ${item.uz}`));
+    stage.setFoot(verdict(true, "To'g'ri!", `${answer.ru} — ${answer.uz}`));
     setTimeout(() => {
       if (round?.stage === stage) settle("ok");
     }, ADVANCE_DELAY_MS);
     return;
   }
   round.stage.setFoot(
-    verdict(false, item.ru, item.uz),
-    exampleBox(item, round.lang),
+    verdict(false, answer.ru, answer.uz),
+    answer.context,
     button("Tushundim", () => settle("miss")),
   );
 }
@@ -183,54 +194,27 @@ function renderListen(item) {
   });
 }
 
+/** s: a word met today, from its own letters. t: an older word, with decoy letters among them. */
+function renderBuild(item, others) {
+  showWordBuild(round.stage, { item, lang: round.lang, others, onDone: (passed) => finishStep(item, passed) });
+}
+
 function renderTiles(item) {
-  const { lang, stage } = round;
-  const others = poolFor(item).filter((other) => other.id !== item.id).map((other) => other.ru);
-  const { answer, tiles } = makeTiles(item.ru, others);
-  const progress = { placed: 0, mistakes: 0, over: false };
-  const slots = h("div", { class: "slots", lang, "aria-label": "Yig'ilayotgan so'z" });
+  renderBuild(item, poolFor(item).filter((other) => other.id !== item.id).map((other) => other.ru));
+}
 
-  const place = (text) => {
-    slots.append(h("span", { class: "tile placed" }, text));
-    progress.placed += 1;
-  };
-  const finish = (isRight) => {
-    progress.over = true;
-    finishStep(item, isRight);
-  };
-  const tap = (node, text) => {
-    if (progress.over) return;
-    if (text !== answer[progress.placed]) {
-      progress.mistakes += 1;
-      node.classList.add("shake");
-      setTimeout(() => node.classList.remove("shake"), SHAKE_MS);
-      return;
-    }
-    node.classList.add("used");
-    node.disabled = true;
-    place(text);
-    if (progress.placed === answer.length) finish(progress.mistakes === 0);
-  };
-  const giveUp = () => {
-    if (progress.over) return;
-    answer.slice(progress.placed).forEach(place);
-    finish(false);
-  };
-
-  stage.show(
-    [
-      h(
-        "div",
-        { class: "prompt" },
-        item.em ? h("div", { class: "emoji" }, item.em) : null,
-        h("p", { class: "ask" }, "Ruschasini yig'"),
-        h("div", { class: "meaning" }, item.uz),
-        slots,
-      ),
-      h("div", { class: "tiles" }, tiles.map((text) => h("button", { class: "tile", lang, onclick: (event) => tap(event.currentTarget, text) }, text))),
-    ],
-    [button("Bilmayman", giveUp, "ghost")],
-  );
+/** g: the word's example, built by ear. The stronger the word, the more foreign words among the tiles. */
+function renderSentence(item) {
+  const stageNow = space(round.deck.id).cards[item.id]?.s ?? 0;
+  showSentenceBuild(round.stage, {
+    item,
+    lang: round.lang,
+    others: familiarPool(item).filter((other) => other.id !== item.id),
+    decoys: decoysForStage(stageNow),
+    onDone: (passed) => finishStep(item, passed, { sayAnswer: !passed, answer: sentenceAnswer(item) }),
+    // A sentence that cannot be heard would only be copied: such a device builds the word instead.
+    onSilent: () => renderTiles(item),
+  });
 }
 
 const RENDERERS = Object.freeze({
@@ -239,7 +223,9 @@ const RENDERERS = Object.freeze({
   p: renderProduce,
   k: renderProduce,
   l: renderListen,
+  s: (item) => renderBuild(item, []),
   t: renderTiles,
+  g: renderSentence,
 });
 
 function renderStep() {
@@ -247,6 +233,8 @@ function renderStep() {
   const item = round.deck.byId.get(head.id);
   round.stage.setProgress(round.stepsDone / (round.stepsDone + stepsLeft(round.queue)));
   round.stage.setCombo(round.combo);
-  const voiceOff = getState().prefs.voice === "off";
-  RENDERERS[head.step === "l" && voiceOff ? "r" : head.step](item);
+  // A device that was found to have no voice is treated like a voice switched off.
+  const voiceOff = getState().prefs.voice === "off" || voiceFailed();
+  const shown = stepToShow(head.step, { voiceOff, hasSentence: canBuildSentence(item) });
+  RENDERERS[shown](item);
 }

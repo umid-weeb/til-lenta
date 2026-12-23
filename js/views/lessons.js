@@ -4,6 +4,7 @@ import { course, currentDay, hasCourse } from "../app.js";
 import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { openDialog } from "./dialog.js";
+import { openSentenceDrill } from "./drill.js";
 import { openMedia } from "./extras.js";
 import { openDrill, openLesson } from "./grammar.js";
 
@@ -41,8 +42,9 @@ export function renderLessons(view) {
 
   mount(
     view,
-    section("Jins mashqi", "он / она / оно, мой / моя / моё: o'zing bilgan so'zlardan 10 ta savol.", [
-      row({ mark: icon("bolt"), dye: "ruby", title: "Mashqni boshlash", detail: "Har kuni bir marta, 2 daqiqa", isDone: false, onclick: openDrill }),
+    section("Mashqlar", "O'zing bilgan so'zlardan. Har biri kuniga bir marta, 2-3 daqiqa.", [
+      row({ mark: icon("shuffle"), dye: "indigo", title: "Gap yig'ish", detail: "Tinglab, so'zlardan gap tuzish: 6 ta gap", isDone: false, onclick: openSentenceDrill }),
+      row({ mark: icon("bolt"), dye: "ruby", title: "Jins mashqi", detail: "он / она / оно, мой / моя / моё: 10 ta savol", isDone: false, onclick: openDrill }),
     ]),
     section("Grammatika", "Kuniga bitta dars. Har biri 5 daqiqa.", grammar.map((lesson) =>
       row({ mark: String(lesson.n), title: lesson.title, detail: lesson.hook, isDone: finished("g", lesson.n), onclick: () => openLesson(lesson.n) }),

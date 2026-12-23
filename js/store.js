@@ -32,6 +32,7 @@ export const DEFAULT_PREFS = Object.freeze({
   pace: "plan",
   voice: "auto",
   autoSpeak: true,
+  sounds: true,
   nagHours: Object.freeze([9, 13, 19, 22]),
 });
 

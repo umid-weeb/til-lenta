@@ -29,6 +29,14 @@ export function audioStatus() {
   return { mode, working, lastError };
 }
 
+/**
+ * Whether the last attempt to speak found no voice. Steps that depend on
+ * hearing are then swapped for ones that do not, until a voice speaks again.
+ */
+export function voiceFailed() {
+  return working === "" && lastError !== "";
+}
+
 function engine() {
   return typeof speechSynthesis === "undefined" ? null : speechSynthesis;
 }

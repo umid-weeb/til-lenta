@@ -1,9 +1,10 @@
 // One study round as a queue of small steps. Pure functions: every call
 // returns a new queue, nothing is mutated.
 //
-// Steps: intro (meet the word) -> r (read Russian, pick meaning)
-//        -> p (see meaning, pick Russian); k = quick check for "I know it";
-//        l = listen only; t = build the word from tiles.
+// A new word: intro (meet it) -> r (read Russian, pick the meaning)
+//   -> p (see the meaning, pick the Russian) -> s (build it from its own letters).
+// k = quick check for "I know it". Reviews: r, then t (build the word from
+// letters among decoys), l (listen only), g (build its example sentence).
 
 import { stepForStage } from "./srs.js";
 
@@ -14,6 +15,7 @@ const GAP_AFTER_REVIEW_MISS = 3;
 const SHORT_WORD_LETTERS = 8;
 const CHUNK_SIZE = 3;
 const TILE_DISTRACTORS = 2;
+const SCRAMBLE_TRIES = 8;
 
 export const RESULT = Object.freeze({
   graduated: "graduated",
@@ -61,12 +63,22 @@ export function advance(queue, outcome) {
   if (head.step === "r") {
     return outcome === "ok" ? again("p", GAP_AFTER_FIRST_CHECK) : again("r", GAP_AFTER_MISS);
   }
-  return outcome === "ok" ? finish(RESULT.graduated) : again("p", GAP_AFTER_MISS);
+  if (head.step === "p") {
+    return outcome === "ok" ? again("s", GAP_AFTER_FIRST_CHECK) : again("p", GAP_AFTER_MISS);
+  }
+  return outcome === "ok" ? finish(RESULT.graduated) : again("s", GAP_AFTER_MISS);
+}
+
+/** The step actually shown: one that needs a voice or an example falls back to an easier relative. */
+export function stepToShow(step, { voiceOff, hasSentence }) {
+  if (step === "l" && voiceOff) return "r";
+  if (step === "g" && (voiceOff || !hasSentence)) return "t";
+  return step;
 }
 
 /** Steps still ahead, counting the follow-ups each new word will need. */
 export function stepsLeft(queue) {
-  const followUps = { intro: 2, r: 1 };
+  const followUps = { intro: 3, r: 2, p: 1 };
   return queue.reduce((sum, item) => sum + 1 + (item.isNew ? followUps[item.step] ?? 0 : 0), 0);
 }
 
@@ -92,6 +104,25 @@ export function shuffle(list, rng = Math.random) {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
+}
+
+/**
+ * A thorough shuffle for puzzle pieces: the best of a few shuffles, judged by
+ * how few pieces stay where they belong, and never the solved order itself
+ * (when another order exists).
+ */
+export function scramble(list, rng = Math.random) {
+  const inPlace = (mixed) => mixed.filter((piece, at) => piece === list[at]).length;
+  const best = Array.from({ length: SCRAMBLE_TRIES }, () => shuffle(list, rng)).reduce((kept, mixed) =>
+    inPlace(mixed) < inPlace(kept) ? mixed : kept,
+  );
+  const solved = inPlace(best) === list.length && new Set(list).size > 1;
+  return solved ? [...best.slice(1), best[0]] : best;
+}
+
+/** Mix `extra` into `list` at random places; the pieces of `list` keep their order. */
+export function sprinkle(list, extra, rng = Math.random) {
+  return extra.reduce((mixed, piece) => insertAt(mixed, Math.floor(rng() * (mixed.length + 1)), piece), list);
 }
 
 /**
@@ -127,19 +158,40 @@ export function splitTiles(ru) {
   return words.length > 1 ? words : chunk(ru);
 }
 
-/** Tiles for the build-the-word step: the answer pieces plus a couple of decoys, shuffled. */
+/**
+ * Tiles for the build-the-word step: the answer pieces, out of order, with a
+ * couple of decoys from `others` among them (none when `others` is empty).
+ */
 export function makeTiles(ru, others, rng = Math.random) {
   const answer = splitTiles(ru);
   const multiWord = ru.includes(" ");
   const decoyPool = shuffle(others, rng)
     .filter((other) => other.includes(" ") === multiWord)
-    .flatMap((other) => splitTiles(other))
-    .filter((tile) => !answer.includes(tile));
-  const decoys = [...new Set(decoyPool)].slice(0, TILE_DISTRACTORS);
-  return { answer, tiles: shuffle([...answer, ...decoys], rng) };
+    .flatMap((other) => splitTiles(other));
+  // A decoy that is a real piece in another case, or bare punctuation, would be a trap and not a choice.
+  const real = new Set(answer.map(pieceKey));
+  const byKey = new Map(decoyPool.filter((tile) => pieceKey(tile) !== "" && !real.has(pieceKey(tile))).map((tile) => [pieceKey(tile), tile]));
+  // A decoy of another size than the real pieces gives itself away, so those come last.
+  const sameKind = (tile) => [...tile].length > 1 === [...answer[0]].length > 1;
+  const pool = [...byKey.values()];
+  const decoys = [...pool.filter(sameKind), ...pool.filter((tile) => !sameKind(tile))].slice(0, TILE_DISTRACTORS);
+  return { answer, tiles: sprinkle(scramble(answer, rng), decoys, rng) };
 }
 
 /** Typed-answer comparison: case, ё/е and extra spaces do not matter. */
 export function normalizeRu(text) {
   return text.toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ").trim();
+}
+
+// Punctuation around a word, in any language: "«кровать" -> "кровать", "дела?" -> "дела".
+const EDGE_MARKS = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu;
+
+/** A word without the punctuation around it; "по-русски" and "don't" stay whole. */
+export function bare(text) {
+  return text.replace(EDGE_MARKS, "");
+}
+
+/** How two pieces are compared: "Очень", "очень" and "очень!" are one piece. Bare punctuation has no key. */
+export function pieceKey(text) {
+  return normalizeRu(bare(text));
 }

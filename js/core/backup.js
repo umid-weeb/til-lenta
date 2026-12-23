@@ -95,6 +95,7 @@ function cleanPrefs(value) {
   if (PACES.includes(value.pace)) prefs.pace = value.pace;
   if (VOICES.includes(value.voice)) prefs.voice = value.voice;
   if (typeof value.autoSpeak === "boolean") prefs.autoSpeak = value.autoSpeak;
+  if (typeof value.sounds === "boolean") prefs.sounds = value.sounds;
   const isHour = (hour) => Number.isInteger(hour) && hour >= 0 && hour <= MAX_HOUR;
   if (Array.isArray(value.nagHours) && value.nagHours.length > 0 && value.nagHours.every(isHour)) prefs.nagHours = [...value.nagHours];
   return prefs;

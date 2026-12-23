@@ -81,6 +81,12 @@ function voiceCard(prefs) {
       h("input", { type: "checkbox", checked: prefs.autoSpeak, onchange: (event) => savePrefs({ autoSpeak: event.target.checked }) }),
       "So'z chiqqanda avtomatik o'qisin",
     ),
+    h(
+      "label",
+      { class: "row small" },
+      h("input", { type: "checkbox", checked: prefs.sounds, onchange: (event) => savePrefs({ sounds: event.target.checked }) }),
+      "So'z va gap yig'ishda tovush chiqsin",
+    ),
     h("button", { class: "btn block ghost", onclick: test }, icon("speaker"), h("span", null, "Sinash: ", h("span", { lang: "ru" }, TEST_PHRASE))),
     result,
   );

@@ -30,7 +30,8 @@
 .stage-foot { display: flex; flex-direction: column; gap: var(--s2); }
 .stage-foot > * { animation: settle var(--calm) var(--ease); }
 
-.prompt { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--s3); min-height: 180px; padding: var(--s3) 0; }
+/* Never shorter than what it holds: on a short screen the stage scrolls instead of clipping. */
+.prompt { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--s3); min-height: 180px; padding: var(--s3) 0; }
 .prompt .ask { color: var(--ink-2); }
 /* The word's small picture: a memory cue from the course, kept modest. */
 .emoji { font-size: 2.25rem; line-height: 1; }
@@ -68,13 +69,56 @@
   .opt .key { display: grid; }
   .opt.right .key, .opt.wrong .key { display: none; }
 }
-.slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; min-height: 60px; padding: 10px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1.5px var(--line); background: var(--panel); }
-.tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); }
-.tile { min-width: 46px; min-height: 48px; padding: 8px 13px; border-radius: var(--r-md); background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--line-strong); font-weight: 700; font-size: 1.25rem; transition: transform var(--quick) var(--ease); }
+/* Build boards. A word is woven piece by piece into a row of cells; a finished word is drawn tight into one strip of cloth. */
+.loom { --loom-gap: 4px; position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--loom-gap); width: 100%; }
+.loom.spaced { --loom-gap: var(--s2); }
+/* Eight letters fit on one row of the narrowest phone. */
+.cell { display: grid; min-width: 30px; height: 46px; border-radius: var(--r-sm); background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--line); transition: box-shadow var(--quick) var(--ease), transform var(--calm) var(--ease); }
+/* The cell the next piece goes into. */
+.cell.next { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.cell.filled { box-shadow: none; }
+.cell .piece { display: grid; place-items: center; padding: 0 5px; border-radius: inherit; font-weight: 700; font-size: 1.25rem; visibility: hidden; transition: background-color var(--calm) var(--ease), color var(--calm) var(--ease); }
+.cell.filled .piece { visibility: visible; background: var(--indigo); color: var(--on-indigo); }
+.loom.woven .cell { transform: translateX(var(--pull, 0px)); }
+.loom.woven .piece { background: var(--emerald); color: var(--on-emerald); transition-delay: min(calc(var(--i) * 30ms), 270ms); }
+
+.tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); animation: settle var(--calm) var(--ease); }
+.tile { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; min-height: 48px; padding: 8px 13px; border-radius: var(--r-md); background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--line-strong); font-weight: 700; font-size: 1.25rem; transition: transform var(--quick) var(--ease); }
 .tile:active { transform: scale(0.94); }
-.tile.used { visibility: hidden; }
-.tile.placed { background: var(--indigo); color: var(--on-indigo); box-shadow: none; animation: settle var(--quick) var(--ease); }
+.tile:disabled { cursor: default; }
+.tile.used, .tiles.spent { visibility: hidden; }
 .tile.shake { animation: shake 0.3s; box-shadow: inset 0 0 0 2px var(--ruby-text); }
+.tile.hint { box-shadow: inset 0 0 0 2px var(--ink); animation: nudge 0.45s var(--ease) 2; }
+
+/* A sentence is laid on a line, word by word, and checked when it is full. */
+.line-box { display: grid; gap: var(--s1); width: 100%; }
+.line { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; min-height: 118px; padding: var(--s2); border-radius: var(--r-md); background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--line); }
+.line-meta { display: flex; gap: var(--s3); min-height: 1.5em; color: var(--ink-2); text-align: left; }
+.line-meta .count { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.tile.word { min-width: 0; padding: 8px 12px; font-size: 1.125rem; font-weight: 600; }
+.tile.laid { background: var(--indigo); color: var(--on-indigo); box-shadow: none; }
+.tile.locked, .tile.right, .line.woven .tile { background: var(--emerald); color: var(--on-emerald); box-shadow: none; }
+/* The dye runs along the sentence word by word; a long one never keeps the next step waiting. */
+.line.woven .tile { --wait: min(calc(var(--i) * 45ms), 270ms); transition: background-color var(--calm) var(--ease) var(--wait), color var(--calm) var(--ease) var(--wait); }
+.tile.wrong { background: var(--ruby-wash); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ruby-text); }
+.build-text { font-size: var(--t-lg); font-weight: 600; }
+/* Room for the word board's one line of notice, so that the loom does not jump when it appears. */
+.prompt > .build-note { min-height: 1.5em; color: var(--ink-2); }
+.speak.mid { width: 64px; height: 64px; background: var(--ruby); color: var(--on-ruby); }
+.speak.mid:hover { background: var(--ruby-press); }
+.speak.mid svg.ico { width: 28px; height: 28px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.pair.stack { grid-template-columns: 1fr; }
+/* A short phone: the build screens tighten so that the line, the tray and the foot fit without scrolling. */
+@media (max-height: 640px) {
+  .pair.stack { grid-template-columns: 1fr 1fr; }
+  .stage-body { gap: var(--s3); }
+  .prompt { min-height: 0; padding: 0; gap: var(--s2); }
+  .tile.word { min-height: 42px; padding: 6px 11px; }
+  .line { min-height: 106px; }
+  .speak.mid { width: 48px; height: 48px; }
+  .speak.mid svg.ico { width: 24px; height: 24px; }
+}
 .verdict { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) 14px; border-radius: var(--r-md); font-weight: 700; }
 .verdict .detail { margin-top: 3px; font-size: var(--t-sm); font-weight: 500; color: var(--ink); }
 .verdict.ok { background: var(--emerald-wash); color: var(--emerald-text); }

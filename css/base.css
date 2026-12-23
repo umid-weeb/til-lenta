@@ -62,6 +62,7 @@ svg.ico.lg { width: 32px; height: 32px; stroke-width: 1.6; }
 
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @keyframes settle { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes nudge { 50% { transform: translateY(-4px); } }
 @keyframes weave { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

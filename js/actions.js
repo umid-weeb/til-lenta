@@ -78,7 +78,7 @@ export function addPhrases(ids) {
 
 /**
  * Mark a lesson, dialogue, song or night replay as done today.
- * @param track    "g" | "d" | "m" | "nt" | "gd"
+ * @param track    "g" | "d" | "m" | "nt" | "gd" | "sb" (the sentence drill)
  * @param key      item number within the track
  * @param dayField counter of the day entry to set
  */
