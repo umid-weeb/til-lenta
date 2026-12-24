@@ -2,7 +2,7 @@
 // learner already has. Practice only: it never moves a word's review date.
 // A missed sentence comes back at the end until it is built.
 
-import { countAnswer, finishActivity } from "../actions.js";
+import { countAnswer, finishActivity, noteMiss } from "../actions.js";
 import { currentDay, currentDeck } from "../app.js";
 import { speak } from "../audio.js";
 import { drillStep, newDrill, pickBuildItems } from "../core/build.js";
@@ -59,6 +59,7 @@ export function openSentenceDrill() {
       setTimeout(next, ADVANCE_DELAY_MS);
       return;
     }
+    noteMiss(item.id);
     if (getState().prefs.autoSpeak) speak(item.ex, { lang: deck.lang });
     stage.setFoot(verdict(false, item.ex, item.exu), button("Tushundim", next));
   };

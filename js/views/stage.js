@@ -4,6 +4,7 @@
 import { stopSpeaking } from "../audio.js";
 import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
+import { keepAboveKeyboard } from "../lib/keyboardroom.js";
 
 export const STAGE_CLOSED_EVENT = "stage:closed";
 const COMBO_VISIBLE_FROM = 3;
@@ -50,7 +51,7 @@ function stageKeys({ root, foot, close }) {
     // A focused control answers Enter by itself; elsewhere Enter means "go on".
     if (event.key === "Enter" && !PRESSABLE_TAGS.includes(focused)) {
       event.preventDefault();
-      foot.querySelector(MAIN_BUTTON)?.click();
+      [...foot.querySelectorAll(MAIN_BUTTON)].find((button) => !button.closest("[hidden]"))?.click();
     }
   };
 }
@@ -95,6 +96,7 @@ export function openStage({ dark = false, onClose } = {}) {
     closeCurrent = null;
     stopSpeaking();
     document.removeEventListener("keydown", onKey);
+    leaveKeyboard();
     overlay().hidden = true;
     overlay().classList.remove("night");
     mount(overlay());
@@ -119,6 +121,7 @@ export function openStage({ dark = false, onClose } = {}) {
   overlay().classList.toggle("night", dark);
   overlay().hidden = false;
   document.addEventListener("keydown", onKey);
+  const leaveKeyboard = keepAboveKeyboard(overlay());
   closeCurrent = close;
   root.focus({ preventScroll: true });
 

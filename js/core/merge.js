@@ -46,12 +46,21 @@ export function mergeDays(local = {}, remote = {}, minDay = 0) {
   return merged;
 }
 
-/** Track entries (finished lessons, dialogues) are written once; keep the union. */
+/** Words answered wrong, each with the day of its last miss: the one track whose entries move on. */
+export const MISS_TRACK = "miss";
+
+function laterOf(local, remote) {
+  return Object.fromEntries(Object.keys({ ...local, ...remote }).map((key) => [key, Math.max(local[key] ?? 0, remote[key] ?? 0)]));
+}
+
+/** Track entries (finished lessons, dialogues) are written once, so the union is kept; of two misses the later. */
 export function mergeTracks(local = {}, remote = {}, minDay = 0) {
   const merged = { ...local };
   for (const [track, entries] of Object.entries(remote ?? {})) {
     if (!entries || typeof entries !== "object") continue;
-    merged[track] = { ...pick(entries, ([, day]) => day >= minDay), ...(merged[track] ?? {}) };
+    const recent = pick(entries, ([, day]) => day >= minDay);
+    const mine = merged[track] ?? {};
+    merged[track] = track === MISS_TRACK ? laterOf(mine, recent) : { ...recent, ...mine };
   }
   return merged;
 }

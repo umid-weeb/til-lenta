@@ -1,0 +1,78 @@
+/* What each teacher's face does for every feeling (data-face, chosen by the
+   server in backend/tutor/mood.js). A face moves the features and the figure;
+   the pose around it belongs to the states. */
+
+/* Laughing, and the joker's grin: a half moon with teeth in place of the line. */
+.teacher[data-face="laugh"] .mouth .laugh, .joker:is([data-face="grin"], [data-face="proud"]) .mouth .laugh { opacity: 1; }
+.teacher[data-face="laugh"] .mouth :is(.rest, .open), .joker:is([data-face="grin"], [data-face="proud"]) .mouth :is(.rest, .open) { opacity: 0; }
+.teacher[data-face="surprised"] { --gape: 0.72; --wide: 1.24; }
+.teacher[data-face="surprised"] .mouth .open { opacity: 1; }
+.teacher[data-face="surprised"] .mouth .rest { opacity: 0; }
+.teacher[data-face="serious"] .mouth .flat { opacity: 1; }
+.teacher[data-face="serious"] .mouth .rest { opacity: 0; }
+/* Eyes closed with joy. */
+.kind:is([data-face="proud"], [data-face="laugh"]) .eye, .joker:is([data-face="proud"], [data-face="laugh"]) .eye { opacity: 0; animation: none; }
+.kind:is([data-face="proud"], [data-face="laugh"]) .glad, .joker:is([data-face="proud"], [data-face="laugh"]) .glad { opacity: 1; }
+.kind:is([data-face="proud"], [data-face="laugh"]) .cheek, .joker:is([data-face="proud"], [data-face="laugh"]) .cheek { opacity: 0.55; }
+
+/* ---- Yovuz ---- */
+.strict[data-face="smirk"] .brow.right { transform: translateY(-9px) rotate(-4deg); }
+.strict[data-face="smirk"] .mouth .rest { transform: rotate(-9deg) scaleY(-0.7); }
+.strict[data-face="cross"] { --fire: 0.74; --brow: 21deg; }
+.strict[data-face="furious"] { --fire: 1.16; --brow: 29deg; }
+.strict[data-face="furious"] .figure { animation: tremble 90ms linear infinite alternate; }
+.strict[data-face="furious"] .smoke { animation: vent 1.3s var(--ease) infinite; }
+.strict[data-face="furious"] .smoke.right { animation-delay: 160ms; }
+@keyframes tremble { from { transform: translateX(-1.6px) rotate(-0.5deg); } to { transform: translateX(1.6px) rotate(0.5deg); } }
+@keyframes vent { 0% { opacity: 0; transform: translateY(16px) scale(0.5); } 25% { opacity: 0.7; } 100% { opacity: 0; transform: translateY(-26px) scale(1.3); } }
+/* Offended: the lid comes down on the fire, the back is half turned, the eyes look away. */
+.strict[data-face="offended"] { --fire: 0; --brow: -12deg; --gaze-x: -7px; --gaze-y: 3px; }
+.strict[data-face="offended"] .lid { transform: none; opacity: 1; }
+.strict[data-face="offended"] .figure { transform: rotate(-5deg) translateX(-8px); }
+.strict[data-face="offended"] .smoke.right { animation: vent 2.4s var(--ease) infinite; }
+.strict[data-face="pleased"] { --fire: 0.3; --brow: -8deg; }
+.strict:is([data-face="pleased"], [data-face="caring"]) .mouth .rest { transform: scaleY(-1); }
+.strict[data-face="caring"] { --fire: 0.16; --brow: -16deg; }
+.strict[data-face="laugh"] { --fire: 0.84; --brow: 6deg; --raise: -7px; }
+.strict[data-face="serious"] { --fire: 0.26; --brow: 7deg; --raise: 3px; }
+.strict[data-face="surprised"] { --fire: 1.3; --brow: -13deg; --raise: -12px; --wide: 1.14; }
+
+/* ---- Mehribon ---- */
+.kind[data-face="proud"] .lid { animation: hop 700ms var(--ease) 2; }
+.kind[data-face="proud"] .petal { animation: float 1.9s var(--ease) both; }
+@keyframes hop { 40% { transform: translateY(-15px) rotate(-5deg); } }
+@keyframes float { 0% { opacity: 0; transform: translateY(46px) scale(0.3) rotate(-40deg); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px) rotate(50deg); } }
+.kind .petal { --after: 0ms; animation-delay: calc(var(--petals-wait, 0ms) + var(--after)) !important; }
+.kind .petal:nth-child(2) { --after: 120ms; }
+.kind .petal:nth-child(3) { --after: 240ms; }
+.kind .petal:nth-child(4) { --after: 170ms; }
+.kind .petal:nth-child(5) { --after: 60ms; }
+.kind[data-face="caring"] { --brow: -16deg; --raise: -1px; }
+.kind[data-face="caring"] .figure { transform: rotate(-5deg); }
+.kind[data-face="caring"] .mouth .rest { transform: scaleX(0.75); }
+.kind[data-face="laugh"] { --raise: -2px; }
+.kind[data-face="laugh"] .lid { transform: translateY(-9px) rotate(-6deg); animation: rattle 260ms ease-in-out 5; }
+.kind[data-face="serious"] { --brow: 9deg; --raise: 1px; --wide: 0.94; }
+.kind[data-face="serious"] .cheek { opacity: 0.1; }
+.kind[data-face="surprised"] { --brow: -10deg; --raise: -3px; }
+.kind[data-face="surprised"] .lid { transform: translateY(-13px) rotate(5deg); }
+@keyframes rattle { 0%, 100% { transform: translateY(-9px) rotate(-6deg); } 50% { transform: translateY(-4px) rotate(4deg); } }
+
+/* ---- Hazilkash ---- */
+.joker[data-face="grin"] .brow.right { transform: translateY(-7px) rotate(5deg); }
+.joker[data-face="proud"] { --raise: -4px; --smile: 0.62; }
+.joker[data-face="laugh"] { --raise: -6px; --smile: 0.78; --tilt: -15deg; --cap-y: -5px; }
+.joker:is([data-face="proud"], [data-face="laugh"]) .moustache { transform: translateY(-3px) scale(1.06); }
+.joker[data-face="laugh"] .cap { animation: cap-hop 520ms var(--ease) 2; }
+.joker:is([data-face="proud"], [data-face="laugh"]) .ring { animation: jingle 170ms ease-in-out 7 alternate; }
+.joker[data-face="proud"] .spark { animation: burst-out 1.2s var(--ease) both; }
+@keyframes cap-hop { 45% { transform: translateY(-24px) rotate(6deg); } }
+@keyframes jingle { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
+@keyframes burst-out { 0% { opacity: 0; transform: translateY(40px) scale(0.2); } 35% { opacity: 1; } 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px) scale(0.8) rotate(45deg); } }
+/* The one face without a joke in it: the cap is put straight, the moustache hangs. */
+.joker[data-face="serious"] { --tilt: 0deg; --cap-y: 3px; --brow: 11deg; --raise: 3px; --wide: 0.94; }
+.joker[data-face="serious"] .moustache { transform: scale(0.96, 0.9); }
+.joker[data-face="surprised"] { --tilt: 9deg; --cap-y: -20px; --raise: -9px; --brow: -10deg; }
+.joker[data-face="caring"] { --tilt: -3deg; --brow: -17deg; --raise: -2px; }
+.joker[data-face="caring"] .figure { transform: rotate(-5deg); }
+.joker[data-face="caring"] .mouth .rest { transform: scaleX(0.7) scaleY(0.7); }

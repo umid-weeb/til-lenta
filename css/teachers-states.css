@@ -1,0 +1,73 @@
+/* The four states of a turn, the same signs for all three teachers: listening
+   leans to the sound, thinking looks up with dots rising, reacting is one
+   movement chosen by the face, speaking moves with the voice. Each is a
+   different pose too, so that it still reads when nothing is allowed to move. */
+.teacher .wave { fill: none; stroke: var(--saffron); stroke-width: 5; stroke-linecap: round; opacity: 0; transform-origin: 100% 50%; transition: opacity var(--calm); }
+.teacher .dot { fill: var(--line-strong); opacity: 0; transform-origin: 50% 50%; transition: opacity var(--calm); }
+
+/* ---- listening ---- */
+.teacher[data-phase="listening"] { --wide: 1.14; --gaze-x: -3px; --gaze-y: 0px; }
+.teacher[data-phase="listening"] .pose { transform: translateX(3px) rotate(-6deg) scale(1.02); }
+.teacher[data-phase="listening"] .wave { opacity: 1; stroke-width: calc(4px + var(--mouth) * 4px); animation: sound-in 1.2s linear infinite; }
+.teacher .wave:nth-child(2) { animation-delay: -0.4s !important; }
+.teacher .wave:nth-child(1) { animation-delay: -0.8s !important; }
+@keyframes sound-in { 0%, 100% { opacity: 0.25; } 30% { opacity: 1; } 65% { opacity: 0.25; } }
+
+/* ---- thinking ---- */
+.teacher[data-phase="thinking"] { --gaze-x: 4px; --gaze-y: -5px; }
+.teacher[data-phase="thinking"] .pose { transform: rotate(3deg); }
+.teacher[data-phase="thinking"] .pupil { animation: ponder 2.8s ease-in-out infinite; }
+.teacher[data-phase="thinking"] .dot { opacity: 1; animation: thought 1.5s ease-in-out infinite; }
+.teacher .dot:nth-child(2) { animation-delay: 0.2s !important; }
+.teacher .dot:nth-child(3) { animation-delay: 0.4s !important; }
+@keyframes ponder { 0%, 40% { transform: translate(4px, -5px); } 50%, 88% { transform: translate(-4px, -5px); } 100% { transform: translate(4px, -5px); } }
+@keyframes thought { 0%, 100% { opacity: 0.25; transform: scale(0.72); } 40% { opacity: 1; transform: none; } }
+/* Each has something on the boil: the fire breathes, the lid rattles, the rings tinkle. */
+.strict[data-phase="thinking"]:not([data-face="offended"]) .fire { animation: fire-breathe 1.5s ease-in-out infinite; }
+.kind[data-phase="thinking"] .lid { animation: simmer 700ms ease-in-out infinite; }
+.joker[data-phase="thinking"] .ring { animation: jingle 420ms ease-in-out infinite alternate; }
+@keyframes fire-breathe { 50% { transform: scaleY(calc(var(--fire) * 0.55)); } }
+@keyframes simmer { 0%, 60%, 100% { transform: none; } 20% { transform: translateY(-4px) rotate(-2.5deg); } 40% { transform: translateY(-2px) rotate(2deg); } }
+
+/* ---- speaking ---- */
+.teacher[data-phase="speaking"] { --say: var(--mouth); }
+.teacher[data-phase="speaking"] .mouth .open { opacity: 1; }
+.teacher[data-phase="speaking"] .mouth :is(.rest, .flat) { opacity: 0; }
+.teacher[data-face="laugh"][data-phase="speaking"] .mouth .open, .joker[data-phase="speaking"]:is([data-face="grin"], [data-face="proud"]) .mouth .open { opacity: 0; }
+/* The small lift stays when nothing may move: a laughing mouth is open in silence too. */
+.teacher[data-phase="speaking"] .pose { transform: translateY(calc(-3px - var(--say) * 6px)) rotate(calc(var(--say) * 1.6deg)); transition: none; }
+
+/* ---- reacting: one movement, then the pose it ends in ---- */
+.teacher[data-phase="reacting"] .pose { transform: translateY(-4px) rotate(2deg); animation: react-hop 720ms var(--ease); }
+.teacher[data-phase="reacting"]:is([data-face="cross"], [data-face="furious"]) .pose { transform: scale(1.07); animation: react-stomp 560ms var(--ease); }
+.teacher[data-phase="reacting"][data-face="surprised"] .pose { transform: translate(6px, -8px) rotate(5deg); animation: react-start 620ms var(--ease); }
+.teacher[data-phase="reacting"][data-face="laugh"] .pose { animation: react-laugh 230ms ease-in-out 4 alternate; }
+.teacher[data-phase="reacting"]:is([data-face="serious"], [data-face="caring"], [data-face="smirk"]) .pose { transform: translateY(2px) scale(1.06); animation: react-lean 620ms var(--ease); }
+.teacher[data-phase="reacting"][data-face="offended"] .pose { transform: translateX(-10px) rotate(-3deg); animation: react-turn 700ms var(--ease); }
+@keyframes react-hop { 0% { transform: none; } 18% { transform: scale(1.06, 0.92); } 46% { transform: translateY(-22px) rotate(-4deg) scale(0.98, 1.04); } 74% { transform: scale(1.04, 0.95); } }
+@keyframes react-stomp { 0% { transform: none; } 20% { transform: translateY(-14px) scale(1.04); } 36% { transform: scale(1.14, 0.88); } 52% { transform: translateX(-7px) scale(1.08); } 68% { transform: translateX(7px) scale(1.08); } 84% { transform: translateX(-3px) scale(1.07); } }
+@keyframes react-start { 0% { transform: none; } 24% { transform: scale(1.1, 0.84); } 50% { transform: translate(8px, -28px) rotate(8deg) scale(0.95, 1.08); } }
+@keyframes react-laugh { from { transform: translateY(0) rotate(-3deg) scale(1.03, 0.96); } to { transform: translateY(-9px) rotate(3deg); } }
+@keyframes react-lean { 0% { transform: none; } 45% { transform: translateY(5px) scale(1.1); } }
+@keyframes react-turn { 0% { transform: none; } 40% { transform: translateX(8px) rotate(3deg); } }
+
+/* ---- coming in: each arrives in its own way ---- */
+.strict.enters .figure { animation: slam 620ms cubic-bezier(0.6, 0, 0.9, 0.4) both; }
+.strict.enters .fire { animation: burst 760ms var(--ease) 420ms backwards; }
+.strict.enters .smoke { animation: vent 1s var(--ease) 460ms both; }
+.strict.enters .ground-shadow { animation: spread 620ms cubic-bezier(0.6, 0, 0.9, 0.4) both; }
+@keyframes slam { 0% { transform: translateY(-230px) rotate(-7deg); } 62% { transform: none; } 74% { transform: scale(1.1, 0.84); } 88% { transform: scale(0.97, 1.04); } 100% { transform: none; } }
+@keyframes burst { 0% { transform: scaleY(0); } 45% { transform: scaleY(1.75); } 100% { transform: scaleY(var(--fire)); } }
+@keyframes spread { 0% { transform: scaleX(0.3); opacity: 0; } 62%, 100% { transform: none; opacity: 0.12; } }
+.kind.enters .figure { animation: pour-in 780ms var(--ease) both; }
+.kind.enters .lid { animation: hop 620ms var(--ease) 560ms both; }
+.kind.enters { --petals-wait: 620ms; }
+.kind.enters .petal { animation: float 1.9s var(--ease) both; }
+@keyframes pour-in { from { transform: translateX(-70px) rotate(-24deg); opacity: 0; } 60% { transform: translateX(4px) rotate(5deg); opacity: 1; } to { transform: none; opacity: 1; } }
+/* The drum rolls in on its rim, and the cap that fell behind lands on it. */
+.joker.enters .figure { transform-origin: 50% 58%; animation: roll-in 820ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.joker.enters .cap { animation: cap-lands 560ms cubic-bezier(0.5, 0, 0.7, 1) 560ms both; }
+.joker.enters .ring { animation: jingle 150ms ease-in-out 8 alternate; }
+.joker.enters .spark { animation: burst-out 1.2s var(--ease) 960ms both; }
+@keyframes roll-in { from { transform: translateX(-250px) rotate(-420deg); } 82% { transform: translateX(6px) rotate(9deg); } to { transform: none; } }
+@keyframes cap-lands { 0% { transform: translateY(-120px) rotate(40deg); opacity: 0; } 20% { opacity: 1; } 78% { transform: translateY(6px) rotate(-14deg); } 100% { transform: translateY(var(--cap-y)) rotate(var(--tilt)); opacity: 1; } }

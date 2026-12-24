@@ -27,18 +27,20 @@ import { renderProgress } from "./views/progress.js";
 import { renderSettings } from "./views/settings.js";
 import { STAGE_CLOSED_EVENT, isStageOpen } from "./views/stage.js";
 import { renderTeachers } from "./views/teachers.js";
+import { renderTutor } from "./views/tutor.js";
 
 const ALL_ROUTES = Object.freeze({
   bugun: { label: "Bugun", icon: "sun", render: renderHome },
   darslar: { label: "Darslar", icon: "book", render: renderLessons },
-  suhbat: { label: "Suhbat", icon: "chat", render: renderChat },
+  suhbat: { label: "Suhbat", icon: "chat", render: usesAccounts() ? renderTutor : renderChat },
   natija: { label: "Natija", icon: "bars", render: renderProgress },
   sozlama: { label: "Sozlama", icon: "sliders", render: renderSettings },
 });
-// The AI conversation partner is a Claude service; on its own the app has no such tab.
-const CLAUDE_ONLY_ROUTES = Object.freeze(["suhbat"]);
-const LEARNER_ROUTES = isStandalone()
-  ? Object.freeze(Object.fromEntries(Object.entries(ALL_ROUTES).filter(([name]) => !CLAUDE_ONLY_ROUTES.includes(name))))
+// Somebody has to answer in a conversation: Claude inside Claude, the accounts backend's teachers in the
+// standalone app. A standalone app without that backend has no such tab.
+const CONVERSATION_ROUTES = Object.freeze(["suhbat"]);
+const LEARNER_ROUTES = isStandalone() && !usesAccounts()
+  ? Object.freeze(Object.fromEntries(Object.entries(ALL_ROUTES).filter(([name]) => !CONVERSATION_ROUTES.includes(name))))
   : ALL_ROUTES;
 // What a teacher or the superadmin sees in the management panel.
 const STAFF_ROUTES = Object.freeze({

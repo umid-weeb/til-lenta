@@ -1,13 +1,15 @@
 // The screen at the end of a round: today's stripe on the cloth, what was done
 // and what comes next.
 
-import { currentDay, currentDeck } from "../app.js";
+import { usesAccounts } from "../account.js";
+import { currentDay, currentDeck, hasCourse } from "../app.js";
 import { MIN_DAY_ANSWERS } from "../core/plan.js";
 import { STRIPE, ribbon } from "../core/ribbon.js";
 import { h } from "../lib/dom.js";
 import { space } from "../store.js";
 import { band } from "./band.js";
 import { button, nextButton } from "./parts.js";
+import { goToTutor } from "./tutor.js";
 
 const PERCENT = 100;
 const BAND_DAYS = 14;
@@ -42,6 +44,16 @@ function todayBand(day) {
   return [band(stripes, { variant: "fresh", marksToday: true }), h("p", { class: "band-cap" }, h("span", null, note))];
 }
 
+/** After mistakes: the teacher already knows them, and has the learner say them aloud. */
+function toTeacher(round) {
+  if (round.wrong === 0 || !usesAccounts() || !hasCourse()) return null;
+  const talk = () => {
+    round.stage.close();
+    goToTutor();
+  };
+  return button("Xatolarni ustoz bilan gapirib mashq qil", talk, "ghost");
+}
+
 /**
  * @param round      finished round state from study.js
  * @param startRound function that starts the next round
@@ -64,6 +76,7 @@ export function renderSummary(round, startRound) {
   const nextLabel = next === "review" ? `Takrorni davom ettirish: ${day.due.length}` : `Yangi so'zlar: ${day.newLeft}`;
   const foot = [
     next ? nextButton(nextLabel, () => startRound(next)) : button("Bosh sahifa", round.stage.close),
+    toTeacher(round),
     next ? button("Hozircha yetadi", round.stage.close, "ghost") : null,
     !next && day.unseen.length > 0 ? button("Kuchim bor: yana 5 ta so'z", () => startRound("bonus"), "ghost") : null,
   ];

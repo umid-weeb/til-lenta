@@ -1,6 +1,6 @@
 // A study round: new words or reviews, one small step at a time.
 
-import { applyResult, countAnswer, startDay } from "../actions.js";
+import { applyResult, countAnswer, noteMiss, startDay } from "../actions.js";
 import { currentDay, currentDeck } from "../app.js";
 import { speak, voiceFailed } from "../audio.js";
 import { canBuildSentence, decoysForStage } from "../core/build.js";
@@ -106,6 +106,7 @@ function sentenceAnswer(item) {
 function finishStep(item, isRight, { sayAnswer = true, answer = wordAnswer(item) } = {}) {
   const combo = isRight ? round.combo + 1 : 0;
   countAnswer(isRight, combo);
+  if (!isRight) noteMiss(item.id);
   round = { ...round, combo, right: round.right + (isRight ? 1 : 0), wrong: round.wrong + (isRight ? 0 : 1) };
   round.stage.setCombo(combo);
   if (sayAnswer) say(answer.ru);

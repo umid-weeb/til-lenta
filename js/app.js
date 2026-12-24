@@ -59,8 +59,7 @@ export function deckChoices() {
   ];
 }
 
-export function currentDay(now = new Date()) {
-  const deck = currentDeck();
+export function currentDay(now = new Date(), deck = currentDeck()) {
   return buildDay(deck, space(deck.id), getState().prefs.pace, now);
 }
 

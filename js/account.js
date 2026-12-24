@@ -86,17 +86,28 @@ function endSession() {
 }
 
 /**
- * A backend call as the signed-in account.
+ * Make a call that needs the session token; a refused token ends the session.
+ * @template T
+ * @param {(token: string) => Promise<T>} call
+ * @returns {Promise<T>}
  * @throws {ApiError}
  */
-export async function api(action, params = {}) {
+export async function withToken(call) {
   if (!current) throw new ApiError("unauthorized");
   try {
-    return await callApi(action, params, current.token);
+    return await call(current.token);
   } catch (error) {
     if (error instanceof ApiError && error.code === "unauthorized") endSession();
     throw error;
   }
+}
+
+/**
+ * A backend call as the signed-in account.
+ * @throws {ApiError}
+ */
+export async function api(action, params = {}) {
+  return withToken((token) => callApi(action, params, token));
 }
 
 /**

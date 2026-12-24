@@ -1,7 +1,8 @@
 // Everything that changes saved progress goes through here.
 
 import { currentDay, currentDeck } from "./app.js";
-import { bucketOf } from "./core/decks.js";
+import { BUILTIN_DECK_ID, bucketOf } from "./core/decks.js";
+import { MISS_TRACK } from "./core/merge.js";
 import { RESULT } from "./core/session.js";
 import { graduate, markKnown, review } from "./core/srs.js";
 import { patchDay, saveCard, saveTrack, space } from "./store.js";
@@ -13,9 +14,8 @@ const XP_PER_ACTIVITY = 30;
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
-function bump(patch) {
-  const deck = currentDeck();
-  const day = currentDay();
+function bump(patch, deck = currentDeck()) {
+  const day = currentDay(new Date(), deck);
   const increased = Object.fromEntries(
     Object.entries(patch).map(([key, amount]) => [key, (day.entry[key] ?? 0) + amount]),
   );
@@ -37,9 +37,17 @@ export function startDay() {
   refreshStatus();
 }
 
-export function countAnswer(correct, combo) {
+/** @param deck  the list the answer belongs to, when it is not the one being studied */
+export function countAnswer(correct, combo, deck = currentDeck()) {
   const bonus = correct && combo >= COMBO_FOR_BONUS ? XP_COMBO_BONUS : 0;
-  bump({ a: 1, x: correct ? XP_PER_ANSWER + bonus : 0 });
+  bump({ a: 1, x: correct ? XP_PER_ANSWER + bonus : 0 }, deck);
+}
+
+/** Remember that a word was answered wrong today: the AI teacher brings it up in the talk. The teacher knows the course only, so a list of the learner's own is not noted. */
+export function noteMiss(id, deck = currentDeck()) {
+  if (deck.id !== BUILTIN_DECK_ID) return;
+  const { today } = currentDay(new Date(), deck);
+  if (space(deck.id).tracks[MISS_TRACK]?.[id] !== today) saveTrack(deck.id, MISS_TRACK, id, today);
 }
 
 /** Save what a finished queue item means for its card. */
