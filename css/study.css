@@ -92,14 +92,14 @@
 
 /* A sentence is laid on a line, word by word, and checked when it is full. */
 .line-box { display: grid; gap: var(--s1); width: 100%; }
-.line { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; min-height: 118px; padding: var(--s2); border-radius: var(--r-md); background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--line); }
+.weft { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; min-height: 118px; padding: var(--s2); border-radius: var(--r-md); background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--line); }
 .line-meta { display: flex; gap: var(--s3); min-height: 1.5em; color: var(--ink-2); text-align: left; }
 .line-meta .count { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
 .tile.word { min-width: 0; padding: 8px 12px; font-size: 1.125rem; font-weight: 600; }
 .tile.laid { background: var(--indigo); color: var(--on-indigo); box-shadow: none; }
-.tile.locked, .tile.right, .line.woven .tile { background: var(--emerald); color: var(--on-emerald); box-shadow: none; }
+.tile.locked, .tile.right, .weft.woven .tile { background: var(--emerald); color: var(--on-emerald); box-shadow: none; }
 /* The dye runs along the sentence word by word; a long one never keeps the next step waiting. */
-.line.woven .tile { --wait: min(calc(var(--i) * 45ms), 270ms); transition: background-color var(--calm) var(--ease) var(--wait), color var(--calm) var(--ease) var(--wait); }
+.weft.woven .tile { --wait: min(calc(var(--i) * 45ms), 270ms); transition: background-color var(--calm) var(--ease) var(--wait), color var(--calm) var(--ease) var(--wait); }
 .tile.wrong { background: var(--ruby-wash); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ruby-text); }
 .build-text { font-size: var(--t-lg); font-weight: 600; }
 /* Room for the word board's one line of notice, so that the loom does not jump when it appears. */
@@ -115,7 +115,7 @@
   .stage-body { gap: var(--s3); }
   .prompt { min-height: 0; padding: 0; gap: var(--s2); }
   .tile.word { min-height: 42px; padding: 6px 11px; }
-  .line { min-height: 106px; }
+  .weft { min-height: 106px; }
   .speak.mid { width: 48px; height: 48px; }
   .speak.mid svg.ico { width: 24px; height: 24px; }
 }

@@ -1,14 +1,14 @@
 {
-  "name": "Til Lenta",
-  "short_name": "Til Lenta",
+  "name": "Ruskiy",
+  "short_name": "Ruskiy",
   "description": "Rus tilini har kuni ozgina: so'zlar, takrorlash, grammatika, dialoglar.",
   "lang": "uz",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b1020",
-  "theme_color": "#0b1020",
+  "background_color": "#232a6b",
+  "theme_color": "#232a6b",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

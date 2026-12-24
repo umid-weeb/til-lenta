@@ -2,6 +2,7 @@
 // is the only way progress leaves the device.
 
 import { deckById } from "./app.js";
+import { APP_NAME } from "./config.js";
 import { MAX_BACKUP_CHARS, buildBackup, readBackup } from "./core/backup.js";
 import { bucketOf } from "./core/decks.js";
 import { getState, mergeSpace, saveDeck, saveLocalNow, savePrefs } from "./store.js";
@@ -40,7 +41,7 @@ function markSaved(now) {
 function fileName(now) {
   const date = new Date(now);
   const two = (value) => String(value).padStart(2, "0");
-  return `til-lenta-zaxira-${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}.json`;
+  return `${APP_NAME.toLowerCase()}-zaxira-${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}.json`;
 }
 
 function download(file) {
@@ -66,7 +67,7 @@ export async function saveBackup(now = Date.now()) {
   const isTouchDevice = navigator.maxTouchPoints > 0;
   if (isTouchDevice && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: "Til Lenta zaxira" });
+      await navigator.share({ files: [file], title: `${APP_NAME} zaxira` });
       markSaved(now);
       return "shared";
     } catch (error) {

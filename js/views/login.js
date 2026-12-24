@@ -2,15 +2,24 @@
 // password yet (the superadmin's, set up from the database).
 
 import { ROLE, signIn } from "../account.js";
-import { APP_NAME } from "../config.js";
 import { h, mount } from "../lib/dom.js";
 import { sampleBand } from "./band.js";
 import { errorText, field, passwordRule, say, statusLine } from "./forms.js";
+import { brandName } from "./logo.js";
 
 const emptyDraft = () => ({ username: "", password: "", code: "", again: "", isFirst: false, message: "" });
 
 /** What was typed so far; kept here so a redraw of the screen does not clear it. */
 let draft = emptyDraft();
+/** The screen is drawn more than once while the app starts; a draw this soon after the first still belongs to the opening. */
+const OPENING_MS = 400;
+let firstDrawAt = 0;
+
+/** True while the app is opening: the logo's thread runs in then, not again at every redraw of the form. */
+function isOpening() {
+  firstDrawAt ||= performance.now();
+  return performance.now() - firstDrawAt < OPENING_MS;
+}
 
 function firstSignInFields() {
   return [
@@ -57,7 +66,7 @@ export function renderLogin(view, onSignedIn) {
     h(
       "form",
       { class: "stack gate", onsubmit: submit, novalidate: true },
-      h("p", { class: "brand" }, APP_NAME),
+      brandName(isOpening() ? "big fresh" : "big"),
       sampleBand(),
       h("h1", { class: "display" }, draft.isFirst ? "Birinchi kirish" : "Kirish"),
       field(draft, { label: "Username", key: "username", autocomplete: "username", placeholder: "masalan: ali.valiyev" }),

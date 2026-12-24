@@ -7,7 +7,21 @@
   display: flex; align-items: center; gap: var(--s2);
   padding: calc(var(--s4) + env(safe-area-inset-top, 0px)) var(--gutter) var(--s3);
 }
-.brand { font-family: var(--font-display); font-weight: 800; font-size: 1.5625rem; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; }
+.brand {
+  display: inline-flex; align-items: center; gap: 0.36em;
+  font-family: var(--font-display); font-weight: 800; font-size: 1.5625rem; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase;
+}
+/* The logo: the letter takes the colour of the name, the thread keeps its two dyes. */
+.logo { flex: none; height: 1.36em; width: auto; }
+.logo .letter { fill: currentColor; fill-rule: evenodd; }
+.logo .thread { fill: none; }
+.logo .ruby { stroke: var(--ruby); }
+.logo .saffron { stroke: var(--saffron); }
+.brand.big { font-size: 2.75rem; gap: 0.3em; }
+/* On opening the app the thread runs once through its loop, one dye after the other. */
+.brand.fresh .thread { animation: run-in 420ms cubic-bezier(0.5, 0, 0.85, 0.6) 120ms backwards; }
+.brand.fresh .thread.ruby { animation: run-in 620ms var(--ease) 540ms backwards; }
+@keyframes run-in { from { stroke-dasharray: 1 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1 1; stroke-dashoffset: 0; } }
 #topbar .spacer { flex: 1; }
 
 .chip {
@@ -65,7 +79,8 @@ body[data-gate="login"] #view, body[data-gate="pick"] #view { padding-top: calc(
   body[data-gate="learner"] #tabs, body[data-gate="staff"] #tabs {
     grid-column: 1; grid-row: 1 / 3; flex-direction: column; justify-content: flex-start; gap: 2px; padding: var(--s6) var(--s3);
   }
-  #tabs .rail-brand { display: block; color: var(--nav-ink); padding: 2px var(--s3) var(--s6); }
+  #tabs .rail-brand { display: flex; color: var(--nav-ink); font-size: 1.875rem; padding: 2px var(--s3) var(--s6); }
+  #tabs .rail-brand .ruby { stroke: var(--nav-ruby); }
   #tabs button {
     flex: none; flex-direction: row; justify-content: flex-start; gap: var(--s3);
     padding: 11px var(--s3); border-radius: var(--r-md); font-size: var(--t-md);

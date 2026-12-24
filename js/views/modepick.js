@@ -2,10 +2,10 @@
 // the management panel, or a learner with their own progress.
 
 import { MODE, ROLE, signedIn } from "../account.js";
-import { APP_NAME } from "../config.js";
 import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { sampleBand } from "./band.js";
+import { brandName } from "./logo.js";
 import { displayName } from "./forms.js";
 
 const PANELS = Object.freeze({
@@ -32,7 +32,7 @@ export function renderModePick(view, onPick) {
     h(
       "section",
       { class: "stack gate" },
-      h("p", { class: "brand" }, APP_NAME),
+      brandName("big"),
       sampleBand(),
       h("h1", { class: "display" }, "Qaysi holatda kirasan?"),
       h("p", { class: "muted" }, `Salom, ${displayName(account)}. Keyin istagan payt almashtirsa bo'ladi: Akkaunt yoki Sozlama bo'limidan.`),

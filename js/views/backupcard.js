@@ -2,12 +2,13 @@
 // a saved file back in. This is also how a Mac and an iPhone are brought level.
 
 import { daysSinceBackup, restoreBackup, saveBackup } from "../backup.js";
+import { APP_NAME } from "../config.js";
 import { h, toast } from "../lib/dom.js";
 
 const READ_ERRORS = Object.freeze({
   too_big: "Fayl juda katta: bu zaxira emas.",
   not_json: "Faylni o'qib bo'lmadi: u buzilgan yoki zaxira emas.",
-  not_backup: "Bu Til Lenta zaxira fayli emas.",
+  not_backup: `Bu ${APP_NAME} zaxira fayli emas.`,
   newer_version: "Bu zaxira ilovaning yangiroq versiyasida olingan. Avval ilovani yangila.",
 });
 const SAVE_MESSAGES = Object.freeze({

@@ -5,6 +5,7 @@
 
 import { usesAccounts } from "../account.js";
 import { daysSinceBackup, progressCount, saveBackup } from "../backup.js";
+import { APP_NAME } from "../config.js";
 import { isInstalled, isStandalone } from "../host.js";
 import { adoptLegacy, legacyCards, skipLegacy } from "../legacy.js";
 import { h, toast } from "../lib/dom.js";
@@ -42,9 +43,9 @@ function installHint() {
           { class: "steps small" },
           h("li", null, "Safari'da pastdagi Ulashish tugmasini bos (kvadrat ichidan chiqqan strelka)."),
           h("li", null, "«Add to Home Screen» (На экран «Домой») ni tanla, keyin Add."),
-          h("li", null, "Bosh ekranda paydo bo'lgan Til Lenta belgisidan kir."),
+          h("li", null, `Bosh ekranda paydo bo'lgan ${APP_NAME} belgisidan kir.`),
         )
-      : h("p", { class: "small" }, "Safari'da: File → Add to Dock. Keyin Dock'dagi Til Lenta belgisidan kir."),
+      : h("p", { class: "small" }, `Safari'da: File → Add to Dock. Keyin Dock'dagi ${APP_NAME} belgisidan kir.`),
   );
 }
 

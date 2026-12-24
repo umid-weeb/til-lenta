@@ -2,10 +2,16 @@
 // counter in the menu bar and nags with notifications until today's plan is
 // done. In a browser or on a phone only the "install" offer exists.
 
+import { APP_NAME } from "./config.js";
+import { MARK } from "./core/brand.js";
+
 const TICK_MS = 60_000;
 const NAG_KEY = "til-lenta:last-nag";
 const ICON_SIZE = 256;
 const ICON_RADIUS = 56;
+/** The logo on indigo: its height as a share of the icon's, and the dyes it has there. */
+const ICON_MARK_SHARE = 0.7;
+const ICON_DYES = Object.freeze({ ground: "#232a6b", letter: "#ffffff", ruby: "#cf2a50", saffron: "#f0b323" });
 const PERMISSIONS = Object.freeze(["notifications", "menu-bar"]);
 const EVENING_SLOTS = 2;
 
@@ -58,15 +64,20 @@ function drawIcon() {
   canvas.width = ICON_SIZE;
   canvas.height = ICON_SIZE;
   const context = canvas.getContext("2d");
-  context.fillStyle = "#2f55e8";
   context.beginPath();
   context.roundRect(0, 0, ICON_SIZE, ICON_SIZE, ICON_RADIUS);
+  context.fillStyle = ICON_DYES.ground;
   context.fill();
-  context.fillStyle = "#ffffff";
-  context.font = "700 168px system-ui, sans-serif";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText("Я", ICON_SIZE / 2, ICON_SIZE / 2 + 10);
+  const scale = (ICON_SIZE * ICON_MARK_SHARE) / MARK.height;
+  context.translate((ICON_SIZE - MARK.width * scale) / 2, (ICON_SIZE - MARK.height * scale) / 2);
+  context.scale(scale, scale);
+  context.fillStyle = ICON_DYES.letter;
+  context.fill(new Path2D(MARK.letter), "evenodd");
+  context.lineWidth = MARK.threadWidth;
+  for (const { dye, path } of MARK.threads) {
+    context.strokeStyle = ICON_DYES[dye];
+    context.stroke(new Path2D(path));
+  }
   return canvas.toDataURL("image/png");
 }
 
@@ -98,7 +109,7 @@ async function tick(desktop, getSnapshot) {
   desktop.app.dock.setBadge(snapshot.isFull || remaining === 0 ? "" : String(remaining)).catch(() => {});
   if (states["menu-bar"] === "granted") {
     const title = snapshot.isFull || remaining === 0 ? "Я ✓" : `Я ${remaining}`;
-    desktop.tray.set({ title, toolTip: "Til Lenta: bugungi reja", click: () => desktop.window.show().catch(() => {}) }).catch(() => {});
+    desktop.tray.set({ title, toolTip: `${APP_NAME}: bugungi reja`, click: () => desktop.window.show().catch(() => {}) }).catch(() => {});
   }
   if (snapshot.isFull || remaining === 0 || states.notifications !== "granted") return;
 

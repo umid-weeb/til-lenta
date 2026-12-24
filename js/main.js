@@ -4,7 +4,6 @@ import { MODE, ROLE, api, chooseMode, currentMode, localKey, refreshAccount, sig
 import { refreshStatus } from "./actions.js";
 import { currentDay, currentDeck, isReady, loadContent } from "./app.js";
 import { setVoiceMode, warmUp } from "./audio.js";
-import { APP_NAME } from "./config.js";
 import { refreshReminders, startReminders } from "./desktop.js";
 import { isStandalone } from "./host.js";
 import { h, mount } from "./lib/dom.js";
@@ -21,6 +20,7 @@ import { renderChat } from "./views/chat.js";
 import { renderHome } from "./views/home.js";
 import { renderLessons } from "./views/lessons.js";
 import { renderLogin } from "./views/login.js";
+import { brandName } from "./views/logo.js";
 import { renderModePick } from "./views/modepick.js";
 import { renderPanel } from "./views/panel.js";
 import { renderProgress } from "./views/progress.js";
@@ -112,7 +112,7 @@ function renderTopbar() {
   }
   mount(
     byId("topbar"),
-    h("span", { class: "brand" }, APP_NAME),
+    brandName(),
     h("span", { class: "spacer" }),
     chips,
     // The dot says whether answers reach the account; on its own the app has nowhere to send them.
@@ -129,7 +129,7 @@ function renderTabs() {
   mount(
     tabs,
     // On a wide screen the bar is a rail down the side and carries the name.
-    h("span", { class: "rail-brand brand", "aria-hidden": "true" }, APP_NAME),
+    brandName("rail-brand", { "aria-hidden": "true" }),
     Object.entries(routes()).map(([name, tab]) =>
       h("button", { "aria-current": name === current ? "page" : null, onclick: () => { location.hash = name; } }, icon(tab.icon), tab.label),
     ),

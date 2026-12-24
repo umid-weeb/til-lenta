@@ -189,7 +189,7 @@ export function wordBoard({ answer, tiles, finished = answer, lang, spaced = fal
 function sentenceParts({ answer, tiles, lang, onLay }) {
   const count = h("span", { class: "count" });
   const note = h("p", { class: "build-note", role: "status" });
-  const row = h("div", { class: "line", lang, role: "group", "aria-label": "Yig'ilayotgan gap" });
+  const row = h("div", { class: "weft", lang, role: "group", "aria-label": "Yig'ilayotgan gap" });
   const box = h("div", { class: "line-box" }, row, h("div", { class: "line-meta small" }, note, count));
   const trayButtons = new Map(tiles.map((tile) => [tile.id, h("button", { class: "tile word", lang, onclick: () => onLay(tile.id) }, tile.text)]));
   const tray = h("div", { class: "tiles words" }, [...trayButtons.values()]);
