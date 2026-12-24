@@ -38,6 +38,10 @@ export function createPress({ onStart, onFinish, onGiveUp, isActive, now = () =>
       this.down();
       isHeld = false;
     },
+    /** The end of this press will not be told: the page went out of sight. */
+    forget() {
+      isHeld = false;
+    },
   };
 }
 

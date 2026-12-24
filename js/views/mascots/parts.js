@@ -1,5 +1,5 @@
-// What the teachers' drawings share: a mouth that opens with the voice, and
-// the two signs beside the drawing that say it is listening or thinking.
+// What the teachers' drawings share: a mouth that opens with the voice, brows
+// and the shadow they stand on.
 
 import { path, s } from "../../lib/svg.js";
 
@@ -23,18 +23,3 @@ export function brows([left, right], cy, half) {
 }
 
 export const shadow = (cy, rx) => s("ellipse", { cx: 120, cy, rx, ry: 7, class: "ground-shadow" });
-
-const EAR = Object.freeze({ x: 42, y: 176 });
-const WAVES = Object.freeze([15, 26, 37]);
-const THOUGHTS = Object.freeze([[196, 60, 5], [211, 43, 7], [230, 22, 9.5]]);
-
-/** Sound coming in, on the side of the microphone. */
-export function hearing() {
-  const wave = (r) => path(`M${EAR.x - r * 0.72} ${EAR.y - r * 0.7}A${r} ${r} 0 0 0 ${EAR.x - r * 0.72} ${EAR.y + r * 0.7}`, "wave");
-  return s("g", { class: "hears" }, WAVES.map(wave));
-}
-
-/** A thought on its way up. */
-export function pondering() {
-  return s("g", { class: "ponders" }, THOUGHTS.map(([cx, cy, r]) => s("circle", { cx, cy, r, class: "dot" })));
-}

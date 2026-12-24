@@ -83,6 +83,9 @@
   --quick: 140ms;
   --calm: 220ms;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* For what answers a finger and for panels that open. */
+  --swift: cubic-bezier(0.32, 0.72, 0, 1);
+  --pressed: scale(0.96);
 
   color-scheme: light;
 }

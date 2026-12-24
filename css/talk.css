@@ -1,109 +1,138 @@
-/* "Suhbat": choosing a teacher, and the live talk itself. */
-.teacher-picks { display: grid; gap: var(--s3); }
-.teacher-pick {
-  display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: var(--s4);
-  padding: var(--s3) var(--s4) var(--s2); border-radius: var(--r-lg); text-align: left;
-  transition: transform var(--calm) var(--ease), background var(--quick);
-}
-.teacher-pick .words { display: flex; flex-direction: column; gap: var(--s1); }
-.teacher-pick .small { color: var(--ink); }
-.missed-words { display: flex; gap: var(--s2); align-items: flex-start; overflow-wrap: anywhere; }
-.missed-words svg.ico { flex: none; color: var(--ruby-text); }
-@media (min-width: 640px) {
-  .teacher-picks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .teacher-pick { grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; gap: var(--s2); padding: var(--s6) var(--s3) var(--s4); text-align: center; }
-  .teacher-pick svg.teacher { width: min(100%, 176px); }
-  .teacher-pick .words { align-items: center; }
-}
-.teacher-pick:active { transform: scale(0.98); }
-.kind-talk { --talk-dye: var(--indigo); --talk-wash: var(--panel); }
-.strict-talk { --talk-dye: var(--ruby); --talk-wash: var(--ruby-wash); }
-.joker-talk { --talk-dye: var(--saffron); --talk-wash: var(--saffron-wash); }
-.teacher-pick { background: var(--talk-wash); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--talk-dye) 26%, transparent); }
-@media (hover: hover) {
-  .teacher-pick:hover { box-shadow: inset 0 0 0 2.5px var(--talk-dye); }
-  .teacher-pick.strict-talk:hover .teacher:not([data-face="offended"]) { --fire: 1; --brow: 24deg; }
-  .teacher-pick.joker-talk:hover .teacher { --tilt: -16deg; --cap-y: -10px; }
-  .teacher-pick.kind-talk:hover .teacher .lid { transform: translateY(-9px) rotate(-4deg); }
-}
-.ask-strict { animation: settle var(--calm) var(--ease); }
-.facts { margin: 0 0 var(--s4); padding-left: 1.1em; display: flex; flex-direction: column; gap: var(--s1); }
+/* The live talk, one screen without scrolling. From top to bottom: the
+   teacher, their words, the learner's words, the phrase to say, the microphone.
+   Every place keeps its height while it is empty, so nothing jumps when words
+   come; only the drawing takes what room is left. */
+.talk-stage { height: 100dvh; gap: var(--s2); padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom, 0px)); }
+.talk-stage .stage-body { overflow: visible; }
+.talk-stage .stage-foot > * { animation: none; }
+.talk-stage .combo { display: none; }
+.talk { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--s2); }
+.talk-face { flex: 1 1 0; min-height: 64px; max-height: min(46dvh, 460px); margin-top: auto; }
 
-/* The talk: the teacher above, the words in the middle, the microphone below. */
-.talk { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--s3); min-height: 0; }
-/* The drawing gives way to the words: a long answer makes it smaller before anything has to scroll. */
-.talk-face { flex: 0 1 min(54vw, 28vh, 250px); align-self: stretch; min-height: 92px; margin-top: var(--s2); }
-/* As wide as the screen, with the drawing centred in it by its viewBox. A width that follows the height is measured as nothing for a moment by Safari, and the drawing jumps aside. */
-.talk-face svg.teacher { width: 100%; height: 100%; }
-.talk-status, .talk-lines { flex: none; }
-.talk-status { font-weight: 600; color: var(--ink-2); font-size: var(--t-sm); min-height: 1.45em; }
-.talk-lines { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--s3); text-align: center; }
-.talk-line { display: contents; }
-.said { max-width: 34ch; font-size: var(--t-lg); line-height: 1.4; animation: settle var(--calm) var(--ease); overflow-wrap: anywhere; }
-.said.me > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.said.me svg.ico { flex: none; }
-.said.me { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--t-md); color: var(--ink-2); }
-.said.me.ok { color: var(--emerald-text); font-weight: 600; }
-.said.me.no { color: var(--ruby-text); font-weight: 600; }
-.to-say {
-  display: flex; align-items: center; gap: var(--s3); width: 100%; max-width: 420px; margin: 0 auto; padding: var(--s3) var(--s3) var(--s3) var(--s4); text-align: left;
-  border-radius: var(--r-lg); border: 1.5px solid var(--line-strong); animation: settle var(--calm) var(--ease);
+/* The teacher's words. */
+.speech-slot { position: relative; flex: none; height: calc(3 * 1.4 * var(--t-lg) + 2 * var(--s3) + 3px); }
+.speech {
+  position: absolute; inset: 0 0 auto; padding: var(--s3) var(--s4); border-radius: var(--r-bubble);
+  background: var(--talk-wash); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--talk-dye) 30%, transparent);
 }
-.to-say .missed-word { margin-top: 2px; color: var(--ruby-text); }
-.to-say .ru { font-size: var(--t-xl); font-weight: 700; line-height: 1.2; }
+/* The point of the bubble, towards the one who speaks. */
+.speech::before {
+  content: ""; position: absolute; top: -7px; left: 50%; width: 14px; height: 14px; margin-left: -7px; transform: rotate(45deg);
+  background: inherit; border-radius: 3px 0 0; box-shadow: inset 1.5px 1.5px 0 color-mix(in srgb, var(--talk-dye) 30%, transparent);
+}
+.speech-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: var(--t-lg); line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
+.speech-more { position: absolute; right: -2px; bottom: -8px; display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink-2); }
+.speech-more svg.ico { transform: rotate(-90deg); transition: transform var(--calm) var(--swift); }
+.speech:has(.speech-more:not([hidden])) { cursor: pointer; }
+.speech:has(.speech-more:not([hidden])) .speech-text { padding-right: 22px; }
+/* Opened, it grows upwards over the drawing: what stands below keeps its place. */
+.speech.open { inset: auto 0 0; z-index: 2; background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--talk-dye), var(--lift); transform-origin: 50% 100%; animation: grow-in var(--calm) var(--swift); }
+.speech.open::before { display: none; }
+.speech.open .speech-text { display: block; max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; }
+.speech.open .speech-more svg.ico { transform: rotate(90deg); }
+.speech.arrives:not(.open) { transform-origin: 50% 0; animation: grow-in var(--calm) var(--swift); }
+@keyframes grow-in { from { opacity: 0; transform: scale(0.96); } }
 
+/* The learner's words, on their own side, with what they were worth. */
+.mine-slot { position: relative; flex: none; height: 44px; }
+.mine-live { display: flex; justify-content: flex-end; height: 100%; align-items: center; }
+.mine {
+  display: flex; align-items: center; gap: 6px; max-width: 100%; min-height: 36px; padding: 0 var(--s3); border-radius: var(--r-bubble);
+  background: var(--undyed); font-size: var(--t-sm); font-weight: 600; transform-origin: 100% 100%; animation: grow-in var(--calm) var(--swift);
+}
+.mine .words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mine.ok { background: var(--emerald-wash); color: var(--emerald-text); }
+.mine.no { min-height: 44px; background: var(--ruby-wash); color: var(--ruby-text); transition: transform var(--quick) var(--swift); }
+.mine .look-in { flex: none; margin-left: 2px; padding-left: var(--s2); border-left: 1.5px solid color-mix(in srgb, var(--ruby-text) 30%, transparent); font-weight: 700; }
+.correction {
+  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 3; display: flex; flex-direction: column; gap: var(--s2); width: min(100%, 350px); padding: var(--s3) var(--s4);
+  max-height: calc(var(--room) - env(safe-area-inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain;
+  border-radius: var(--r-bubble); background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--line-strong), var(--lift); transform-origin: 100% 100%; animation: grow-in 200ms var(--swift);
+}
+.correction :is(.as-said, .as-right) { display: flex; align-items: center; gap: var(--s2); overflow-wrap: anywhere; }
+.correction .as-said { color: var(--ink-2); }
+.correction .as-said svg.ico { color: var(--ruby-text); }
+.correction .as-said s { color: var(--ruby-text); font-weight: 600; text-decoration-thickness: 2px; }
+.correction .as-right { font-size: var(--t-lg); }
+.correction .as-right svg.ico.sm { color: var(--emerald-text); }
+.correction .as-right b { color: var(--emerald-text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.correction .why { padding-top: var(--s2); border-top: 1px solid var(--line); }
+.correction .why::first-letter { text-transform: uppercase; }
+
+/* What helps the learner say it. */
 .talk-foot { display: flex; flex-direction: column; gap: var(--s2); }
-.talk-controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
-.talk-controls .side { display: grid; place-items: center; justify-self: center; width: 48px; height: 48px; border-radius: 50%; color: var(--ink-2); }
-.talk-controls .side[aria-expanded="true"] { background: var(--undyed); color: var(--ink); }
-.talk-hint { text-align: center; min-height: 1.45em; }
+.help-slot { display: flex; align-items: flex-end; min-height: 72px; }
+.to-say {
+  display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 72px; padding: var(--s2) var(--s3) var(--s2) var(--s4); text-align: left;
+  border-radius: var(--r-lg); border: 1.5px solid var(--line-strong); animation: settle var(--calm) var(--swift);
+}
+.to-say .ru { font-size: var(--t-lg); font-weight: 700; line-height: 1.25; }
+.to-say .small b { color: var(--ruby-text); }
+.to-say.problem { padding-block: 5px; border-color: var(--saffron-text); background: var(--saffron-wash); }
+.to-say.problem p { line-height: 1.3; }
+.to-say.problem .btn { flex: none; min-height: 44px; }
+
+/* The microphone, and the cloth its sound weaves. */
+.dock { position: relative; width: 100%; max-width: 420px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s2); }
+.strands { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+.strands.left { flex-direction: row-reverse; }
+.strand { display: block; width: 5px; height: 100%; border-radius: 1px; background: var(--dye); transform: scaleY(0.08); opacity: 0.5; transition: opacity var(--calm); }
+.strand.ruby { --dye: var(--ruby); }
+.strand.saffron { --dye: var(--saffron); }
+.strand.emerald { --dye: var(--emerald); }
+.strand.indigo { --dye: var(--indigo); }
+/* The learner weaves in all four dyes, the teacher in their own. */
+.dock[data-phase="listening"] .strand { opacity: 1; }
+.dock[data-phase="speaking"] .strand { opacity: 1; background: var(--talk-dye); }
+.dock[data-phase="thinking"] .strand { opacity: 0.28; }
+/* While the teacher thinks, the shuttle runs along the stitches and behind the button. */
+.shuttle { position: absolute; z-index: 0; top: 50%; left: 0; right: 0; height: 6px; margin-top: -3px; opacity: 0; transition: opacity var(--calm); pointer-events: none; }
+.shuttle::after { content: ""; position: absolute; left: 0; width: 34px; height: 6px; border-radius: 3px; background: var(--saffron); }
+.dock[data-phase="thinking"] .shuttle { opacity: 1; animation: shuttle-run 1.5s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate; }
+@keyframes shuttle-run { from { transform: none; } to { transform: translateX(calc(100% - 34px)); } }
 
 .mic {
-  --level: 0;
-  position: relative; display: grid; place-items: center; width: 124px; height: 124px; border-radius: 50%;
+  position: relative; z-index: 1; display: grid; place-items: center; width: 112px; height: 112px; border-radius: 50%; background: var(--ground);
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-.mic-face {
-  display: grid; place-items: center; width: 100px; height: 100px; border-radius: 50%; background: var(--ruby); color: var(--on-ruby);
-  transition: transform var(--quick) var(--ease), background var(--quick);
-}
-.mic-face svg.ico { width: 44px; height: 44px; }
-/* The ring is thread around the button: it swells with the learner's voice, and runs round while the teacher thinks. */
-.mic-ring { position: absolute; inset: 4px; border-radius: 50%; border: 5px solid var(--undyed); }
-.mic[data-phase="listening"] .mic-ring { border-color: var(--saffron); transform: scale(calc(1 + var(--level) * 0.24)); }
-.mic[data-phase="listening"] .mic-face { transform: scale(0.94); }
-.mic[data-phase="opening"] .mic-ring { border-color: var(--line-strong); }
-.mic[data-phase="thinking"] { cursor: default; }
-.mic[data-phase="thinking"] .mic-face { background: var(--undyed); color: var(--ink-2); }
-.mic[data-phase="thinking"] .mic-ring { border-style: dashed; border-color: var(--saffron); animation: spin 2.6s linear infinite; }
-.mic:is([data-phase="reacting"], [data-phase="speaking"]) .mic-face { background: var(--undyed); color: var(--ink); }
+.mic-face { position: relative; display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; background: var(--ruby); color: var(--on-ruby); transition: transform 160ms var(--swift), background-color var(--quick); }
+.mic-face svg.ico { width: 40px; height: 40px; }
+.mic-ring { position: absolute; inset: 5px; border-radius: 50%; border: 4px solid var(--undyed); transition: transform var(--calm) var(--swift), border-color var(--calm); }
+.mic:active .mic-face { transform: var(--pressed); }
+.mine.no:active { transform: var(--pressed); }
+.dock[data-phase="listening"] .mic-ring { border-color: var(--saffron); transition: border-color var(--calm); }
+.dock[data-phase="listening"] .mic-face { transform: var(--pressed); }
+.dock[data-phase="thinking"] .mic { cursor: default; }
+.dock:is([data-phase="thinking"], [data-phase="opening"]) .mic-face { background: var(--undyed); color: var(--ink-2); }
+.dock:is([data-phase="reacting"], [data-phase="speaking"]) .mic-face { background: var(--undyed); color: var(--ink); }
 .mic:focus-visible { outline-offset: 0; }
-@keyframes spin { to { transform: rotate(1turn); } }
-/* While typing, the keyboard needs the room that the microphone and the drawing had. */
-.talk-foot:has(.chat-form:not([hidden])) .mic { width: 84px; height: 84px; }
-.talk-foot:has(.chat-form:not([hidden])) .mic-face { width: 66px; height: 66px; }
-.stage:has(.talk-foot .chat-form:not([hidden])) .talk-face { flex-basis: 18vh; margin-top: 0; }
-/* A phone's keyboard leaves half a screen: for the teacher's words, the phrase and the field. */
-.above-keyboard .stage { gap: var(--s2); padding-bottom: var(--s2); }
-.above-keyboard .talk-face { min-height: 56px; }
-.above-keyboard .talk { gap: var(--s2); }
-/* Not while it records: then the button is the way to stop. */
-.above-keyboard .talk-foot:not(:has(.mic[data-phase="listening"])) :is(.talk-controls, .talk-hint) { display: none; }
-@media (hover: hover) {
-  .mic:hover[data-phase="idle"] .mic-face { background: var(--ruby-press); }
-  .talk-controls button.side:hover { background: var(--undyed); color: var(--ink); }
-}
+.talk-hint { text-align: center; min-height: 1.45em; }
+@media (hover: hover) { .dock[data-phase="idle"] .mic:hover .mic-face { background: var(--ruby-press); } }
 
 /* Short phones: the words matter more than the drawing. */
-@media (max-height: 640px) {
-  .talk-face { flex-basis: 20vh; min-height: 72px; margin-top: 0; }
-  .talk { gap: var(--s2); }
-  .to-say { padding-block: var(--s2); }
-  .to-say .ru { font-size: var(--t-lg); }
-  .said { font-size: var(--t-md); }
-  .mic { width: 100px; height: 100px; }
-  .mic-face { width: 80px; height: 80px; }
+@media (max-height: 700px) {
+  .talk-stage { gap: var(--s1); padding-top: calc(var(--s2) + env(safe-area-inset-top, 0px)); }
+  .mic { width: 96px; height: 96px; }
+  .mic-face { width: 78px; height: 78px; }
+  .strands { height: 60px; }
 }
-@media (min-width: 900px) {
-  .talk-face { flex-basis: min(34vh, 300px); }
+@media (max-height: 600px) {
+  .speech-slot { height: calc(2 * 1.4 * var(--t-md) + 2 * var(--s2) + 3px); }
+  .speech { padding-block: var(--s2); }
+  .speech-text { font-size: var(--t-md); -webkit-line-clamp: 2; }
+  .help-slot, .to-say { min-height: 60px; }
+  .to-say .ru { font-size: var(--t-md); }
+}
+/* A phone on its side: the teacher and the words beside each other. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .talk-stage { max-width: 760px; }
+  .talk { display: grid; grid-template: "face said" minmax(0, 1fr) "face mine" auto / minmax(0, 1fr) minmax(0, 1.5fr); column-gap: var(--s5); }
+  .talk-face { grid-area: face; margin: 0; min-height: 0; max-height: none; }
+  .speech-slot { grid-area: said; align-self: center; }
+  .speech::before { top: 50%; left: 0; margin: -7px 0 0 -7px; transform: rotate(-45deg); }
+  .mine-slot { grid-area: mine; }
+  /* What to say on the left, the microphone under the right thumb. */
+  .talk-foot { flex-direction: row; align-items: center; gap: var(--s5); }
+  .talk-foot > * { flex: 1 1 0; }
+  .talk-hint { display: none; }
 }

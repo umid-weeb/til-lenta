@@ -79,7 +79,8 @@ export async function askTutor(body, onEvent, signal) {
     if (!isWhole) throw new ApiError("unavailable"); // the network broke off in the middle
   } catch (error) {
     if (signal.aborted) return; // the learner has left; nobody is waiting for an answer
-    throw error instanceof ApiError ? error : new ApiError("unavailable");
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(quiet.signal.aborted ? "timeout" : "unavailable");
   } finally {
     clearTimeout(timer);
   }

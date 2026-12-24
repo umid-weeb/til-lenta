@@ -76,7 +76,17 @@ async function toBase64(blob) {
  */
 export async function startRecording(context) {
   const stream = await openMicrophone();
-  context.resume().catch(() => {}); // opening a microphone can put a phone's sound to sleep; without it only the meter is lost
+  try {
+    context.resume().catch(() => {}); // opening a microphone can put a phone's sound to sleep; without it only the meter is lost
+    return recordingOf(stream, context);
+  } catch {
+    // The browser has a microphone but cannot record from it, or the talk was closed meanwhile.
+    stream.getTracks().forEach((track) => track.stop());
+    throw new RecordError("missing");
+  }
+}
+
+function recordingOf(stream, context) {
   const type = recordingType();
   const recorder = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: BITS_PER_SECOND });
   const meter = meterFor(context, stream);

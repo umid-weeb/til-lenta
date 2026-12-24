@@ -16,7 +16,7 @@
 .btn.line { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
 .btn.line.danger { color: var(--ruby-text); box-shadow: inset 0 0 0 1.5px var(--ruby-text); }
 .btn.sm { min-height: 40px; padding: 0 14px; font-size: var(--t-sm); }
-.btn:active { transform: translateY(1px); }
+.btn:active { transform: var(--pressed); }
 .btn:disabled { opacity: 0.45; cursor: default; transform: none; }
 @media (hover: hover) {
   .btn:hover:not(:disabled) { background: var(--ruby-press); }
@@ -79,7 +79,7 @@ details[open] > summary { margin-bottom: var(--s3); }
 .mission.done .name { color: var(--ink-2); text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .mission.locked span.ico { background: var(--undyed); color: var(--ink-2); }
 .mission.locked .name { color: var(--ink-2); }
-.mission:active span.ico { transform: scale(0.94); }
+.mission:active span.ico { transform: var(--pressed); }
 @media (hover: hover) { .mission:hover { background: var(--panel); } }
 
 /* Figures: a ledger, label over number, ruled like the rows around it. */

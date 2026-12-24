@@ -3,6 +3,7 @@
 
 import { speak } from "../audio.js";
 import { createListener } from "../core/listening.js";
+import { RETRY, problemOf } from "../core/problems.js";
 import { PHASE, goalShare } from "../core/talk.js";
 import { RecordError, canRecord, startRecording } from "../lib/recorder.js";
 import { openStage } from "./stage.js";
@@ -12,51 +13,64 @@ import { talkSound, talkTurns } from "./talkturns.js";
 const MAX_RECORDING_MS = 20_000;
 /** The teacher's first words wait for the entrance to finish. */
 const ENTRANCE_MS = 700;
-const ERRORS = Object.freeze({
-  slow_down: "Shoshilma, bir daqiqa nafas ol. Keyin davom etamiz.",
-  day_limit: "Bugungi suhbat tugadi. Ertaga yana gaplashamiz.",
-  busy: "Hozir ustoz band, gaplashayotganlar ko'p. Bir daqiqadan keyin yana bos.",
-  not_ready: "Ustoz hali ulanmagan. Birozdan keyin kirib ko'r.",
-  unavailable: "Ustozga ulanib bo'lmadi. Internetni tekshirib, yana bos.",
-  denied: "Mikrofonga ruxsat yo'q. Telefon sozlamalaridan ruxsat ber yoki klaviatura tugmasi bilan yozib gaplash.",
-  missing: "Bu qurilmada mikrofon ishlamadi. Klaviatura tugmasi bilan yozib gaplashsang bo'ladi.",
-  quiet: "Eshitilmadi. Tugmani bosib turib, balandroq gapir.",
-});
-const errorText = (code) => ERRORS[code] ?? ERRORS.unavailable;
-const recordErrorText = (error) => errorText(error instanceof RecordError ? error.code : "missing");
+
+const recordProblem = (error) => (error instanceof RecordError ? error.code : "missing");
+/** Lost words are lost for another reason when the device itself has no network, and that one ends by itself. */
+const askProblem = ({ code }) => (navigator.onLine === false && problemOf(code).retry === RETRY.send ? "offline" : code);
 
 /** What the learner can do on the screen. */
 function talkActions({ turns, sound, listener }) {
   const phase = () => turns.now().phase;
+  const listen = () => {
+    turns.interrupt();
+    if (!canRecord() || !sound.context) {
+      turns.fail("missing");
+      return;
+    }
+    listener.open();
+  };
   return {
     onStart() {
       if (phase() === PHASE.thinking || listener.giveUp()) return; // pressed again while the microphone was opening
-      if (!canRecord() || !sound.context) {
-        turns.fail(errorText("missing"));
-        return;
-      }
-      turns.interrupt();
-      listener.open();
+      listen();
     },
     onFinish: () => listener.finish(),
     onGiveUp: () => listener.giveUp(),
     isActive: () => listener.isActive(),
-    /** @returns {boolean} whether the words were taken */
-    onType(text) {
-      if (phase() === PHASE.thinking) return false;
-      listener.cancel(); // typed instead of spoken: the microphone must not go on listening
-      turns.interrupt();
-      turns.ask({ text });
-      return true;
-    },
+    onSend: () => turns.askAgain(),
+    onListenAgain: listen,
     onRepeat(phrase) {
       // Not into an open microphone, nor while the teacher is about to speak.
       if (phase() !== PHASE.idle && phase() !== PHASE.speaking) return;
       turns.interrupt();
-      turns.toPhase(PHASE.idle);
+      if (phase() === PHASE.speaking) turns.toPhase(PHASE.idle); // a problem waiting for its answer stays
       speak(phrase.ru, { lang: "ru" });
     },
     level: () => listener.current()?.level() ?? sound.player?.level() ?? 0,
+  };
+}
+
+/** What a lost network can look like: a device does not always know at once that it is offline. */
+const LOST = Object.freeze(["offline", "unavailable", "timeout"]);
+
+/** The network coming back, and the page going out of sight. @returns {() => void} stops watching */
+function watchDevice({ turns, listener, screen }) {
+  const onOnline = () => { if (LOST.includes(turns.now().problem)) turns.askAgain(); };
+  const onHidden = () => {
+    if (!document.hidden) return;
+    screen.forgetPress();
+    // An answer on its way is waited for, and read when the learner is back (see isHeard).
+    if (turns.now().phase === PHASE.thinking) return;
+    // Nobody is there: the microphone is let go and the teacher falls silent.
+    listener.cancel();
+    turns.interrupt();
+    if (turns.now().phase !== PHASE.idle) turns.toPhase(PHASE.idle);
+  };
+  window.addEventListener("online", onOnline);
+  document.addEventListener("visibilitychange", onHidden);
+  return () => {
+    window.removeEventListener("online", onOnline);
+    document.removeEventListener("visibilitychange", onHidden);
   };
 }
 
@@ -68,13 +82,14 @@ export function openTalk(mode, onLeave) {
     mode,
     sound,
     isOpen: () => stage.isOpen(),
+    isHeard: () => !document.hidden,
     paint(talk) {
       screen.paint(talk);
       stage.setProgress(goalShare(talk));
     },
     onFail(error) {
       if (error?.code === "unauthorized") stage.close(); // signed out meanwhile: the sign-in form is behind
-      else turns.fail(errorText(error?.code));
+      else turns.fail(askProblem(error));
     },
   });
   const listener = createListener({
@@ -82,12 +97,15 @@ export function openTalk(mode, onLeave) {
     maxMs: MAX_RECORDING_MS,
     onPhase: turns.toPhase,
     onRecorded: (audio) => turns.ask({ audio }),
-    onProblem: (error) => turns.fail(recordErrorText(error)),
+    onProblem: (error) => turns.fail(recordProblem(error)),
     onReleased: sound.toSpeaker,
   });
   const screen = talkScreen(mode, talkActions({ turns, sound, listener }));
+  const stopWatching = watchDevice({ turns, listener, screen });
   const stage = openStage({
+    name: "talk-stage",
     onClose() {
+      stopWatching();
       turns.leave();
       listener.cancel();
       sound.close();

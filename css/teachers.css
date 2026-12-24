@@ -2,19 +2,21 @@
    them at rest. The faces are in teachers-faces.css, the states (listening,
    thinking, reacting, speaking) in teachers-states.css. */
 .teacher {
-  display: block; width: 100%; height: auto; overflow: visible;
-  --mouth: 0; /* the loudness of whoever speaks, 0 to 1 */
-  --say: 0; /* the same, while it is the teacher who speaks */
+  position: relative; display: block; width: 100%; height: 100%;
+  --say: 0; /* how loud the teacher is now, 0 to 1; set on the mouth itself (js/views/voicemotion.js) */
   --gape: 0; /* how far the mouth stands open by itself */
   --smile: 0.62; /* how deep the laughing mouth is */
   --wide: 1; /* the size of the eyes */
   --gaze-x: 0px; --gaze-y: 0px;
   --brow: 0deg; --raise: 0px; /* the brows: their slant towards the nose, their height */
 }
+.teacher svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* The pose is moved as a finished picture: it stands on the shadow, so it turns and grows from there. */
+.teacher .pose { position: absolute; inset: 0; display: block; transform-origin: 50% 92%; }
 .teacher g, .teacher path, .teacher ellipse, .teacher circle { transform-box: fill-box; transform-origin: 50% 100%; }
 .teacher .ground-shadow { fill: var(--ink); opacity: 0.12; }
 .teacher .white, .teacher .medallion, .teacher .cotton { fill: #ffffff; }
-.teacher .pose, .teacher .figure { transition: transform var(--calm) var(--ease); }
+.teacher .pose, .teacher .figure { transition: transform var(--calm) var(--swift); }
 
 .teacher .mouth .open, .teacher .mouth .inside { fill: #14163a; }
 .teacher .mouth .teeth { fill: #ffffff; }
@@ -24,8 +26,8 @@
 .teacher .mouth .flat { opacity: 0; }
 
 .teacher .pupil { fill: #14163a; transform: translate(var(--gaze-x), var(--gaze-y)); transition: transform var(--calm) var(--ease); }
-.teacher .eye { transform-origin: 50% 50%; transform: scale(var(--wide)); transition: transform var(--calm) var(--ease); animation: blink 4.6s infinite; }
-@keyframes blink { 0%, 95%, 100% { transform: scale(var(--wide)); } 97.5% { transform: scaleY(0.08); } }
+.teacher .eye { transform-origin: 50% 50%; transform: scale(var(--wide)); transition: transform var(--calm) var(--ease); }
+.teacher.blinks .eye { transform: scale(var(--wide), 0.08); transition-duration: 60ms; }
 .teacher .glad { fill: none; stroke: #14163a; stroke-width: 5; stroke-linecap: round; opacity: 0; }
 .teacher .cheek { fill: var(--ruby); opacity: 0.28; transition: opacity var(--calm); }
 .teacher .brow { transform-origin: 50% 50%; transition: transform var(--calm) var(--ease); }
@@ -39,16 +41,14 @@
 .strict .rim, .strict .cover { fill: var(--ruby-press); }
 .strict .seam { fill: none; stroke: var(--ruby-press); stroke-width: 4; stroke-linecap: round; opacity: 0.6; }
 .strict .hollow { fill: #14163a; }
-.strict .ember { fill: var(--ember); }
+/* The louder the voice, the higher the flame. */
+.strict .ember { fill: var(--ember); transform: scaleY(calc(1 + var(--say) * 0.4)); }
 .strict .blaze { fill: var(--saffron); }
 .strict .diamond, .strict .knob { fill: var(--saffron); }
 .strict .smoke { fill: var(--line-strong); opacity: 0; }
 .strict .mouth :is(.rest, .flat) { stroke: #ffffff; }
 .strict .brow path { stroke-width: 11; }
 .strict .fire { transform: scaleY(var(--fire)); transition: transform 380ms var(--ease); }
-.strict .ember { animation: flicker 620ms ease-in-out infinite alternate; }
-.strict .blaze { animation: flicker 430ms ease-in-out infinite alternate-reverse; }
-@keyframes flicker { from { transform: scaleY(0.93) skewX(-2deg); } to { transform: scaleY(1.05) skewX(3deg); } }
 .strict .lid { transform: translateY(-120px); opacity: 0; transition: transform 320ms var(--ease), opacity 120ms; }
 
 /* ---- Mehribon, the choynak ---- */
@@ -60,8 +60,7 @@
 .kind .lash { fill: none; stroke: #14163a; stroke-width: 2.6; stroke-linecap: round; }
 .kind .brow path { stroke-width: 3; }
 .kind .mouth :is(.rest, .flat) { stroke-width: 4.5; }
-.kind .steam path { fill: none; stroke: var(--line-strong); stroke-width: 5; stroke-linecap: round; animation: rise 2.8s ease-in-out infinite; }
-.kind .steam path + path { animation-delay: 1.1s; }
+.kind .steam path { fill: none; stroke: var(--line-strong); stroke-width: 5; stroke-linecap: round; opacity: 0.45; }
 @keyframes rise { 0% { opacity: 0; transform: translateY(10px) scaleY(0.7); } 40% { opacity: 0.75; } 100% { opacity: 0; transform: translateY(-14px) scaleY(1.1); } }
 .kind .petal { opacity: 0; }
 .kind .lid { transition: transform 300ms var(--ease); }
@@ -70,7 +69,7 @@
 .joker { --brow: -6deg; --smile: 0.5; --tilt: -9deg; --cap-y: 0px; }
 .joker .frame { fill: var(--saffron); }
 .joker .ring .metal { fill: none; stroke: var(--saffron-text); stroke-width: 4; }
-.joker .ring { transform-origin: 50% 50%; transform: translateY(calc(var(--say) * 4px)); }
+.joker .ring { transform-origin: 50% 50%; }
 .joker .ruby { fill: var(--ruby); }
 .joker .indigo { fill: var(--indigo); }
 .joker .hem { fill: color-mix(in srgb, var(--indigo) 40%, #14163a); }

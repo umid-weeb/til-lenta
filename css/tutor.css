@@ -1,0 +1,60 @@
+/* "Suhbat": choosing a teacher. The page is one screen high: three teachers
+   share the room that is left, and whatever takes more words comes up in a
+   sheet. */
+#view[data-route="suhbat"]:has(.teacher-picks) { gap: var(--s3); padding-bottom: var(--s3); }
+/* Three rows that share the height, never so low that the words are cut and never so high that they float. */
+.teacher-picks { flex: 0 1 540px; min-height: 270px; display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--s3); }
+.teacher-pick {
+  display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: var(--s4); min-height: 0;
+  padding: var(--s2) var(--s4); border-radius: var(--r-lg); text-align: left;
+  background: var(--talk-wash); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--talk-dye) 26%, transparent);
+  transition: transform var(--quick) var(--swift);
+}
+.teacher-pick:active, .note-line:active { transform: var(--pressed); }
+.teacher-pick .teacher { height: 100%; max-height: 136px; }
+.teacher-pick .words { display: flex; flex-direction: column; gap: var(--s1); }
+.teacher-pick .about { font-size: var(--t-sm); line-height: 1.35; }
+.kind-talk { --talk-dye: var(--indigo); --talk-wash: var(--panel); }
+.strict-talk { --talk-dye: var(--ruby); --talk-wash: var(--ruby-wash); }
+.joker-talk { --talk-dye: var(--saffron); --talk-wash: var(--saffron-wash); }
+@media (hover: hover) {
+  .teacher-pick:hover { box-shadow: inset 0 0 0 2.5px var(--talk-dye); }
+  .teacher-pick.strict-talk:hover .teacher:not([data-face="offended"]) { --fire: 1; --brow: 24deg; }
+  .teacher-pick.joker-talk:hover .teacher { --tilt: -16deg; --cap-y: -10px; }
+  .teacher-pick.kind-talk:hover .teacher .lid { transform: translateY(-9px) rotate(-4deg); }
+}
+.missed-words { display: flex; gap: var(--s2); align-items: center; overflow-wrap: anywhere; }
+.missed-words svg.ico { color: var(--ruby-text); }
+.note-lines { display: flex; flex-direction: column; margin-top: auto; }
+.note-line { display: flex; align-items: center; gap: var(--s2); min-height: 44px; color: var(--ink-2); text-align: left; border-top: 1px solid var(--line); transition: transform var(--quick) var(--swift); }
+@media (max-width: 359px) {
+  #view[data-route="suhbat"] h1 { font-size: 1.75rem; }
+  .teacher-pick { grid-template-columns: 84px minmax(0, 1fr); gap: var(--s3); padding-inline: var(--s3); }
+}
+@media (min-width: 640px) {
+  .teacher-picks { flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; }
+  .teacher-pick { grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; gap: var(--s2); padding: var(--s6) var(--s3) var(--s4); text-align: center; }
+.teacher-pick .teacher { height: 176px; max-height: none; }
+  .teacher-pick .words { align-items: center; }
+  .note-lines { margin-top: 0; }
+}
+/* A phone on its side has room for the faces and the names only. */
+@media (max-height: 480px) and (min-width: 640px) {
+  #view[data-route="suhbat"]:has(.teacher-picks) { gap: var(--s2); padding-bottom: 0; }
+  .teacher-picks { min-height: 0; }
+  .teacher-pick { padding-block: var(--s2); gap: 0; }
+  .teacher-pick .teacher { height: 84px; }
+  .teacher-pick .about { display: none; }
+}
+
+/* A sheet: one question or one list, from the foot of the screen. */
+.sheet {
+  position: fixed; inset: auto 0 0; width: 100%; max-width: 560px; max-height: 86dvh; margin: 0 auto; padding: 0; overflow-y: auto; overscroll-behavior: contain;
+  border: 0; border-radius: var(--r-bubble) var(--r-bubble) 0 0; background: var(--ground); color: var(--ink); box-shadow: inset 0 1.5px 0 var(--line-strong); animation: sheet-in 240ms var(--swift);
+}
+.sheet::backdrop { background: rgb(20 22 58 / 0.5); animation: dim-in 200ms linear; }
+.sheet-in { padding: var(--s4) var(--gutter) calc(var(--s5) + env(safe-area-inset-bottom, 0px)); }
+.sheet .remembered { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: var(--s1); }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes dim-in { from { opacity: 0; } }
+@media (min-width: 640px) { .sheet { inset: 0; margin: auto; height: fit-content; border-radius: var(--r-bubble); box-shadow: inset 0 0 0 1.5px var(--line-strong); } }

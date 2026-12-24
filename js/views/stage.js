@@ -4,7 +4,6 @@
 import { stopSpeaking } from "../audio.js";
 import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
-import { keepAboveKeyboard } from "../lib/keyboardroom.js";
 
 export const STAGE_CLOSED_EVENT = "stage:closed";
 const COMBO_VISIBLE_FROM = 3;
@@ -19,6 +18,12 @@ let closeCurrent = null;
 
 function overlay() {
   return document.getElementById("overlay");
+}
+
+/** The page under a stage is out of reach for a finger, a key and a screen reader. */
+function setBehind(isOutOfReach) {
+  const page = document.getElementById("app");
+  if (page) page.inert = isOutOfReach;
 }
 
 export function isStageOpen() {
@@ -82,9 +87,9 @@ function stageHandles({ close, isOpen, fill, combo, body, foot }) {
 
 /**
  * Open the stage. Returns handles to fill it.
- * @param {{ dark?: boolean, onClose?: () => void }} options
+ * @param {{ dark?: boolean, name?: string, onClose?: () => void }} options  name: a class for a stage laid out in its own way
  */
-export function openStage({ dark = false, onClose } = {}) {
+export function openStage({ dark = false, name = "", onClose } = {}) {
   closeCurrent?.();
   const fill = h("i");
   const combo = h("span", { class: "combo", "aria-live": "polite" });
@@ -96,7 +101,7 @@ export function openStage({ dark = false, onClose } = {}) {
     closeCurrent = null;
     stopSpeaking();
     document.removeEventListener("keydown", onKey);
-    leaveKeyboard();
+    setBehind(false);
     overlay().hidden = true;
     overlay().classList.remove("night");
     mount(overlay());
@@ -105,7 +110,7 @@ export function openStage({ dark = false, onClose } = {}) {
   };
   const root = h(
     "div",
-    { class: "stage", role: "dialog", "aria-modal": "true", "aria-label": "Mashq", tabIndex: -1 },
+    { class: `stage ${name}`.trim(), role: "dialog", "aria-modal": "true", "aria-label": "Mashq", tabIndex: -1 },
     h(
       "div",
       { class: "stage-top" },
@@ -120,8 +125,8 @@ export function openStage({ dark = false, onClose } = {}) {
   mount(overlay(), root);
   overlay().classList.toggle("night", dark);
   overlay().hidden = false;
+  setBehind(true);
   document.addEventListener("keydown", onKey);
-  const leaveKeyboard = keepAboveKeyboard(overlay());
   closeCurrent = close;
   root.focus({ preventScroll: true });
 

@@ -22,10 +22,11 @@ function spaceKey(node, press) {
 
 /**
  * @param {Parameters<typeof createPress>[0]} actions
- * @returns {{ node: HTMLElement, onKey: (event: KeyboardEvent) => void }}
+ * @returns {{ node: HTMLElement, ring: HTMLElement, onKey: (event: KeyboardEvent) => void, forget: () => void }}  ring: what swells with a voice
  */
 export function holdButton(actions) {
   const press = createPress(actions);
+  const ring = h("span", { class: "mic-ring", "aria-hidden": "true" });
   const node = h(
     "button",
     {
@@ -44,8 +45,8 @@ export function holdButton(actions) {
       // Enter on the focused button, or a screen reader's double tap: a click with no pointer before it.
       onclick: (event) => { if (event.detail === 0) press.tap(); },
     },
-    h("span", { class: "mic-ring", "aria-hidden": "true" }),
+    ring,
     h("span", { class: "mic-face" }, icon("mic", { size: "lg" })),
   );
-  return { node, onKey: spaceKey(node, press) };
+  return { node, ring, onKey: spaceKey(node, press), forget: () => press.forget() };
 }

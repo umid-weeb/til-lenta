@@ -8,7 +8,7 @@ import { FIRST_FACES } from "../core/cast.js";
 import { buildDay } from "../core/day.js";
 import { BUILTIN_DECK_ID } from "../core/decks.js";
 import { shuffle } from "../core/session.js";
-import { PHASE, isAttempt, isMissed, isRight, newTalk, onEvent, toPhase, withError } from "../core/talk.js";
+import { PHASE, isAttempt, isMissed, isRight, newTalk, onEvent, toPhase, withProblem } from "../core/talk.js";
 import { itemSaid, phrasesFor, progressFor, withoutPassed } from "../core/tutor.js";
 import { setAudioSession } from "../lib/recorder.js";
 import { createVoicePlayer } from "../lib/voiceplayer.js";
@@ -59,14 +59,16 @@ export function talkSound() {
  *   mode: "kind" | "strict" | "joker",
  *   sound: ReturnType<typeof talkSound>,
  *   isOpen: () => boolean,
+ *   isHeard: () => boolean,
  *   paint: (talk: object) => void,
  *   onFail: (error: Error) => void,
  * }} setup
  */
-export function talkTurns({ mode, sound, isOpen, paint, onFail }) {
+export function talkTurns({ mode, sound, isOpen, isHeard, paint, onFail }) {
   const leaving = new AbortController();
   let { phrases } = lessonNow();
   let talk = newTalk(mode, FIRST_FACES[mode]);
+  let lastTurn = null; // kept until the next one: a recording is not asked for twice because of the network
   let turnNumber = 0; // an answer is heard out only while no newer turn has begun
 
   const set = (next) => {
@@ -84,7 +86,7 @@ export function talkTurns({ mode, sound, isOpen, paint, onFail }) {
   }
 
   function receive(event) {
-    if (event.type === "audio") sound.player?.push(event.data);
+    if (event.type === "audio" && isHeard()) sound.player?.push(event.data);
     if (event.type !== "audio" || talk.phase !== PHASE.speaking) set(onEvent(talk, event));
     if (event.type !== "reply") return;
     const left = withoutPassed(phrases, event.passed);
@@ -96,43 +98,63 @@ export function talkTurns({ mode, sound, isOpen, paint, onFail }) {
   async function hearOut(hasVoice) {
     if (sound.player && hasVoice) {
       await sound.player.finished();
-    } else if (talk.phrase) {
+    } else if (talk.phrase && isHeard()) {
       toPhaseNow(PHASE.speaking);
       await speak(talk.phrase.ru, { lang: "ru" });
     }
   }
 
-  /** @param {{ start?: true, text?: string, audio?: object }} said */
-  async function ask(said) {
+  /**
+   * @param {{ start?: true, audio?: object }} said
+   * @param {{ phrase: object | null, history: object[] }} asked  what the learner was answering
+   */
+  async function ask(said, { phrase, history } = talk) {
     turnNumber += 1;
+    lastTurn = { said, asked: { phrase, history } };
     const mine = turnNumber;
     const isCurrent = () => mine === turnNumber && isOpen();
-    const { phrase, history } = talk;
-    let hasVoice = true;
+    let hasReply = false;
+    let hasVoice = false;
+    talk = { ...talk, phrase, history };
     toPhaseNow(PHASE.thinking);
     try {
       await askTutor({ mode, phrases, phrase, history, progress: lessonNow().progress, ...said }, (event) => {
         if (!isCurrent()) return;
-        if (event.type === "novoice") hasVoice = false;
+        hasReply ||= event.type === "reply";
+        hasVoice ||= event.type === "audio";
         receive(event);
       }, leaving.signal);
-      if (isCurrent()) await hearOut(hasVoice);
-      if (isCurrent()) toPhaseNow(PHASE.idle);
     } catch (error) {
-      if (isCurrent()) onFail(error);
+      if (!isCurrent()) return;
+      if (!hasReply) {
+        onFail(error);
+        return;
+      }
+      // The words had come before the network broke off: only the voice is cut short.
     }
+    if (isCurrent()) await hearOut(hasVoice);
+    if (isCurrent()) toPhaseNow(PHASE.idle);
+  }
+
+  /** The learner speaks over the teacher: the rest of the answer is dropped. */
+  function interrupt() {
+    turnNumber += 1;
+    sound.hush();
   }
 
   return {
     now: () => talk,
     toPhase: toPhaseNow,
-    fail: (text) => set(withError(talk, text)),
+    /** @param {string} problem  a code of core/problems.js */
+    fail: (problem) => set(withProblem(talk, problem)),
     ask,
-    /** The learner speaks over the teacher: the rest of the answer is dropped. */
-    interrupt() {
-      turnNumber += 1;
-      sound.hush();
+    /** The same words once more, after they were lost on the way. */
+    askAgain() {
+      if (!lastTurn) return;
+      interrupt();
+      ask(lastTurn.said, lastTurn.asked);
     },
+    interrupt,
     leave: () => leaving.abort(),
   };
 }
