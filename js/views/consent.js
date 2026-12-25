@@ -1,51 +1,27 @@
-// What is asked before the first talk, once for each account on a device:
-// where the voice goes, and for the strict teacher the learner's age.
+// What is asked before the first talk with the strict teacher, once for each
+// account on a device: the learner's age. Where the voice goes is told to
+// whoever adds a learner (addStudent in group.js), not to the children.
 
 import { signedIn } from "../account.js";
 import { h } from "../lib/dom.js";
 import { openSheet } from "../lib/sheet.js";
 
 const ADULT_KEY = "til-lenta:strict-ok:";
-const VOICE_KEY = "til-lenta:voice-ok:";
 
-function hasAgreed(key) {
+function hasAgreed() {
   try {
-    return localStorage.getItem(key + signedIn().id) === "yes";
+    return localStorage.getItem(ADULT_KEY + signedIn().id) === "yes";
   } catch {
     return false; // storage closed to the page: ask again
   }
 }
 
-function agree(key) {
+function agree() {
   try {
-    localStorage.setItem(key + signedIn().id, "yes");
+    localStorage.setItem(ADULT_KEY + signedIn().id, "yes");
   } catch {
     // Not remembered: the question comes up again next time.
   }
-}
-
-/** Where the voice goes, in words; shown in the settings as well. */
-export const voiceNote = () => [
-  h("p", null, "Javob tayyorlash uchun ovozing, natijalaring va ustoz eslab qolgan narsalar Google'ning Gemini xizmatiga yuboriladi. Google ulardan xizmatini yaxshilashda foydalanishi mumkin."),
-  h("p", null, "Ilovaning o'zi ovozingni saqlamaydi."),
-  h("p", null, h("b", null, "Parol, telefon raqam va sirlaringni aytma.")),
-];
-
-function question(key, title, texts, yes, onYes) {
-  if (hasAgreed(key)) {
-    onYes();
-    return;
-  }
-  const accept = (close) => () => {
-    close();
-    agree(key);
-    onYes();
-  };
-  openSheet(title, (close) => [
-    ...texts,
-    h("button", { class: "btn block", type: "button", onclick: accept(close) }, yes),
-    h("button", { class: "btn block line", type: "button", onclick: close }, "Kerak emas"),
-  ]);
 }
 
 /**
@@ -53,12 +29,18 @@ function question(key, title, texts, yes, onYes) {
  * @param {() => void} onReady  called inside the same tap when nothing is left to ask
  */
 export function whenAgreed(mode, onReady) {
-  const askAge = () => question(
-    ADULT_KEY,
-    "Yovuz rostdan haqorat qiladi",
-    [h("p", null, "U \"tentak\", \"eshak\" deb urishadi, natijangni yuzingga soladi. Bu o'yin, lekin hammaga ham yoqmaydi. Faqat 18 yoshdan kattalar uchun.")],
-    "18 dan kattaman, boshla",
-    onReady,
-  );
-  question(VOICE_KEY, "Ovozing qayerga boradi", voiceNote(), "Tushunarli, boshla", mode === "strict" ? askAge : onReady);
+  if (mode !== "strict" || hasAgreed()) {
+    onReady();
+    return;
+  }
+  const accept = (close) => () => {
+    close();
+    agree();
+    onReady();
+  };
+  openSheet("Yovuz rostdan haqorat qiladi", (close) => [
+    h("p", null, "U \"tentak\", \"eshak\" deb urishadi, natijangni yuzingga soladi. Bu o'yin, lekin hammaga ham yoqmaydi. Faqat 18 yoshdan kattalar uchun."),
+    h("button", { class: "btn block", type: "button", onclick: accept(close) }, "18 dan kattaman, boshla"),
+    h("button", { class: "btn block line", type: "button", onclick: close }, "Kerak emas"),
+  ]);
 }

@@ -4,7 +4,7 @@ import { ROLE } from "../account.js";
 import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { change, findTeacher, staffState } from "../staff.js";
-import { diamondGift } from "./diamondgift.js";
+import { START_DIAMONDS, diamondGift, startDiamonds } from "./diamondgift.js";
 import { attempt, backLink, displayName, errorText, field, givenPasswordField, makePassword, statusLine } from "./forms.js";
 import { handoverCard, showCredentials } from "./handover.js";
 import { manageAccount } from "./manage.js";
@@ -12,7 +12,7 @@ import { pageHead } from "./pagehead.js";
 import { listSkeleton } from "./panel.js";
 import { talkLimitFor } from "./talklimit.js";
 
-const emptyDraft = () => ({ isOpen: false, name: "", username: "", password: "" });
+const emptyDraft = () => ({ isOpen: false, name: "", username: "", password: "", diamonds: START_DIAMONDS });
 
 /** The "new teacher" form: whether it is open and what was typed. */
 let draft = emptyDraft();
@@ -40,7 +40,7 @@ function newTeacher(isFirst, redraw) {
   const submit = async (event) => {
     event.preventDefault();
     const account = { role: ROLE.teacher, name: draft.name.trim(), username: draft.username.trim().toLowerCase(), password: draft.password };
-    if (!(await attempt(status, () => change("account_create", account), ROLE.teacher))) return;
+    if (!(await attempt(status, () => change("account_create", { ...account, diamonds: draft.diamonds }), ROLE.teacher))) return;
     showCredentials(account);
     draft = emptyDraft();
     redraw();
@@ -52,6 +52,7 @@ function newTeacher(isFirst, redraw) {
     field(draft, { label: "Ismi", key: "name", placeholder: "Dilnoza Karimova" }),
     field(draft, { label: "Username", key: "username", placeholder: "dilnoza", hint: "Shu bilan kiradi: lotin harflari, raqam, nuqta." }),
     givenPasswordField(draft, "password", ROLE.teacher, redraw),
+    startDiamonds(draft),
     status,
     h(
       "div",

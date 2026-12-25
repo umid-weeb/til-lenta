@@ -6,13 +6,14 @@ import { dayNumber } from "../core/srs.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { change, findGroup, staffState } from "../staff.js";
+import { START_DIAMONDS, startDiamonds } from "./diamondgift.js";
 import { attempt, backLink, dangerButton, displayName, field, foldable, givenPasswordField, makePassword, statusLine } from "./forms.js";
 import { handoverCard, showCredentials } from "./handover.js";
 import { pageHead } from "./pagehead.js";
 import { dayBar, studentRow } from "./roster.js";
 
 const LOOSE = "loose";
-const emptyDraft = (place = "") => ({ place, isAdding: false, name: "", username: "", password: "" });
+const emptyDraft = (place = "") => ({ place, isAdding: false, name: "", username: "", password: "", diamonds: START_DIAMONDS });
 
 /** The "add a student" form: for which group it is, whether it is open, what was typed. */
 let draft = emptyDraft();
@@ -43,7 +44,7 @@ export function addStudent(groupId, redraw) {
   const submit = async (event) => {
     event.preventDefault();
     const account = { role: ROLE.student, name: current.name.trim(), username: current.username.trim().toLowerCase(), password: current.password };
-    const isDone = await attempt(status, () => change("account_create", { ...account, group_id: groupId }));
+    const isDone = await attempt(status, () => change("account_create", { ...account, diamonds: current.diamonds, group_id: groupId }));
     if (!isDone) return;
     showCredentials(account);
     draft = emptyDraft(place);
@@ -56,6 +57,8 @@ export function addStudent(groupId, redraw) {
     field(current, { label: "Ismi", key: "name", placeholder: "Ali Valiyev" }),
     field(current, { label: "Username", key: "username", placeholder: "ali.valiyev", hint: "Shu bilan kiradi: lotin harflari, raqam, nuqta." }),
     givenPasswordField(current, "password", ROLE.student, redraw),
+    startDiamonds(current),
+    h("p", { class: "muted small" }, "Suhbatda o'quvchining ovozi Google Gemini xizmatiga boradi. Yosh o'quvchining ota-onasiga aytib qo'y."),
     status,
     h(
       "div",

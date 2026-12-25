@@ -1,5 +1,5 @@
 // Settings block about the three AI teachers: what they remember of the
-// learner, with a way to have it forgotten, and where the voice goes.
+// learner, with a way to have it forgotten.
 
 import { TEACHER_NAMES } from "../core/cast.js";
 import { h, toast } from "../lib/dom.js";
@@ -7,7 +7,6 @@ import { icon } from "../lib/icons.js";
 import { openSheet } from "../lib/sheet.js";
 import { askWhatTheyKnow, forgetEverything, teachersKnow } from "../teachers-know.js";
 import { cardHead } from "./cardhead.js";
-import { voiceNote } from "./consent.js";
 import { lessonNow } from "./talkturns.js";
 
 async function forget() {
@@ -52,7 +51,6 @@ export function teachersCard() {
       "div",
       { class: "note-lines" },
       line("users", facts.length > 0 ? `Seni eslab qolishgan: ${facts.length} ta narsa` : "Ustozlar seni hali tanimaydi", showMemory),
-      line("shield", "Ovozing qayerga boradi", () => openSheet("Ovozing qayerga boradi", voiceNote)),
     ),
   );
 }
