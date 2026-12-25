@@ -1,10 +1,10 @@
-// What is said before a talk, once for each account on a device: that the
-// strict teacher is for grown-ups, and that the talks are kept for a while for
-// the owner of the app to find the teachers' mistakes in. A tester is asked
-// whether their voice may be kept as well.
+// What is asked before a talk, once for each account on a device: of everybody
+// who picks the strict teacher, whether they are a grown-up; of a tester,
+// whether their voice may be kept. Nothing else stands before a talk. How long
+// the words are kept is told in the settings.
 
 import { signedIn } from "../account.js";
-import { TOLD, isNews, keepsAfter, readTold, toldAfter } from "../core/keeps.js";
+import { TOLD, isAsked, keepsAfter, readTold, toldAfter } from "../core/keeps.js";
 import { TEXT_DAYS, VOICE_DAYS } from "../core/talklog.js";
 import { h, toast } from "../lib/dom.js";
 import { openSheet } from "../lib/sheet.js";
@@ -65,22 +65,20 @@ function toldNow() {
   return told;
 }
 
-/** What the server may keep of this learner's talk now. @returns {"" | "text" | "voice"} */
+/** What the server may keep of this learner's talk now. @returns {"text" | "voice"} */
 export const keepsNow = () => keepsAfter(toldNow(), teachersKnow().keepsVoice);
 
 const WORDS = `Suhbating matni ${TEXT_DAYS} kun saqlanadi. Uni faqat ilova egasi o'qiydi: ustozning xatosini topib, tuzatish uchun.`;
 const SECRETS = "Parol, karta raqami kabi sirlarni aytma.";
 
-/** What is kept, in words, with the buttons that answer it. */
-function keptSheet(onAnswer) {
-  const { keepsVoice } = teachersKnow();
+/** A tester's two answers about their voice. */
+function voiceSheet(onAnswer) {
   const answer = (close, told) => () => {
     close();
     remember(TOLD_KEY, told);
     onAnswer();
   };
-  if (!keepsVoice) return openSheet("Ustoz xato qilsa, tuzatamiz", (close) => [h("p", null, WORDS), h("p", { class: "muted small" }, SECRETS), button("Tushundim", answer(close, TOLD.text))]);
-  return openSheet("Sen sinovchisan", (close) => [
+  openSheet("Sen sinovchisan", (close) => [
     h("p", null, `Ustoz seni aniqroq eshitishi uchun ovozing ham, uning ovozi ham ${VOICE_DAYS} kun saqlansa, maylimi? Ularni faqat ilova egasi eshitadi.`),
     h("p", { class: "muted small" }, `${WORDS} ${SECRETS}`),
     button("Mayli, ovozim ham yozilsin", answer(close, TOLD.voice)),
@@ -88,9 +86,9 @@ function keptSheet(onAnswer) {
   ]);
 }
 
-/** @param {() => void} onReady  called inside the same tap when there is nothing new to say */
+/** @param {() => void} onReady  called inside the same tap when there is nothing to ask */
 export function whenTold(onReady) {
-  if (isNews(toldNow(), teachersKnow().keepsVoice)) keptSheet(onReady);
+  if (isAsked(toldNow(), teachersKnow().keepsVoice)) voiceSheet(onReady);
   else onReady();
 }
 
@@ -104,8 +102,14 @@ async function withdrawVoice() {
   }
 }
 
-/** The same once more from the settings, where a tester can change their mind. */
-export const showKept = () => keptSheet(() => {
-  if (toldNow() === TOLD.words) withdrawVoice();
-  else toast("Saqlandi");
-});
+/** From the settings: what is kept, and a tester's chance to change their mind. */
+export function showKept() {
+  if (!teachersKnow().keepsVoice) {
+    openSheet("Suhbatlar qancha saqlanadi", (close) => [h("p", null, WORDS), h("p", { class: "muted small" }, SECRETS), button("Tushundim", close)]);
+    return;
+  }
+  voiceSheet(() => {
+    if (toldNow() === TOLD.words) withdrawVoice();
+    else toast("Saqlandi");
+  });
+}
