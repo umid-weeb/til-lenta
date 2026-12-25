@@ -12,6 +12,7 @@ import { manageAccount } from "./manage.js";
 import { pageHead } from "./pagehead.js";
 import { listSkeleton } from "./panel.js";
 import { talkLimitFor } from "./talklimit.js";
+import { talkLog } from "./talklog.js";
 
 const emptyDraft = () => ({ isOpen: false, name: "", username: "", password: "", diamonds: START_DIAMONDS });
 
@@ -110,6 +111,7 @@ function renderTeacher(view, teacherId) {
         ? h("section", { class: "people", "aria-label": "Guruhlari" }, groups.map(groupRow))
         : h("div", { class: "empty paper" }, h("p", { class: "muted" }, "Bu ustozda hali guruh yo'q.")),
     ),
+    talkLog(teacher),
     diamondGift(teacher, redraw),
     talkLimitFor(teacher, redraw),
     manageAccount(teacher, {

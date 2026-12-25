@@ -3,6 +3,7 @@
 import { currentDay, currentDeck, todayTasks } from "./app.js";
 import { isDayComplete } from "./core/dayplan.js";
 import { BUILTIN_DECK_ID, bucketOf } from "./core/decks.js";
+import { LIVE_BUCKET, cardAfter, cardIdOf, isLiveCard } from "./core/live.js";
 import { MISS_TRACK } from "./core/merge.js";
 import { RESULT } from "./core/session.js";
 import { graduate, markKnown, review } from "./core/srs.js";
@@ -99,6 +100,18 @@ export function finishActivity(track, key, dayField) {
   if (space(deck.id).tracks[track]?.[key] === undefined) saveTrack(deck.id, track, String(key), day.today);
   if (!day.entry[dayField]) patchDay(deck.id, day.today, { [dayField]: 1, x: (day.entry.x ?? 0) + XP_PER_ACTIVITY });
   refreshStatus();
+}
+
+/**
+ * What became of a living phrase in the talk: taught, recalled, or forgotten. Its card says when it is asked for again.
+ * @param {{ id: string, result: string } | null | undefined} told  by the server
+ */
+export function noteLiving(told, deck) {
+  const cardId = cardIdOf(told?.id);
+  if (!isLiveCard(cardId)) return;
+  const { today } = currentDay(new Date(), deck);
+  const next = cardAfter(space(deck.id).cards[cardId], told.result, today, nowSeconds());
+  if (next) saveCard(deck.id, LIVE_BUCKET, cardId, next);
 }
 
 /** The learner said something to the AI teacher today: extra work, which the red diamond asks for. */

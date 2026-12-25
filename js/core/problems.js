@@ -4,7 +4,7 @@
 /** What the button beside a problem does. */
 export const RETRY = Object.freeze({
   send: "send", // the words are kept: they go to the teacher once more
-  listen: "listen", // the microphone is asked for once more
+  allow: "allow", // the panel that helps with the microphone opens
 });
 
 export const PROBLEMS = Object.freeze({
@@ -18,8 +18,9 @@ export const PROBLEMS = Object.freeze({
   offline: { text: "Internet uzildi. Kelishi bilan gapingni o'zim yuboraman.", retry: RETRY.send },
   timeout: { text: "Javob kelmadi. Gaping saqlangan, qayta yubor.", retry: RETRY.send },
   unavailable: { text: "Ustozga ulanib bo'lmadi. Gaping saqlangan, qayta yubor.", retry: RETRY.send },
-  denied: { text: "Mikrofonga ruxsat yo'q. Sozlamadan ruxsat berib, qayta urin.", retry: RETRY.listen },
-  missing: { text: "Mikrofon ochilmadi. Boshqa ilova band qilmaganini tekshir.", retry: RETRY.listen },
+  denied: { text: "Mikrofonga hali ruxsat yo'q. Birga yoqamiz.", retry: RETRY.allow },
+  taken: { text: "Mikrofonni boshqa ilova band qilgan.", retry: RETRY.allow },
+  missing: { text: "Mikrofon ochilmadi. Birga ko'ramiz.", retry: RETRY.allow },
   too_large: { text: "Gap juda uzun chiqdi. Qisqaroq qilib ayt.", retry: null },
   bad_request: { text: "Bu gap yuborilmadi. Tugmani bosib, qaytadan ayt.", retry: null },
   quiet: { text: "Eshitilmadi. Tugmani bosib turib, balandroq gapir.", retry: null },

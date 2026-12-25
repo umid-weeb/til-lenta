@@ -3,14 +3,17 @@
 // in the middle begins the talk, and with it the minutes begin to run.
 
 import { hasCourse } from "../app.js";
-import { FIRST_FACES, TEACHER_NAMES } from "../core/cast.js";
+import { FIRST_FACES, TEACHER_NAME, TEACHER_NAMES } from "../core/cast.js";
 import { problemOf } from "../core/problems.js";
 import { isUp } from "../core/talktime.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
+import { micPermission } from "../lib/micpermission.js";
 import { askWhatTheyKnow, followTime, teachersKnow } from "../teachers-know.js";
 import { walletNow } from "../wallet.js";
-import { whenAgreed } from "./consent.js";
+import { keepsNow, whenAgreed, whenTold } from "./consent.js";
+import { livingDoor } from "./livingbook.js";
+import { whenMicReady } from "./micsheet.js";
 import { spentText } from "./spent.js";
 import { openTalk } from "./talk.js";
 import { restLine } from "./talkclock.js";
@@ -20,9 +23,9 @@ const ROUTE = "suhbat";
 const OFFENDED = 3;
 const MIDDLE = "middle";
 const TEACHERS = Object.freeze({
-  kind: { about: "Iliq va sabrli, yutug'ingga quvonadi.", says: "Keling, sekin boshlaymiz" },
-  strict: { about: "Urishadi, lekin gapirtiradi.", says: "Gapir, qo'rqma!" },
-  joker: { about: "Xatoni kuldirib tuzatadi.", says: "Xato qil, birga kulamiz!" },
+  kind: { about: "iliq va sabrli, yutug'ingga quvonadi.", says: "Keling, sekin boshlaymiz" },
+  strict: { about: "urishadi, lekin gapirtiradi.", says: "Gapir, qo'rqma!" },
+  joker: { about: "xatoni kuldirib tuzatadi.", says: "Xato qil, birga kulamiz!" },
 });
 
 /** Who stands where; kept while the app is open. */
@@ -41,6 +44,7 @@ const isOffended = (mode) => mode === "strict" && teachersKnow().level === OFFEN
 
 function enter(view, mode) {
   openTalk(mode, {
+    keeps: keepsNow(),
     time: teachersKnow().time,
     wallet: { seconds: walletNow().seconds, at: Date.now() },
     onLeave(told) {
@@ -56,7 +60,7 @@ function press(view, mode) {
     places = Object.freeze({ ...places, [chosen()]: places[mode], [mode]: MIDDLE });
     arrange(view);
   } else if (closedBy()) toast(`${TEACHER_NAMES[mode]} dam olyapti`);
-  else whenAgreed(mode, () => enter(view, mode));
+  else whenAgreed(mode, () => whenTold(() => whenMicReady(() => enter(view, mode))));
 }
 
 function teacher(view, mode) {
@@ -79,7 +83,7 @@ function lineFor(view, mode) {
     case "spent": return [h("p", { class: "about" }, spentText()), h("a", { class: "btn sm to-tasks", href: "#bugun" }, "Vazifalarga", icon("arrowRight", { size: "sm" }))];
     case "day": return h("p", { class: "about" }, problemOf("day_limit").text);
     case "rest": return restLine(teachersKnow().time, () => draw(view));
-    default: return h("p", { class: "about" }, isOffended(mode) ? "Sendan xafa. Ruscha kechirim so'ramaguningcha gaplashmaydi." : TEACHERS[mode].about);
+    default: return h("p", { class: "about" }, isOffended(mode) ? "Sendan xafa. Ruscha kechirim so'ramaguningcha gaplashmaydi." : [h("b", null, TEACHER_NAME), ` ${TEACHERS[mode].about}`]);
   }
 }
 
@@ -110,6 +114,7 @@ function draw(view) {
       h("div", { class: "trio" }, Object.keys(TEACHERS).map((mode) => teacher(view, mode)), h("div", { class: "says-slot" })),
     ),
     h("section", { class: "chosen", "aria-live": "polite" }),
+    livingDoor(),
     hasCourse() ? null : h("p", { class: "muted small trio-note" }, "Suhbat rus tili kursi bo'yicha bo'ladi, hozirgi ro'yxating o'zgarmaydi."),
   );
   arrange(view);
@@ -121,6 +126,7 @@ async function refresh(view, asking) {
 }
 
 export function renderTutor(view) {
+  micPermission.follow(); // so that it is known by the time a teacher is pressed
   draw(view);
   refresh(view);
 }

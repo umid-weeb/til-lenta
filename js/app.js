@@ -21,6 +21,13 @@ export async function loadContent() {
   builtin = builtinDeck(words.default, dialogs.default);
 }
 
+let living = null;
+/** The living phrases of the talks, read only when somebody is about to talk. */
+export async function livingPhrases() {
+  living ??= (await import("../data/live.js")).default;
+  return living;
+}
+
 export function isReady() {
   return content !== null;
 }

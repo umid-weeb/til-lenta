@@ -72,10 +72,23 @@
   .kind-talk:hover .teacher .lid { transform: translateY(-9px) rotate(-4deg); }
 }
 /* Low phones: the globes give way first, then the line under the title. */
-@media (max-height: 700px) { .talk-sky { --globe: min(27vw, 14.5dvh); --cut: 62px; flex-basis: 290px; padding-top: 0; } .chosen-name { font-size: 2rem; } .teacher-name { font-size: 1.25rem; } .chosen { gap: var(--s1); } }
+@media (max-height: 700px) { .talk-sky { --globe: min(27vw, 14.5dvh); --cut: 62px; flex-basis: 290px; padding-top: 0; } .chosen-name { font-size: 2rem; } .teacher-name { font-size: 1.25rem; } .chosen { flex-basis: 96px; gap: var(--s1); } }
 @media (min-width: 640px) and (min-height: 701px) { .talk-sky { --globe: 168px; --cut: 128px; } .talk-title { align-self: center; font-size: 2rem; } .says { max-width: 210px; font-size: var(--t-md); } }
-@media (max-height: 600px) { .talk-sky { flex-basis: 236px; } .chosen { justify-content: flex-start; padding-top: var(--s1); } .chosen::before { display: none; } }
+@media (max-height: 600px) { .talk-sky { flex-basis: 236px; } .chosen { flex-basis: 84px; justify-content: flex-start; padding-top: var(--s1); } .living-door { margin-bottom: var(--s3); } .chosen::before { display: none; } .chosen-name { font-size: 1.6rem; line-height: 1.1; } .chosen .about { font-size: var(--t-sm); line-height: 1.3; } }
 @media (max-height: 480px) and (min-width: 560px) { .talk-sky { --globe: 19dvh; --cut: 40px; flex-basis: 200px; } .chosen .about { max-width: none; } }
+
+/* The notebook of living phrases, and the way into it. */
+.living-door {
+  align-self: center; display: flex; align-items: center; gap: var(--s2); min-height: 44px; margin-bottom: var(--s4); padding: 0 var(--s4); border-radius: 999px; background: var(--paper); box-shadow: var(--soft);
+  color: var(--ink); font-size: var(--t-sm); font-weight: 600; transition: transform var(--quick) var(--swift);
+}
+.living-door svg.ico { color: var(--indigo); }
+.living-door:active { transform: var(--pressed); }
+.living-list { margin: 0; padding: 0; list-style: none; }
+.living-line { display: flex; align-items: center; gap: var(--s3); padding-block: var(--s3); border-top: 1px solid var(--line); }
+.living-line:first-child { border-top: 0; padding-top: 0; }
+.living-line .ru { font-size: var(--t-lg); font-weight: 700; line-height: 1.25; }
+.living-line .kept { color: var(--emerald-text); font-weight: 600; }
 
 /* Lines that open a sheet, in the settings. */
 .note-lines { display: flex; flex-direction: column; }

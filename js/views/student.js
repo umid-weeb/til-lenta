@@ -17,6 +17,7 @@ import { pageHead } from "./pagehead.js";
 import { ledgerRow } from "./parts.js";
 import { TONE, stateText, stateTone } from "./roster.js";
 import { talkLimitFor } from "./talklimit.js";
+import { talkLog } from "./talklog.js";
 import { wordJourney } from "./wordjourney.js";
 
 const HARDEST_WORDS = 12;
@@ -161,6 +162,7 @@ export function renderStudent(view, studentId) {
       handoverCard(redraw),
       h("section", { class: "card stack standing" }, overview(report, student.diamonds)),
     ),
+    talkLog(student),
     h("div", { class: "detail" }, detail(studentId)),
     diamondGift(student, redraw),
     talkLimitFor(student, redraw),

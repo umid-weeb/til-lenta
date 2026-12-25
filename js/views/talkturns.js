@@ -1,14 +1,16 @@
 // The turns of a talk: what the learner said goes to the teacher, and the
 // answer is shown and played as it arrives.
 
-import { countAnswer, noteMiss, noteTalk } from "../actions.js";
-import { course as courseContent, currentDeck, deckById } from "../app.js";
+import { countAnswer, noteLiving, noteMiss, noteTalk } from "../actions.js";
+import { course as courseContent, currentDeck, deckById, livingPhrases } from "../app.js";
 import { speak, stopSpeaking } from "../audio.js";
 import { FIRST_FACES } from "../core/cast.js";
 import { buildDay } from "../core/day.js";
 import { dayTasks } from "../core/dayplan.js";
 import { BUILTIN_DECK_ID } from "../core/decks.js";
+import { createRecheck, liveNow } from "../core/live.js";
 import { shuffle } from "../core/session.js";
+import { dayNumber } from "../core/srs.js";
 import { PHASE, isAttempt, isMissed, isRight, newTalk, onEvent, settled, toPhase, withProblem } from "../core/talk.js";
 import { itemSaid, phrasesFor, progressFor, topicExamples, topicFor, withoutPassed } from "../core/tutor.js";
 import { setAudioSession } from "../lib/recorder.js";
@@ -27,6 +29,16 @@ export function lessonNow() {
   const day = buildDay(deck, saved, getState().prefs.pace);
   const { grammar } = courseContent();
   return { progress: progressFor(day, deck, saved, dayTasks(day, courseContent())), topic: topicFor(day, grammar), phrases: phrasesFor(deck, saved, shuffle, day.today, topicExamples(day, grammar)) };
+}
+
+/** A slow network must not hold the learner's words back for the sake of the list. */
+const LIST_MS = 1_500;
+
+/** The living phrases to be asked for and taught now. Without the list, which is one more file to be fetched, the talk goes on without them. */
+async function livingNow(isDueInTalk) {
+  const late = new Promise((resolve) => { setTimeout(resolve, LIST_MS, []); });
+  const entries = await Promise.race([livingPhrases().catch(() => []), late]);
+  return liveNow(entries, space(BUILTIN_DECK_ID).cards, { today: dayNumber(), isDueInTalk, shuffle });
 }
 
 /** Everything heard in a talk. To be made inside a tap: a phone keeps a page silent otherwise. */
@@ -60,6 +72,7 @@ export function talkSound() {
 /**
  * @param {{
  *   mode: "kind" | "strict" | "joker",
+ *   keeps: "" | "text" | "voice",
  *   sound: ReturnType<typeof talkSound>,
  *   isOpen: () => boolean,
  *   isHeard: () => boolean,
@@ -67,8 +80,9 @@ export function talkSound() {
  *   onFail: (error: Error) => void,
  * }} setup
  */
-export function talkTurns({ mode, sound, isOpen, isHeard, paint, onFail }) {
+export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail }) {
   const leaving = new AbortController();
+  const recheck = createRecheck();
   let { phrases } = lessonNow();
   let talk = newTalk(mode, FIRST_FACES[mode]);
   let lastTurn = null; // kept until the next one: a recording is not asked for twice because of the network
@@ -97,6 +111,8 @@ export function talkTurns({ mode, sound, isOpen, isHeard, paint, onFail }) {
     if (event.type !== "audio" || talk.phase !== PHASE.speaking) set(onEvent(talk, { ...event, at: askedAt }));
     if (event.type !== "reply") return;
     followWallet(event.wallet);
+    recheck.follow(event.live);
+    noteLiving(event.live, course());
     const left = withoutPassed(phrases, event.passed);
     phrases = left.length > 0 ? left : lessonNow().phrases; // a long talk goes round again
     if (isAttempt(talk)) countAttempt(event.judged);
@@ -114,21 +130,24 @@ export function talkTurns({ mode, sound, isOpen, isHeard, paint, onFail }) {
 
   /**
    * @param {{ start?: true, audio?: object }} said
-   * @param {{ phrase: object | null, history: object[] }} asked  what the learner was answering
+   * @param {{ phrase: object | null, history: object[], quiz: object | null, moves: string[] }} asked  what the learner was answering
    */
-  async function ask(said, { phrase, history } = talk) {
+  async function ask(said, { phrase, history, quiz, moves } = talk) {
     turnNumber += 1;
-    lastTurn = { said, asked: { phrase, history } };
+    const asked = { phrase, history, quiz, moves };
+    lastTurn = { said, asked };
     const mine = turnNumber;
     const isCurrent = () => mine === turnNumber && isOpen();
     let hasReply = false;
     let hasVoice = false;
     askedAt = Date.now();
-    talk = { ...talk, phrase, history };
+    talk = { ...talk, ...asked };
     toPhaseNow(PHASE.thinking);
     try {
       const { progress, topic } = lessonNow();
-      await askTutor({ mode, phrases, phrase, history, progress, topic, ...said }, (event) => {
+      const live = await livingNow(recheck.isDue);
+      if (!isCurrent()) return;
+      await askTutor({ mode, ...(keeps ? { keeps } : {}), phrases, ...asked, progress, topic, live, ...said }, (event) => {
         if (!isCurrent()) return;
         hasReply ||= event.type === "reply";
         hasVoice ||= event.type === "audio";

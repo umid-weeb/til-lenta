@@ -2,11 +2,13 @@
 // learner, with a way to have it forgotten.
 
 import { TEACHER_NAMES } from "../core/cast.js";
+import { TEXT_DAYS } from "../core/talklog.js";
 import { h, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { openSheet } from "../lib/sheet.js";
 import { askWhatTheyKnow, forgetEverything, teachersKnow } from "../teachers-know.js";
 import { cardHead } from "./cardhead.js";
+import { showKept } from "./consent.js";
 import { lessonNow } from "./talkturns.js";
 
 async function forget() {
@@ -34,7 +36,7 @@ function showMemory() {
     const sure = h("button", { class: "btn block line danger", type: "button", hidden: true, onclick: () => { close(); forget(); } }, "Ha, hammasi o'chirilsin");
     const first = h("button", { class: "btn block line", type: "button", onclick: () => { first.hidden = true; sure.hidden = false; sure.focus(); } }, icon("trash", { size: "sm" }), "Hammasini unutishsin");
     if (facts.length === 0) return [h("p", null, "Hali hech narsa. Suhbatlashsang, ustozlar seni taniy boradi."), missedWords()];
-    return [h("ul", { class: "remembered" }, facts.map((fact) => h("li", null, fact))), missedWords(), first, sure];
+    return [h("ul", { class: "remembered" }, facts.map((fact) => h("li", null, fact))), missedWords(), h("p", { class: "muted small" }, `Suhbatlar matni bunga kirmaydi: u ${TEXT_DAYS} kundan keyin o'zi o'chadi.`), first, sure];
   });
 }
 
@@ -51,6 +53,7 @@ export function teachersCard() {
       "div",
       { class: "note-lines" },
       line("users", facts.length > 0 ? `Seni eslab qolishgan: ${facts.length} ta narsa` : "Ustozlar seni hali tanimaydi", showMemory),
+      line("chat", "Suhbatlar qancha saqlanadi", showKept),
     ),
   );
 }

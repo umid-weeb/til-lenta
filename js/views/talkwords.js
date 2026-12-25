@@ -1,6 +1,6 @@
 // The words of a talk, each beside the one who said them: the teacher's in a
 // bubble under the drawing, the learner's in a small one above the microphone
-// with the mistake behind a press, and a card with the phrase to say.
+// with the mistake behind a press, and a card with the phrase to say or the task.
 
 import { TEACHER_NAMES } from "../core/cast.js";
 import { RETRY, problemOf } from "../core/problems.js";
@@ -10,6 +10,7 @@ import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { popover } from "../lib/popover.js";
 import { overCard, spentCard } from "./talkclock.js";
+import { phraseCard, taskCard } from "./taskcard.js";
 
 /** Repaint only when what is seen has changed: replaced words would come in again and be read out again. */
 function whenChanged(seenOf, paint) {
@@ -133,34 +134,27 @@ export function learnerWords(onListen) {
   };
 }
 
-function phraseCard({ ru, uz, word }, onListen) {
-  return h(
-    "div",
-    { class: "to-say" },
-    h("div", { class: "grow" }, h("p", { class: "ru", lang: "ru" }, ru), h("p", { class: "muted small" }, uz, word ? [" · adashganing: ", h("b", { lang: "ru" }, word)] : null)),
-    h("button", { class: "speak", type: "button", "aria-label": "Iborani tinglash", onclick: () => onListen({ ru }) }, icon("speaker")),
-  );
-}
-
-function problemCard(code, { onSend, onListenAgain }) {
+function problemCard(code, { onSend, onMicHelp }) {
   const { text, retry } = problemOf(code);
   return h(
     "div",
     { class: "to-say problem", role: "alert" },
     h("p", { class: "grow small" }, text),
-    retry ? h("button", { class: "btn sm line", type: "button", onclick: retry === RETRY.send ? onSend : onListenAgain }, "Qayta urinish") : null,
+    retry ? h("button", { class: "btn sm line", type: "button", onclick: retry === RETRY.send ? onSend : onMicHelp }, retry === RETRY.send ? "Qayta urinish" : "Yoqish") : null,
   );
 }
 
-/** Above the microphone: the phrase to say, or in its place what went wrong. */
-export function helpCard({ onRepeat, onSend, onListenAgain, onLeave }) {
+/** Above the microphone: the phrase to say or what is asked, or in its place what went wrong. */
+export function helpCard({ onRepeat, onSend, onMicHelp, onLeave }) {
   const node = h("div", { class: "help-slot" });
   return {
     node,
-    paint: whenChanged(({ phrase, problem }) => [phrase, problem], ({ phrase, problem, time }) => {
+    paint: whenChanged(({ phrase, problem, card }) => [phrase, problem, card], ({ phrase, problem, card, time }) => {
       if (problem === TIME_UP) mount(node, overCard(time, onLeave));
       else if (problem === SPENT) mount(node, spentCard(onLeave));
-      else mount(node, problem ? problemCard(problem, { onSend, onListenAgain }) : phrase ? phraseCard(phrase, onRepeat) : null);
+      else if (problem) mount(node, problemCard(problem, { onSend, onMicHelp }));
+      else if (phrase) mount(node, phraseCard(phrase, card, onRepeat));
+      else mount(node, card && card.kind !== "live" ? taskCard(card, onRepeat) : null);
     }),
   };
 }

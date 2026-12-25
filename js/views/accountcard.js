@@ -13,6 +13,7 @@ import { keysCard } from "./keyscard.js";
 import { ownLine } from "./ownrow.js";
 import { pageHead } from "./pagehead.js";
 import { talkLimitForAll } from "./talklimit.js";
+import { talkLog } from "./talklog.js";
 
 const ROLE_TEXT = Object.freeze({ [ROLE.superadmin]: "Superadmin", [ROLE.teacher]: "Ustoz", [ROLE.student]: "O'quvchi" });
 const ROLE_MARKS = Object.freeze({ [ROLE.superadmin]: "shield", [ROLE.teacher]: "cap", [ROLE.student]: "user" });
@@ -109,5 +110,5 @@ export function accountCard(redraw) {
 /** The panel's "Akkaunt" tab. */
 export function renderAccount(view) {
   const redraw = () => renderAccount(view);
-  mount(view, pageHead({ title: "Akkaunt" }, accountCard(redraw)), keysCard(), talkLimitForAll(redraw), diamondGift(signedIn(), redraw));
+  mount(view, pageHead({ title: "Akkaunt" }, accountCard(redraw)), keysCard(), talkLog(signedIn()), talkLimitForAll(redraw), diamondGift(signedIn(), redraw));
 }

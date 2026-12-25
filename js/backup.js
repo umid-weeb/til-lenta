@@ -4,7 +4,8 @@
 import { deckById } from "./app.js";
 import { APP_NAME } from "./config.js";
 import { MAX_BACKUP_CHARS, buildBackup, readBackup } from "./core/backup.js";
-import { bucketOf } from "./core/decks.js";
+import { BUILTIN_DECK_ID, bucketOf } from "./core/decks.js";
+import { LIVE_BUCKET, isLiveCard } from "./core/live.js";
 import { getState, mergeSpace, saveDeck, saveLocalNow, savePrefs } from "./store.js";
 
 const LAST_BACKUP_KEY = "til-lenta:backup-at";
@@ -13,7 +14,7 @@ const MAX_FILE_BYTES = MAX_BACKUP_CHARS * 4; // UTF-8 needs at most four bytes p
 const MS_PER_DAY = 86_400_000;
 const LINK_LIFETIME_MS = 60_000;
 
-const learnedCount = (spaces) => Object.values(spaces).reduce((total, space) => total + Object.keys(space.cards ?? {}).length, 0);
+const learnedCount = (spaces) => Object.values(spaces).reduce((total, space) => total + Object.keys(space.cards ?? {}).filter((id) => !isLiveCard(id)).length, 0);
 
 /** How many words this device has progress for, over all word lists. */
 export function progressCount() {
@@ -86,10 +87,11 @@ function restoreSpace(deckId, incoming) {
   const cardIds = Object.keys(incoming.c);
   const deck = deckById(deckId);
   if (!deck) return { changed: 0, homeless: cardIds.length };
-  const cardBucket = (cardId) => (deck.byId.has(cardId) ? bucketOf(deck.byId.get(cardId)) : null);
+  const isLiving = (cardId) => deckId === BUILTIN_DECK_ID && isLiveCard(cardId); // a phrase from the talks, which is no word of the course
+  const cardBucket = (cardId) => (isLiving(cardId) ? LIVE_BUCKET : deck.byId.has(cardId) ? bucketOf(deck.byId.get(cardId)) : null);
   return {
     changed: mergeSpace(deckId, incoming, cardBucket),
-    homeless: cardIds.filter((cardId) => !deck.byId.has(cardId)).length,
+    homeless: cardIds.filter((cardId) => cardBucket(cardId) === null).length,
   };
 }
 

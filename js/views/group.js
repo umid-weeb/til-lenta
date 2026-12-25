@@ -3,6 +3,7 @@
 import { ROLE, signedIn } from "../account.js";
 import { groupTotals, percentText, readRoster } from "../core/summary.js";
 import { dayNumber } from "../core/srs.js";
+import { TEXT_DAYS } from "../core/talklog.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { change, findGroup, staffState } from "../staff.js";
@@ -59,7 +60,7 @@ export function addStudent(groupId, redraw) {
     field(current, { label: "Username", key: "username", placeholder: "ali.valiyev", hint: "Shu bilan kiradi: lotin harflari, raqam, nuqta." }),
     givenPasswordField(current, "password", ROLE.student, redraw),
     startDiamonds(current),
-    h("p", { class: "muted small" }, "Suhbatda o'quvchining ovozi Google Gemini xizmatiga boradi. Yosh o'quvchining ota-onasiga aytib qo'y."),
+    h("p", { class: "muted small" }, `Suhbatda o'quvchining ovozi Google Gemini xizmatiga boradi. Suhbat matni ${TEXT_DAYS} kun saqlanadi, uni ilova egasi o'qiydi. Yosh o'quvchining ota-onasiga aytib qo'y.`),
     status,
     h(
       "div",

@@ -12,9 +12,10 @@ export const isSheetOpen = () => document.querySelector("dialog.sheet[open]") !=
 /**
  * @param {string} title
  * @param {(close: () => void) => (Node | null)[]} fill  what stands under the title
+ * @param {{ onClose?: () => void }} [options]  onClose: called whichever way the panel goes
  * @returns {() => void} closes it
  */
-export function openSheet(title, fill) {
+export function openSheet(title, fill, { onClose = () => {} } = {}) {
   const close = () => sheet.close();
   const sheet = h(
     "dialog",
@@ -23,6 +24,7 @@ export function openSheet(title, fill) {
       "aria-label": title,
       onclose: () => {
         sheet.remove();
+        onClose();
         document.dispatchEvent(new CustomEvent(SHEET_CLOSED_EVENT));
       },
       onclick: (event) => { if (event.target === sheet) close(); }, // beside the panel

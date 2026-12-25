@@ -1,0 +1,23 @@
+/* The talks as the superadmin reads them: the days in a row, then both sides
+   in bubbles, the learner's on the right as they see it themselves. */
+.log-hint { display: block; font-weight: 400; }
+.log-days { display: flex; gap: var(--s2); margin-inline: calc(-1 * var(--s1)); padding: var(--s1); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.log-days::-webkit-scrollbar { display: none; }
+.log-day { flex: none; display: grid; gap: 1px; min-height: 52px; padding: var(--s2) var(--s4); border-radius: var(--r-md); background: var(--undyed); text-align: left; transition: background-color var(--quick), transform var(--quick) var(--swift); }
+.log-day[aria-pressed="true"] { background: var(--deep); color: var(--on-indigo); }
+.log-day:active { transform: var(--pressed); }
+.log-lines { display: grid; gap: var(--s4); margin: 0; padding: 0; list-style: none; }
+.log-lines > li { display: grid; gap: var(--s2); min-width: 0; }
+.log-said { display: grid; gap: var(--s1); max-width: 88%; padding: 10px 14px; border-radius: var(--r-bubble); overflow-wrap: anywhere; }
+.log-learner { justify-self: end; border-bottom-right-radius: 5px; background: var(--deep); color: var(--on-indigo); }
+.log-teacher { justify-self: start; border-bottom-left-radius: 5px; background: #f5f2fe; }
+.log-about { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); }
+.log-verdict { display: inline-flex; align-items: center; gap: var(--s1); font-weight: 600; }
+.log-fix { color: var(--ruby-text); font-weight: 600; }
+.log-instead { justify-self: center; text-align: center; }
+.log-notes { justify-self: start; max-width: 88%; }
+.log-notes > summary { display: flex; align-items: center; min-height: 44px; color: var(--indigo); font-weight: 600; }
+.log-notes ul { display: grid; gap: var(--s1); margin: 0; padding-left: 1.1em; overflow-wrap: anywhere; }
+.log-voices { display: grid; gap: var(--s2); justify-items: start; }
+.log-voice { display: grid; gap: var(--s1); width: min(100%, 340px); }
+.log-voice audio { width: 100%; height: 44px; }

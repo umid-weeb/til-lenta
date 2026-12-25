@@ -13,13 +13,25 @@ const MIN_SPEECH_MS = 350;
 const TAIL_MS = 220;
 const BASE64_CHUNK = 0x8000;
 
-/** Why nothing was recorded: "denied", "missing" (no microphone or no way to record) or "quiet". */
+/** The microphone is there, but could not be had as it was wished for, or is in use. */
+const UNREADABLE = Object.freeze(["NotReadableError", "OverconstrainedError", "AbortError", "TrackStartError"]);
+const REFUSED = Object.freeze(["NotAllowedError", "SecurityError"]);
+const WISHES = Object.freeze({ channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true });
+
+/** Why nothing was recorded: "denied", "taken" (in use by another app), "missing" (no microphone or no way to record) or "quiet". */
 export class RecordError extends Error {
-  constructor(code) {
+  /** @param {boolean} isSystem  refused by the phone itself, which has not given the browser its microphone */
+  constructor(code, { isSystem = false } = {}) {
     super(code);
     this.name = "RecordError";
     this.code = code;
+    this.isSystem = isSystem;
   }
+}
+
+function refusalOf({ name, message = "" }) {
+  if (REFUSED.includes(name)) return new RecordError("denied", { isSystem: /system/i.test(message) });
+  return new RecordError(UNREADABLE.includes(name) ? "taken" : "missing");
 }
 
 export function canRecord() {
@@ -43,10 +55,23 @@ export function setAudioSession(type) {
 export async function openMicrophone() {
   if (!canRecord()) throw new RecordError("missing");
   setAudioSession("play-and-record");
+  const ask = (audio) => navigator.mediaDevices.getUserMedia({ audio });
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    // Some phones have a microphone that takes none of the wishes: then as it is.
+    return await ask(WISHES).catch((error) => (UNREADABLE.includes(error?.name) ? ask(true) : Promise.reject(error)));
   } catch (error) {
-    throw new RecordError(error?.name === "NotAllowedError" || error?.name === "SecurityError" ? "denied" : "missing");
+    throw refusalOf(error ?? {});
+  }
+}
+
+const NO_METER = Object.freeze({ isBlind: true, level: () => 0, close: () => {} });
+
+/** The voice matters more than its picture: a browser that cannot measure it still records it. */
+function meterOrNone(context, stream) {
+  try {
+    return meterFor(context, stream);
+  } catch {
+    return NO_METER;
   }
 }
 
@@ -93,7 +118,7 @@ export async function startRecording(context, open = openMicrophone) {
 function recordingOf(stream, context) {
   const type = recordingType();
   const recorder = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: BITS_PER_SECOND });
-  const meter = meterFor(context, stream);
+  const meter = meterOrNone(context, stream);
   const pieces = [];
   let loudest = 0;
   let isMeasured = false; // while the page's sound sleeps, the meter shows silence whatever is said
@@ -108,7 +133,7 @@ function recordingOf(stream, context) {
     level() {
       const now = meter.level();
       loudest = Math.max(loudest, now);
-      isMeasured ||= context.state === "running";
+      isMeasured ||= context.state === "running" && !meter.isBlind;
       return now;
     },
     async stop() {

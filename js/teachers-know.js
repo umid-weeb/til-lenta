@@ -23,14 +23,14 @@ function tellListeners() {
 }
 
 /** Replaced by a new object on every change. */
-const unknown = (accountId) => ({ facts: [], level: 0, time: null, turns: null, askedAt: 0, accountId });
+const unknown = (accountId) => ({ facts: [], level: 0, time: null, turns: null, keepsVoice: null, askedAt: 0, accountId });
 let card = unknown("");
 
 const factsOf = (memory) => (Array.isArray(memory?.facts) ? memory.facts : [])
   .filter((fact) => typeof fact?.t === "string" && fact.t !== "")
   .map(({ k, t }) => `${FACT_LABELS[k] ?? ""}${t}`);
 
-/** @returns {{ facts: string[], level: number, time: ReturnType<typeof readTime>, turns: number | null }} */
+/** @returns {{ facts: string[], level: number, time: ReturnType<typeof readTime>, turns: number | null, keepsVoice: boolean | null }}  keepsVoice: a tester, whose voice is kept if they agree; null while the server has not said */
 export function teachersKnow() {
   if (card.accountId !== signedIn().id) card = unknown(signedIn().id);
   card = { ...card, time: timeAt(card.time, Date.now()) };
@@ -52,9 +52,9 @@ export async function askWhatTheyKnow({ isForced = false } = {}) {
   const askedAt = Date.now();
   card = { ...card, askedAt, accountId };
   try {
-    const { memory, time, left, wallet } = await api("tutor_open");
+    const { memory, time, left, wallet, keeps_voice: keepsVoice } = await api("tutor_open");
     if (signedIn()?.id !== accountId) return false; // somebody else has signed in meanwhile
-    card = { facts: factsOf(memory), level: memory?.level ?? 0, time: readTime(time, askedAt), turns: left ?? null, askedAt, accountId };
+    card = { facts: factsOf(memory), level: memory?.level ?? 0, time: readTime(time, askedAt), turns: left ?? null, keepsVoice: keepsVoice === true, askedAt, accountId };
     followWallet(wallet);
     tellListeners();
     return true;
@@ -62,6 +62,9 @@ export async function askWhatTheyKnow({ isForced = false } = {}) {
     return false; // offline: the teachers can still be chosen, and the talk itself says what is wrong
   }
 }
+
+/** Have the kept voices of a tester deleted. @throws {Error} when the server was not reached */
+export const forgetVoices = () => api("voices_forget");
 
 /** Have everything forgotten. @throws {Error} when the server was not reached */
 export async function forgetEverything() {

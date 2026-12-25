@@ -99,6 +99,10 @@
 }
 .to-say .ru { font-size: var(--t-lg); font-weight: 700; line-height: 1.25; }
 .to-say .small b { color: var(--ruby-text); }
+.to-say .beside { margin-top: 2px; }
+.to-say.living-card { border-color: var(--talk-dye); }
+.to-say .big-figure { font-size: var(--d-lg); line-height: 1; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.to-say .situation { font-weight: 600; line-height: 1.3; }
 .to-say.problem { padding-block: 5px; border-color: var(--saffron-text); background: var(--saffron-wash); }
 .to-say.problem p { line-height: 1.3; }
 .to-say.problem .btn { flex: none; min-height: 44px; }
