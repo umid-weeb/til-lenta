@@ -5,7 +5,8 @@ import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { change, findTeacher, staffState } from "../staff.js";
 import { START_DIAMONDS, diamondGift, startDiamonds } from "./diamondgift.js";
-import { attempt, backLink, displayName, errorText, field, givenPasswordField, makePassword, statusLine } from "./forms.js";
+import { cardHead } from "./cardhead.js";
+import { attempt, avatar, backLink, displayName, errorText, field, givenPasswordField, makePassword, statusLine } from "./forms.js";
 import { handoverCard, showCredentials } from "./handover.js";
 import { manageAccount } from "./manage.js";
 import { pageHead } from "./pagehead.js";
@@ -21,6 +22,7 @@ function teacherRow(teacher) {
   return h(
     "button",
     { class: `person${teacher.disabled ? " off" : ""}`, onclick: () => { location.hash = `ustozlar/t/${teacher.id}`; } },
+    avatar(teacher),
     h(
       "span",
       { class: "grow" },
@@ -48,7 +50,7 @@ function newTeacher(isFirst, redraw) {
   return h(
     "form",
     { class: "card stack", onsubmit: submit, novalidate: true },
-    h("h2", { class: "title sm" }, "Yangi ustoz"),
+    cardHead({ mark: "cap", dye: "violet", title: "Yangi ustoz" }),
     field(draft, { label: "Ismi", key: "name", placeholder: "Dilnoza Karimova" }),
     field(draft, { label: "Username", key: "username", placeholder: "dilnoza", hint: "Shu bilan kiradi: lotin harflari, raqam, nuqta." }),
     givenPasswordField(draft, "password", ROLE.teacher, redraw),

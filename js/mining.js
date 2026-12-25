@@ -5,7 +5,7 @@ import { currentDay, currentDeck, todayTasks } from "./app.js";
 import { dayShare } from "./core/dayplan.js";
 import { isDone } from "./core/diamonds.js";
 import { NEW_MINE, afterCollecting, followDay, readMine, shownBalance } from "./core/mine.js";
-import { diamondsIn, rewardToday } from "./core/wallet.js";
+import { diamondsIn, rewardToday, rewardTomorrow } from "./core/wallet.js";
 import { DEVICE_KEY, getState } from "./store.js";
 import { walletNow } from "./wallet.js";
 
@@ -54,18 +54,19 @@ function mineNow(deckId, today, share) {
 /**
  * Today as the home screen shows it.
  * @param day  result of currentDay
- * @returns {{ deckId: string, tasks: { id: string, isDone: boolean }[], share: number, mine: typeof NEW_MINE }}
+ * @returns {{ deckId: string, tasks: { id: string, isDone: boolean }[], share: number, mine: typeof NEW_MINE, reward: number, tomorrow: number }}
+ *   reward, tomorrow: how many diamonds lie in the ground today, and will the day after
  */
 export function mineToday(day = currentDay()) {
   const deckId = currentDeck().id;
   const tasks = todayTasks(day);
   const share = dayShare(tasks, day.entry);
-  return { deckId, tasks, share, mine: mineNow(deckId, day.today, share) };
+  const wallet = walletNow(day.today);
+  return { deckId, tasks, share, mine: mineNow(deckId, day.today, share), reward: rewardToday(wallet, day.today), tomorrow: rewardTomorrow(wallet, day.today) };
 }
 
 /** The balance over the tunnel: without today's reward while that still lies in the ground. */
 export function diamondsShown(day = currentDay()) {
-  const { mine, share } = mineToday(day);
-  const wallet = walletNow(day.today);
-  return shownBalance(mine, share, diamondsIn(wallet.seconds), rewardToday(wallet, day.today));
+  const { mine, share, reward } = mineToday(day);
+  return shownBalance(mine, share, diamondsIn(walletNow(day.today).seconds), reward);
 }

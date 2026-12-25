@@ -7,7 +7,8 @@ import { genderQuestions } from "../core/gender.js";
 import { shuffle } from "../core/session.js";
 import { h } from "../lib/dom.js";
 import { space } from "../store.js";
-import { button, doneBlock, exampleBox, nextButton } from "./parts.js";
+import { cardHead } from "./cardhead.js";
+import { button, doneBlock, exampleBox, nextButton, stageHead } from "./parts.js";
 import { runQuiz } from "./quiz.js";
 import { openStage } from "./stage.js";
 
@@ -30,26 +31,26 @@ function warmUpQuestions(lessonNumber) {
 function lessonBody(lesson) {
   return h(
     "article",
-    { class: "lesson stack" },
-    h("h2", { class: "title" }, `${lesson.n}-dars. ${lesson.title}`),
-    h("p", { class: "muted" }, lesson.hook),
-    lesson.explain.map((paragraph) => h("p", null, paragraph)),
+    { class: "lesson" },
+    stageHead({ kicker: `${lesson.n}-dars`, title: lesson.title, note: lesson.hook }),
+    h("section", { class: "card stack rule" }, cardHead({ mark: "book", dye: "violet", title: "Qoida" }), lesson.explain.map((paragraph) => h("p", null, paragraph))),
     h(
-      "div",
-      { class: "card" },
+      "section",
+      { class: "card stack" },
+      cardHead({ mark: "bars", dye: "blue", title: "Jadval" }),
       h(
         "table",
         { class: "forms-table" },
         h("tbody", null, lesson.table.map(([ru, uz]) => h("tr", null, h("td", { lang: "ru" }, ru), h("td", null, uz)))),
       ),
     ),
-    h("div", { class: "examples" }, lesson.examples.map((example) => exampleBox({ ex: example.ru, exu: example.uz }, "ru"))),
+    h("section", { class: "card stack" }, cardHead({ mark: "chat", dye: "orange", title: "Misollar" }), h("div", { class: "examples" }, lesson.examples.map((example) => exampleBox({ ex: example.ru, exu: example.uz }, "ru")))),
   );
 }
 
 function doneScreen(stage, { title, text, extra }) {
   stage.show(
-    [doneBlock({ title, text })],
+    [doneBlock({ picture: "task-grammar", title, text })],
     [extra, button("Tayyor", stage.close, extra ? "ghost" : "")],
   );
 }

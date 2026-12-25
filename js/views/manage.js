@@ -61,5 +61,6 @@ export function manageAccount(account, { redraw, afterDelete, deleteNote, extra 
       dangerButton(`delete:${account.id}`, "Akkauntni o'chirish", "Ha, o'chirilsin", remove, redraw),
       h("p", { class: "muted small" }, deleteNote),
     ),
+    { mark: "key", dye: "violet" },
   );
 }

@@ -106,5 +106,6 @@ export function talkLimitFor(account, redraw) {
       // Without a time of their own a person has everybody's: "no limit" is a choice only where that is the rule.
       limitForm({ key: account.id, rule, choices: rule.talk === 0 ? [0, ...TALK_CHOICES] : TALK_CHOICES, target: { id: account.id }, saved: "Shu odam uchun saqlandi", redraw, more: reset }),
     ),
+    { mark: "clock", dye: "orange" },
   );
 }

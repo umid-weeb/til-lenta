@@ -47,7 +47,7 @@ let hasStarted = false; // true once init() has read the local copy
 let hasHost = false; // false when the page runs on its own with nobody signed in
 let definitive = false;
 let blockedUntil = 0;
-let isFlushing = false;
+let flushing = null; // the send that is under way: whoever leaves the app waits for it
 const existing = new Set();
 const listeners = new Set();
 let flushTimer = 0;
@@ -56,6 +56,7 @@ let loadTimer = 0;
 let listenDelay = RETRY_DELAY_MS;
 let syncError = "";
 let localSaveFailed = false;
+let hasOwnChanges = false; // true once this page has had an answer to send
 
 export function getState() {
   return state;
@@ -113,8 +114,18 @@ function loadLocal() {
       resets: saved.resets ?? {},
     };
     pending = saved.pending ?? {};
+    hasOwnChanges = Object.keys(pending).length > 0;
   } catch {
     // No usable local copy (private mode, corrupt JSON): start empty and rely on the database.
+  }
+}
+
+/** Another open page (the lessons beside the panel) left answers in the copy that have not been sent. */
+function hasUnsentCopy() {
+  try {
+    return Object.keys(JSON.parse(localStorage.getItem(localKey) ?? "null")?.pending ?? {}).length > 0;
+  } catch {
+    return false; // unreadable: there is nothing in it to spare
   }
 }
 
@@ -126,6 +137,7 @@ export function saveLocalNow() {
   clearTimeout(localTimer);
   const hadFailed = localSaveFailed;
   try {
+    if (!hasOwnChanges && hasUnsentCopy()) return;
     const { prefs, decks, spaces, deckItems, resets } = state;
     const unsent = { ...sending };
     for (const [id, patch] of Object.entries(pending)) unsent[id] = deepMerge(unsent[id] ?? {}, patch);
@@ -301,31 +313,42 @@ function scheduleFlush() {
   flushTimer = setTimeout(flushNow, FLUSH_DELAY_MS);
 }
 
+async function sendWaiting() {
+  for (const id of Object.keys(pending)) {
+    await flushOne(id);
+    if (Date.now() < blockedUntil) break;
+  }
+  if (Object.keys(pending).length > 0) scheduleFlush();
+}
+
 /**
  * Send the waiting patches one after another (the database wants one write at
  * a time). After a failed write the rest waits out the retry delay.
+ * @param {{isForced?: boolean}} [how]  forced: try at once, whatever became of the last write
+ * @returns {Promise<void>} settled when this send, or the one already under way, is over
  */
-export async function flushNow() {
-  if (!collection || !definitive || isFlushing) return;
-  const wait = blockedUntil - Date.now();
+export async function flushNow({ isForced = false } = {}) {
+  if (!collection || !definitive) return;
+  if (flushing) {
+    await flushing;
+    return;
+  }
+  const wait = isForced ? 0 : blockedUntil - Date.now();
   if (wait > 0) {
     clearTimeout(flushTimer);
     flushTimer = setTimeout(flushNow, wait);
     return;
   }
-  isFlushing = true;
-  try {
-    for (const id of Object.keys(pending)) {
-      await flushOne(id);
-      if (Date.now() < blockedUntil) break;
-    }
-  } finally {
-    isFlushing = false;
-  }
-  if (Object.keys(pending).length > 0) scheduleFlush();
+  blockedUntil = 0;
+  // Cleared by the promise itself: with nothing to send the work is over before it is even stored here.
+  flushing = sendWaiting().finally(() => {
+    flushing = null;
+  });
+  await flushing;
 }
 
 function queue(id, patch) {
+  hasOwnChanges = true;
   pending = { ...pending, [id]: deepMerge(pending[id] ?? {}, patch) };
   scheduleFlush();
 }

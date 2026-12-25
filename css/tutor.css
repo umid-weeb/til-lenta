@@ -74,7 +74,8 @@
 /* Low phones: the globes give way first, then the line under the title. */
 @media (max-height: 700px) { .talk-sky { --globe: min(27vw, 14.5dvh); --cut: 62px; flex-basis: 290px; padding-top: 0; } .chosen-name { font-size: 2rem; } .teacher-name { font-size: 1.25rem; } .chosen { gap: var(--s1); } }
 @media (min-width: 640px) and (min-height: 701px) { .talk-sky { --globe: 168px; --cut: 128px; } .talk-title { align-self: center; font-size: 2rem; } .says { max-width: 210px; font-size: var(--t-md); } }
-@media (max-height: 480px) and (min-width: 560px) { .talk-sky { --globe: 24dvh; } .chosen .about { max-width: none; } }
+@media (max-height: 600px) { .talk-sky { flex-basis: 236px; } .chosen { justify-content: flex-start; padding-top: var(--s1); } .chosen::before { display: none; } }
+@media (max-height: 480px) and (min-width: 560px) { .talk-sky { --globe: 19dvh; --cut: 40px; flex-basis: 200px; } .chosen .about { max-width: none; } }
 
 /* Lines that open a sheet, in the settings. */
 .note-lines { display: flex; flex-direction: column; }

@@ -30,7 +30,7 @@
   margin-left: -6px; color: var(--ink-2); font-weight: 600;
 }
 .back:hover { color: var(--ink); }
-.reveal { color: var(--ruby-text); font-weight: 700; }
+.reveal { color: var(--indigo); font-weight: 700; }
 
 /* A section is a sheet of white paper lying softly on the page. */
 .card { padding: var(--s5); border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--soft); }
@@ -68,6 +68,8 @@ details > summary::after {
 details[open] > summary::after { transform: translateY(3px) rotate(-135deg); }
 details > summary .title, details > summary .small { display: block; }
 .summary-line { font-weight: 700; }
+.summary-line .badge-ico { width: 38px; height: 38px; }
+.summary-line .badge-ico svg.ico { width: 20px; height: 20px; }
 details[open] > summary { margin-bottom: var(--s3); }
 
 /* A note: a wash of the dye that says what kind of note it is. */

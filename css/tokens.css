@@ -36,6 +36,8 @@
   /* A day without practice: quiet, still countable. */
   --line: #e2dcf6;
   --line-strong: #8f88bb;
+  /* The edge of something to press that is lifted by its shadow as well. */
+  --line-2: #cfc6f0;
   --ink: #14104e;
   --ink-2: #5a5486;
 
@@ -107,8 +109,8 @@
   color-scheme: light;
 }
 
-/* The replay before sleep is in the dark altogether, so as not to wake anybody up. */
-#overlay.night {
+/* On the night sky of a stage. The replay before sleep is in the dark altogether, so as not to wake anybody up. */
+#overlay.night, #overlay :is(.stage-top, .prompt, .stage-head, .summary) {
   --ruby: #d93a45;
   --ruby-press: #b92d3a;
   --indigo: #5d55dc;
@@ -118,8 +120,9 @@
   --undyed: #211f74;
   --line: #2a2780;
   --line-strong: #746dc4;
+  --line-2: #4a45a4;
   --ink: #f4f1ff;
-  --ink-2: #b9b5ea;
+  --ink-2: #c9c5f3;
   --ruby-text: #ff8c92;
   --ruby-display: #ff6b5e;
   --ruby-wash: #3d1440;

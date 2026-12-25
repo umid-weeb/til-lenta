@@ -6,6 +6,8 @@
 .learned span { display: block; }
 .learned-line { display: flex; align-items: center; gap: 10px; margin: var(--s1) 0 var(--s2); font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
 .learned-line i { position: relative; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #5a35e8, #b03bc4 34%, #ff4a56 62%, #ffb04a); box-shadow: 0 0 9px rgb(255 90 70 / 0.45); }
+.learned-line span { flex: none; white-space: nowrap; }
+.learned-line .learned-today { color: #ffc36b; }
 .learned-line i::after { content: ""; position: absolute; right: -2px; top: -1.5px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px #fff; }
 
 .tallies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
@@ -14,8 +16,19 @@
 .tally-mark .pic { height: 24px; width: auto; max-width: 28px; }
 .tally:first-child .tally-mark { background: #ffe9dc; }
 .tally:last-child .tally-mark { background: #dff6ea; }
-.tally .num { font-size: 1.75rem; line-height: 1; }
+.tally .num { font-size: 1.75rem; line-height: 1; white-space: nowrap; }
 .tally .num small { font-size: 1.125rem; }
+.tally .num.long { font-size: 1.375rem; }
+.tally .num.long small { font-size: 0.8125rem; }
+@media (max-width: 389px) {
+  .tally { grid-template-rows: 30px 1fr; column-gap: 6px; padding-inline: 8px; }
+  .tally-mark { width: 30px; height: 30px; }
+  .tally-mark .pic { height: 19px; }
+  .tally .num { font-size: 1.375rem; }
+  .tally .num small { font-size: 0.875rem; }
+  .tally .num.long { font-size: 1.125rem; }
+  .tally .num.long small { font-size: 0.6875rem; }
+}
 .tally-label { grid-column: 1 / -1; align-self: start; font-size: 0.75rem; line-height: 1.3; font-weight: 600; color: var(--ink-2); }
 
 .records { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); margin-top: calc(-1 * var(--s1)); }

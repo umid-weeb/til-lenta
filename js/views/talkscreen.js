@@ -7,7 +7,7 @@ import { PHASE, isRunningOut } from "../core/talk.js";
 import { h } from "../lib/dom.js";
 import { holdButton } from "./holdbutton.js";
 import { silkWave } from "./silkwave.js";
-import { helpCard, learnerWords, teacherBubble } from "./talkwords.js";
+import { helpCard, learnerWords, teacherBubble, topicLine } from "./talkwords.js";
 import { blinking, tutorFace } from "./tutorface.js";
 import { voiceMotion } from "./voicemotion.js";
 
@@ -52,6 +52,7 @@ export function talkScreen(mode, { onRepeat, onSend, onListenAgain, onLeave, lev
   const face = tutorFace(mode, FIRST_FACES[mode]);
   blinking(face);
   const status = h("p", { class: "sr-only", role: "status" });
+  const topic = topicLine();
   const bubble = teacherBubble(mode);
   const mine = learnerWords(onRepeat);
   const hint = h("p", { class: "talk-hint muted small", "aria-hidden": "true" });
@@ -71,7 +72,7 @@ export function talkScreen(mode, { onRepeat, onSend, onListenAgain, onLeave, lev
   setTimeout(() => face.classList.remove("enters"), ENTRANCE_MS);
 
   return {
-    body: h("div", { class: `talk ${mode}-talk` }, h("div", { class: "talk-face" }, face), bubble.node, mine.node, status),
+    body: h("div", { class: `talk ${mode}-talk` }, topic.node, h("div", { class: "talk-face" }, face), bubble.node, mine.node, status),
     foot: h("div", { class: `talk-foot ${mode}-talk` }, help.node, dock, hint),
     paint(talk) {
       face.setAttribute("data-face", talk.face);
@@ -82,7 +83,7 @@ export function talkScreen(mode, { onRepeat, onSend, onListenAgain, onLeave, lev
       mic.node.setAttribute("aria-label", talk.phase === PHASE.listening ? "Gapni tugatish" : "Gapirish");
       status.textContent = statusText(talk);
       hint.textContent = hintText(talk);
-      for (const part of [bubble, mine, help]) part.paint(talk);
+      for (const part of [topic, bubble, mine, help]) part.paint(talk);
       motion.follow(talk.phase);
     },
     forgetPress: mic.forget,

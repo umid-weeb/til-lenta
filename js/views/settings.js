@@ -1,7 +1,7 @@
 // "Sozlama": pace, voice, reminders, word lists, sync state, reset.
 
-import { usesAccounts } from "../account.js";
-import { currentDeck } from "../app.js";
+import { signedIn, usesAccounts } from "../account.js";
+import { currentDay, currentDeck, currentDays } from "../app.js";
 import { audioStatus, speak } from "../audio.js";
 import { isStandalone } from "../host.js";
 import { h, mount, toast } from "../lib/dom.js";
@@ -102,13 +102,21 @@ function voiceCard(prefs) {
 /** Progress that belongs to this device alone: the app on its own address with no accounts. */
 const isDeviceOnly = () => isStandalone() && !usesAccounts();
 
+/** What the account holds, in numbers that can be compared with the other device. */
+function savedText() {
+  const { learnedCount } = currentDay();
+  if (!usesAccounts() || learnedCount === 0) return "Hammasi saqlangan. Mac va iPhone'da bir xil ko'rinadi.";
+  const studied = Object.values(currentDays()).filter((day) => (day.a ?? 0) > 0).length;
+  return `Akkauntingda: ${learnedCount} so'z, ${studied} kun dars. @${signedIn().username} bilan kirilgan har bir qurilmada shu sonlar chiqadi.`;
+}
+
 function syncCard(state) {
   const waiting = pendingCount();
   const offline = usesAccounts()
     ? "Hozir serverga ulanib bo'lmadi: javoblaring shu qurilmada turibdi va internet kelganda o'zi yuboriladi."
     : "Hozir faqat shu qurilmada saqlanyapti. Claude ichida ochilganda hisobingga bog'lanadi.";
   const text = state.status === "synced"
-    ? waiting > 0 ? "Saqlanmoqda…" : "Hammasi saqlangan. Mac va iPhone'da bir xil ko'rinadi."
+    ? waiting > 0 ? "Saqlanmoqda…" : savedText()
     : state.status === "loading"
       ? "Ulanmoqda…"
       : offline;

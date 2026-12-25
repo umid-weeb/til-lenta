@@ -1,13 +1,16 @@
 // "Who am I signed in as": change the password, switch between the panel and
 // studying, sign out. Shown in the learner's settings and as the panel's own tab.
 
-import { MODE, ROLE, changePassword, chooseMode, currentMode, groupName, isStaff, signOut, signedIn } from "../account.js";
+import { MODE, ROLE, changePassword, currentMode, groupName, isStaff, signOut, signedIn } from "../account.js";
+import { isSwitching, sendLastAnswers, switchMode } from "../leaving.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
-import { flushNow, pendingCount } from "../store.js";
+import { pendingCount } from "../store.js";
 import { diamondGift } from "./diamondgift.js";
 import { attempt, displayName, field, foldable, passwordRule, say, statusLine } from "./forms.js";
 import { cardHead } from "./cardhead.js";
+import { keysCard } from "./keyscard.js";
+import { ownLine } from "./ownrow.js";
 import { pageHead } from "./pagehead.js";
 import { talkLimitForAll } from "./talklimit.js";
 
@@ -21,25 +24,13 @@ let draft = emptyDraft();
 let isLeaveWarned = false;
 /** True while the last answers are being sent before signing out. */
 let isLeaving = false;
-/** How long signing out waits for the last answers to be sent. */
-const LEAVE_FLUSH_MS = 6_000;
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** Start the app again in the other mode: each mode loads its own data. */
-function switchMode(mode) {
-  chooseMode(mode);
-  location.hash = "";
-  location.reload();
-}
-
 /** Sign out; answers that could not be sent first are pointed out before a second press does it anyway. */
 async function leave(redraw) {
   if (isLeaving) return;
   isLeaving = true;
   redraw();
-  // A send that fails leaves its answers waiting; the count below tells the person.
-  await Promise.race([flushNow().catch(() => {}), pause(LEAVE_FLUSH_MS)]);
-  if (pendingCount() > 0 && !isLeaveWarned) {
+  const isAllSent = await sendLastAnswers();
+  if (!isAllSent && !isLeaveWarned) {
     isLeaveWarned = true;
     isLeaving = false;
     redraw();
@@ -86,7 +77,7 @@ function passwordForm(account, redraw) {
       status,
       h("button", { class: "btn block line", type: "submit" }, "Parolni saqlash"),
     ),
-    "inset",
+    { className: "inset" },
   );
 }
 
@@ -96,6 +87,7 @@ export function accountCard(redraw) {
   if (!account) return null;
   const group = groupName();
   const isPanel = currentMode() === MODE.staff;
+  const ownNote = isPanel ? ownLine() : "";
   return h(
     "section",
     { class: "card stack paper account" },
@@ -107,7 +99,7 @@ export function accountCard(redraw) {
       badge: account.role === ROLE.student ? null : h("span", { class: "pill role-pill" }, icon("crown"), ROLE_TEXT[account.role]),
     }),
     isStaff()
-      ? h("button", { class: "row-button", type: "button", onclick: () => switchMode(isPanel ? MODE.learner : MODE.staff) }, icon(isPanel ? "book" : "shield"), h("span", { class: "grow" }, isPanel ? "Talaba holatiga o'tish" : "Boshqaruv paneliga o'tish"), icon("chevronRight", { size: "sm" }))
+      ? h("button", { class: "row-button", type: "button", disabled: isSwitching(), onclick: () => { switchMode(isPanel ? MODE.learner : MODE.staff); redraw(); } }, icon(isPanel ? "book" : "shield"), h("span", { class: "grow" }, isPanel ? "Talaba holatiga o'tish" : "Boshqaruv paneliga o'tish", ownNote ? h("span", { class: "muted small" }, ownNote) : null), icon("chevronRight", { size: "sm" }))
       : null,
     passwordForm(account, redraw),
     leaveBlock(redraw),
@@ -117,5 +109,5 @@ export function accountCard(redraw) {
 /** The panel's "Akkaunt" tab. */
 export function renderAccount(view) {
   const redraw = () => renderAccount(view);
-  mount(view, pageHead({ title: "Akkaunt" }, accountCard(redraw)), talkLimitForAll(redraw), diamondGift(signedIn(), redraw));
+  mount(view, pageHead({ title: "Akkaunt" }, accountCard(redraw)), keysCard(), talkLimitForAll(redraw), diamondGift(signedIn(), redraw));
 }

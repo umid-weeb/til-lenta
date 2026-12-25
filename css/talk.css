@@ -2,19 +2,39 @@
    teacher, their words, the learner's words, the phrase to say, the microphone.
    Every place keeps its height while it is empty, so nothing jumps when words
    come; only the drawing takes what room is left. */
-.talk-stage { height: 100dvh; gap: var(--s2); padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom, 0px)); }
+.talk-stage { height: 100dvh; }
 .talk-stage .stage-body { overflow: visible; }
+.talk-stage .stage-foot { padding-top: var(--s2); padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom, 0px)); }
 .talk-stage .stage-foot > * { animation: none; }
 .talk-stage .combo { display: none; }
 /* The time that is left. The figures keep their width, so the progress beside them does not twitch every second. */
 .talk-clock { flex: none; display: flex; align-items: center; gap: var(--s1); min-width: 4.6em; justify-content: flex-end; color: var(--ink-2); font-size: var(--t-sm); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .talk-clock .pic { width: 21px; margin-right: 2px; }
 .talk-clock.low { color: var(--ruby-text); }
-.talk { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--s2); }
-.talk-face { flex: 1 1 0; min-height: 64px; max-height: min(46dvh, 460px); margin-top: auto; }
+.talk { --speech: calc(3 * 1.4 * var(--t-lg) + 2 * var(--s3) + 3px); position: relative; isolation: isolate; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--s2); }
+/* The night the teacher sits in; their words lie over its edge. */
+.talk::before {
+  content: ""; position: absolute; z-index: -1; inset: -2px calc(-1 * var(--side)) calc(44px + var(--s2) + var(--speech) * 0.42); pointer-events: none;
+  border-radius: 0 0 50% 50% / 0 0 var(--curve) var(--curve); box-shadow: 0 6px 0 rgb(176 158 244 / 0.62), 0 18px 30px -12px rgb(60 40 170 / 0.4);
+  background: linear-gradient(var(--night), rgb(2 4 75 / 0)) center top / 100% 90px no-repeat, var(--night) url("../img/sky-bowl.webp") center bottom -19vw / 100% auto no-repeat;
+}
+.talk-face { position: relative; flex: 1 1 0; min-height: 64px; max-height: min(46dvh, 460px); margin-top: auto; }
+/* Their own light behind them, as in the glass they are chosen from. */
+.talk-face::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; height: 112%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--rim) 78%, white) 0, var(--rim) 34%, color-mix(in srgb, var(--glass) 70%, transparent) 66%, transparent); opacity: 0.85; }
+
+/* What today's talk is about, and how far it has come. */
+.talk-topic {
+  flex: none; align-self: center; display: flex; align-items: center; gap: var(--s2); max-width: 100%; min-height: 32px; padding: 0 var(--s3);
+  border-radius: 99px; background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px var(--night-edge); color: var(--on-night); font-size: var(--t-sm);
+}
+.talk-topic svg.ico { flex: none; color: var(--rim); }
+.topic-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topic-steps { flex: none; display: flex; gap: 3px; }
+.topic-steps i { width: 14px; height: 6px; border-radius: 3px; background: rgb(255 255 255 / 0.24); transition: background-color var(--calm); }
+.topic-steps i.done { background: var(--rim); }
 
 /* The teacher's words. */
-.speech-slot { position: relative; flex: none; height: calc(3 * 1.4 * var(--t-lg) + 2 * var(--s3) + 3px); }
+.speech-slot { position: relative; flex: none; height: var(--speech); }
 .speech {
   position: absolute; inset: 0 0 auto; padding: var(--s3) var(--s4); border-radius: var(--r-bubble);
   background: var(--talk-wash); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--talk-dye) 30%, transparent);
@@ -25,6 +45,13 @@
   background: inherit; border-radius: 3px 0 0; box-shadow: inset 1.5px 1.5px 0 color-mix(in srgb, var(--talk-dye) 30%, transparent);
 }
 .speech-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: var(--t-lg); line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
+/* An explanation is longer than small talk: smaller letters, so that most of it is seen at once. */
+.speech-text.long { font-size: var(--t-md); line-height: 1.35; -webkit-line-clamp: 4; text-align: left; }
+@media (min-height: 740px) {
+  .talk { --speech: calc(5 * 1.35 * var(--t-md) + 2 * var(--s3) + 3px); }
+  .speech-text { -webkit-line-clamp: 4; }
+  .speech-text.long { -webkit-line-clamp: 5; }
+}
 .speech-more { position: absolute; right: -2px; bottom: -8px; display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink-2); }
 .speech-more svg.ico { transform: rotate(-90deg); transition: transform var(--calm) var(--swift); }
 .speech:has(.speech-more:not([hidden])) { cursor: pointer; }
@@ -68,7 +95,7 @@
 .help-slot { display: flex; align-items: flex-end; min-height: 72px; }
 .to-say {
   display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 72px; padding: var(--s2) var(--s3) var(--s2) var(--s4); text-align: left;
-  border-radius: var(--r-lg); border: 1.5px solid var(--line-strong); animation: settle var(--calm) var(--swift);
+  border-radius: var(--r-lg); border: 1.5px solid var(--line-2); background: var(--paper); box-shadow: var(--soft); animation: settle var(--calm) var(--swift);
 }
 .to-say .ru { font-size: var(--t-lg); font-weight: 700; line-height: 1.25; }
 .to-say .small b { color: var(--ruby-text); }
@@ -115,23 +142,25 @@
 
 /* Short phones: the words matter more than the drawing. */
 @media (max-height: 700px) {
-  .talk-stage { gap: var(--s1); padding-top: calc(var(--s2) + env(safe-area-inset-top, 0px)); }
+  .talk { gap: var(--s1); }
   .mic { width: 96px; height: 96px; }
   .mic-face { width: 78px; height: 78px; }
   .strands { height: 60px; }
+  .talk-topic { min-height: 26px; }
 }
 @media (max-height: 600px) {
-  .speech-slot { height: calc(2 * 1.4 * var(--t-md) + 2 * var(--s2) + 3px); }
+  .talk { --speech: calc(2 * 1.4 * var(--t-md) + 2 * var(--s2) + 3px); }
   .speech { padding-block: var(--s2); }
-  .speech-text { font-size: var(--t-md); -webkit-line-clamp: 2; }
+  .speech-text, .speech-text.long { font-size: var(--t-md); -webkit-line-clamp: 2; }
   .help-slot, .to-say { min-height: 60px; }
   .to-say .ru { font-size: var(--t-md); }
 }
 /* A phone on its side: the teacher and the words beside each other. */
 @media (max-height: 480px) and (orientation: landscape) {
-  .talk-stage { max-width: 760px; }
-  .talk { display: grid; grid-template: "face said" minmax(0, 1fr) "face mine" auto / minmax(0, 1fr) minmax(0, 1.5fr); column-gap: var(--s5); }
+  .talk-stage { --stage-width: 760px; }
+  .talk { display: grid; grid-template: "face topic" auto "face said" minmax(0, 1fr) "face mine" auto / minmax(0, 1fr) minmax(0, 1.5fr); column-gap: var(--s5); }
   .talk-face { grid-area: face; margin: 0; min-height: 0; max-height: none; }
+  .talk-topic { grid-area: topic; justify-self: center; }
   .speech-slot { grid-area: said; align-self: center; }
   .speech::before { top: 50%; left: 0; margin: -7px 0 0 -7px; transform: rotate(-45deg); }
   .mine-slot { grid-area: mine; }

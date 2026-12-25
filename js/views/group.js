@@ -1,12 +1,13 @@
 // The teacher's panel, inside one group: who studied today, and adding students.
 
 import { ROLE, signedIn } from "../account.js";
-import { groupTotals, readRoster } from "../core/summary.js";
+import { groupTotals, percentText, readRoster } from "../core/summary.js";
 import { dayNumber } from "../core/srs.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { change, findGroup, staffState } from "../staff.js";
 import { START_DIAMONDS, startDiamonds } from "./diamondgift.js";
+import { cardHead } from "./cardhead.js";
 import { attempt, backLink, dangerButton, displayName, field, foldable, givenPasswordField, makePassword, statusLine } from "./forms.js";
 import { handoverCard, showCredentials } from "./handover.js";
 import { pageHead } from "./pagehead.js";
@@ -53,7 +54,7 @@ export function addStudent(groupId, redraw) {
   return h(
     "form",
     { class: "card stack", onsubmit: submit, novalidate: true },
-    h("h2", { class: "title sm" }, "Yangi o'quvchi"),
+    cardHead({ mark: "user", dye: "green", title: "Yangi o'quvchi" }),
     field(current, { label: "Ismi", key: "name", placeholder: "Ali Valiyev" }),
     field(current, { label: "Username", key: "username", placeholder: "ali.valiyev", hint: "Shu bilan kiradi: lotin harflari, raqam, nuqta." }),
     givenPasswordField(current, "password", ROLE.student, redraw),
@@ -93,6 +94,7 @@ function settings(group, redraw) {
       dangerButton(`group:${group.id}`, "Guruhni o'chirish", "Ha, o'chirilsin", remove, redraw),
       h("p", { class: "muted small" }, "O'quvchilar va ularning natijalari o'chmaydi: ular guruhsiz bo'lib qoladi."),
     ),
+    { mark: "sliders", dye: "violet" },
   );
 }
 
@@ -103,7 +105,7 @@ function today(totals) {
     { class: "card stack tight brief" },
     h("p", { class: "brief-line" }, h("b", { class: "display" }, String(totals.done)), ` / ${totals.count} bugun qildi`),
     dayBar(totals),
-    h("p", { class: "muted small" }, `${totals.started} boshladi · ${totals.missing} qilmadi · o'rtacha o'zlashtirish ${totals.percent}%`),
+    h("p", { class: "muted small" }, `${totals.started} boshladi · ${totals.missing} qilmadi · o'rtacha o'zlashtirish ${percentText(totals.percent)}`),
   );
 }
 

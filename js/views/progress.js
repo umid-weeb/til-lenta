@@ -17,18 +17,23 @@ import { wordSearch } from "./wordsearch.js";
 const LINE_FROM = 34;
 const LINE_GROWTH = 40;
 
+/** A number with more digits than this is set smaller: three cards stand side by side on a phone. */
+const SHORT_DIGITS = 2;
+
 const picture = (name) => h("img", { class: "pic", src: `img/${name}.svg`, alt: "" });
 
 function learned(day) {
+  // New words, and words said to be known already: both joined the learned ones today.
+  const addedToday = (day.entry.n ?? 0) + (day.entry.k ?? 0);
   const line = LINE_FROM + LINE_GROWTH * Math.sqrt(day.total > 0 ? day.learnedCount / day.total : 0);
   return [
     h("h1", { class: "display learned" }, h("em", null, String(day.learnedCount)), " so'z ", h("span", null, "o'rganildi")),
-    h("p", { class: "learned-line" }, h("i", { style: `width: ${line}%` }), `${day.learnedCount} / ${day.total}`),
+    h("p", { class: "learned-line" }, h("i", { style: `width: ${line}%` }), h("span", null, `${day.learnedCount} / ${day.total}`), addedToday > 0 ? h("span", { class: "learned-today" }, `bugun +${addedToday}`) : null),
   ];
 }
 
 function figure(image, value, unit, label) {
-  return h("div", { class: "tally paper" }, h("span", { class: "tally-mark" }, image), h("b", { class: "num" }, String(value), unit ? h("small", null, ` ${unit}`) : null), h("span", { class: "tally-label" }, label));
+  return h("div", { class: "tally paper" }, h("span", { class: "tally-mark" }, image), h("b", { class: String(value).length > SHORT_DIGITS ? "num long" : "num" }, String(value), unit ? h("small", null, ` ${unit}`) : null), h("span", { class: "tally-label" }, label));
 }
 
 function figures(day, diamonds) {

@@ -6,7 +6,8 @@ import { createListener } from "../core/listening.js";
 import { RETRY, problemOf } from "../core/problems.js";
 import { PHASE, endOf, goalShare } from "../core/talk.js";
 import { runningOut } from "../core/talktime.js";
-import { RecordError, canRecord, startRecording } from "../lib/recorder.js";
+import { createMicrophone } from "../lib/microphone.js";
+import { RecordError, canRecord, openMicrophone, startRecording } from "../lib/recorder.js";
 import { openStage } from "./stage.js";
 import { talkClock } from "./talkclock.js";
 import { talkScreen } from "./talkscreen.js";
@@ -21,7 +22,7 @@ const recordProblem = (error) => (error instanceof RecordError ? error.code : "m
 const askProblem = ({ code }) => (navigator.onLine === false && problemOf(code).retry === RETRY.send ? "offline" : code);
 
 /** What the learner can do on the screen. */
-function talkActions({ turns, sound, listener, leave }) {
+function talkActions({ turns, sound, listener, microphone, leave }) {
   const phase = () => turns.now().phase;
   const listen = () => {
     turns.interrupt();
@@ -52,9 +53,33 @@ function talkActions({ turns, sound, listener, leave }) {
       if (phase() !== PHASE.idle && phase() !== PHASE.speaking) return;
       turns.interrupt();
       if (phase() === PHASE.speaking) turns.settle(); // a problem waiting for its answer stays
+      microphone.release();
       speak(phrase.ru, { lang: "ru" });
     },
     level: () => listener.current()?.level() ?? sound.player?.level() ?? 0,
+  };
+}
+
+/** The microphone is being opened or recorded from: hands off. */
+const IN_USE = Object.freeze([PHASE.opening, PHASE.listening]);
+
+/** The microphone of a talk, kept ready on the learner's turn once they have spoken: nobody is asked for it before they press the button. */
+function talkMicrophone(sound) {
+  const microphone = createMicrophone({ open: openMicrophone, onReleased: sound.toSpeaker });
+  let isAllowed = false;
+  return {
+    release: microphone.release,
+    async record() {
+      isAllowed = false;
+      const recording = await startRecording(sound.context, microphone.take);
+      isAllowed = true;
+      return recording;
+    },
+    follow({ phase, isOver }) {
+      if (IN_USE.includes(phase)) return;
+      if (phase === PHASE.idle && isAllowed && !isOver && !document.hidden) microphone.keepReady();
+      else microphone.release();
+    },
   };
 }
 
@@ -62,7 +87,7 @@ function talkActions({ turns, sound, listener, leave }) {
 const LOST = Object.freeze(["offline", "unavailable", "timeout"]);
 
 /** The network coming back, and the page going out of sight. @returns {() => void} stops watching */
-function watchDevice({ turns, listener, screen }) {
+function watchDevice({ turns, listener, microphone, screen }) {
   const onOnline = () => { if (LOST.includes(turns.now().problem)) turns.askAgain(); };
   const onHidden = () => {
     if (!document.hidden) return;
@@ -71,6 +96,7 @@ function watchDevice({ turns, listener, screen }) {
     if (turns.now().phase === PHASE.thinking) return;
     // Nobody is there: the microphone is let go and the teacher falls silent.
     listener.cancel();
+    microphone.release();
     turns.interrupt();
     if (turns.now().phase !== PHASE.idle) turns.settle();
   };
@@ -91,6 +117,7 @@ export function openTalk(mode, { time, wallet, onLeave }) {
   const sound = talkSound();
   const clock = talkClock(runningOut(time, wallet));
   sound.toSpeaker();
+  const microphone = talkMicrophone(sound);
   const turns = talkTurns({
     mode,
     sound,
@@ -98,6 +125,7 @@ export function openTalk(mode, { time, wallet, onLeave }) {
     isHeard: () => !document.hidden,
     paint(talk) {
       screen.paint(talk);
+      microphone.follow(talk);
       clock.follow(talk);
       stage.setProgress(goalShare(talk));
     },
@@ -107,15 +135,15 @@ export function openTalk(mode, { time, wallet, onLeave }) {
     },
   });
   const listener = createListener({
-    start: () => startRecording(sound.context),
+    start: microphone.record,
     maxMs: MAX_RECORDING_MS,
     onPhase: turns.toPhase,
     onRecorded: (audio) => turns.ask({ audio }),
     onProblem: (error) => turns.fail(recordProblem(error)),
     onReleased: sound.toSpeaker,
   });
-  const screen = talkScreen(mode, talkActions({ turns, sound, listener, leave: () => stage.close() }));
-  const stopWatching = watchDevice({ turns, listener, screen });
+  const screen = talkScreen(mode, talkActions({ turns, sound, listener, microphone, leave: () => stage.close() }));
+  const stopWatching = watchDevice({ turns, listener, microphone, screen });
   const stage = openStage({
     name: "talk-stage",
     aside: clock.node,
@@ -123,6 +151,7 @@ export function openTalk(mode, { time, wallet, onLeave }) {
       stopWatching();
       turns.leave();
       listener.cancel();
+      microphone.release();
       sound.close();
       screen.close();
       onLeave(turns.now().time);

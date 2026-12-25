@@ -1,31 +1,7 @@
-/* The full-screen stage every activity runs on: words, questions, lessons, dialogues. */
-
-/* Stage */
-#overlay { position: fixed; inset: 0; z-index: 20; display: flex; justify-content: center; background: var(--ground); color: var(--ink); }
-#overlay:not(.night) { background: var(--ground) url("../img/waves.svg") center bottom / 100% 100% no-repeat; }
-/* The strip behind the phone's clock and battery, which are white in the installed app. */
-#overlay::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--night); }
-.stage {
-  width: 100%; max-width: 560px; height: 100%; display: flex; flex-direction: column; gap: var(--s4);
-  padding: calc(var(--s3) + env(safe-area-inset-top, 0px)) var(--gutter) calc(var(--s4) + env(safe-area-inset-bottom, 0px));
-}
-/* The stage takes focus only so that its keys work; it is not a control. */
-.stage:focus { outline: none; }
-.stage-top { display: flex; align-items: center; gap: var(--s3); }
-.x { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -10px; border-radius: var(--r-md); color: var(--ink-2); }
-.x:hover { background: var(--paper); color: var(--ink); }
-/* Progress is a thread being drawn through. */
-.bar { flex: 1; height: 8px; border-radius: 4px; background: #dbd4f5; overflow: hidden; }
-.night .bar { background: var(--undyed); }
-.bar > i { display: block; width: 100%; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #7a4cf0, #e0408f 55%, #ff8a2a); transform: scaleX(0); transform-origin: left; transition: transform var(--calm) var(--ease); }
-.combo { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 48px; color: var(--saffron-text); font-family: var(--font-display); font-weight: 800; font-size: var(--d-sm); line-height: 1; }
-.combo svg.ico { width: 18px; height: 18px; stroke-width: 2; }
-.stage-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s4); }
-.stage-foot { display: flex; flex-direction: column; gap: var(--s2); }
-.stage-foot > * { animation: settle var(--calm) var(--ease); }
+/* What the stage of css/stage.css is filled with: words, questions, lessons, dialogues. */
 
 /* Never shorter than what it holds: on a short screen the stage scrolls instead of clipping. */
-.prompt { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--s3); min-height: 180px; padding: var(--s3) 0; }
+.prompt { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--s3); min-height: 180px; padding-top: var(--s3); }
 .prompt .ask { color: var(--ink-2); }
 /* The word's small picture: a memory cue from the course, kept modest. */
 .emoji { font-size: 2.25rem; line-height: 1; }
@@ -48,7 +24,7 @@
 .options { display: grid; gap: var(--s2); }
 .opt {
   display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 54px; padding: 10px 14px;
-  border-radius: var(--r-md); background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  border-radius: var(--r-md); background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line-2), var(--soft);
   font-weight: 600; font-size: 1.0625rem; text-align: left; overflow-wrap: anywhere;
   transition: background-color var(--quick) var(--ease), box-shadow var(--quick) var(--ease);
 }
@@ -56,7 +32,7 @@
 .opt .key { display: none; flex: none; width: 22px; height: 22px; border-radius: var(--r-sm); background: var(--undyed); color: var(--ink-2); font-size: var(--t-xs); font-weight: 700; place-items: center; }
 .opt .mark { flex: none; margin-left: auto; }
 .opt:disabled { cursor: default; color: var(--ink-2); box-shadow: inset 0 0 0 1.5px var(--line); }
-.opt.right { background: var(--emerald); color: var(--on-emerald); box-shadow: none; }
+.opt.right { background: linear-gradient(98deg, #0a7d50, #12935f); color: var(--on-emerald); box-shadow: 0 12px 22px -12px rgb(10 125 80 / 0.7); }
 .opt.wrong { background: var(--ruby-wash); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ruby-text); text-decoration: line-through; text-decoration-color: var(--ruby-text); }
 @media (hover: hover) {
   .opt:hover:not(:disabled) { background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--ink); }
@@ -77,7 +53,7 @@
 .loom.woven .piece { background: var(--emerald); color: var(--on-emerald); transition-delay: min(calc(var(--i) * 30ms), 270ms); }
 
 .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); animation: settle var(--calm) var(--ease); }
-.tile { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; min-height: 48px; padding: 8px 13px; border-radius: var(--r-md); background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line-strong); font-weight: 700; font-size: 1.25rem; transition: transform var(--quick) var(--ease); }
+.tile { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; min-height: 48px; padding: 8px 13px; border-radius: var(--r-md); background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line-2), var(--soft); font-weight: 700; font-size: 1.25rem; transition: transform var(--quick) var(--ease); }
 .tile:active { transform: var(--pressed); }
 .tile:disabled { cursor: default; }
 .tile.used, .tiles.spent { visibility: hidden; }
@@ -105,8 +81,7 @@
 /* A short phone: the build screens tighten so that the line, the tray and the foot fit without scrolling. */
 @media (max-height: 640px) {
   .pair.stack { grid-template-columns: 1fr 1fr; }
-  .stage-body { gap: var(--s3); }
-  .prompt { min-height: 0; padding: 0; gap: var(--s2); }
+  .prompt { min-height: 0; padding-top: 0; gap: var(--s2); }
   .tile.word { min-height: 42px; padding: 6px 11px; }
   .weft { min-height: 106px; }
   .speak.mid { width: 48px; height: 48px; }
@@ -118,35 +93,36 @@
 .verdict.no { background: var(--ruby-wash); color: var(--ruby-text); }
 
 /* The end of a round. */
-.summary { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s4); }
-.small-tunnel { display: flex; align-items: center; gap: var(--s3); height: 62px; padding: 0 16px 0 0; border-radius: 16px; overflow: hidden; background: #3a1c0b url("../img/soil.webp") center / cover; box-shadow: 0 0 0 1.5px #7f74ff, 0 12px 22px -12px rgb(40 10 90 / 0.6), inset 0 0 18px 5px rgb(14 4 0 / 0.7); }
+.summary { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s4); padding-top: var(--s3); text-align: center; }
+.summary > .muted { max-width: 44ch; text-wrap: pretty; }
+.summary > .task-face { width: 104px; height: 104px; border-radius: 32px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.9), 0 0 46px 6px rgb(130 100 255 / 0.6); animation: settle var(--calm) var(--ease); }
+.summary > .task-face .pic { width: 68px; height: 68px; }
+.summary > .task-face .task-check { width: 32px; height: 32px; }
+.summary .stat { box-shadow: inset 0 0 0 1px var(--night-edge); }
+.small-tunnel { display: flex; align-items: center; gap: var(--s3); width: 100%; height: 62px; padding: 0 16px 0 0; border-radius: 16px; overflow: hidden; background: #3a1c0b url("../img/soil.webp") center / cover; box-shadow: 0 0 0 1.5px #7f74ff, 0 12px 22px -12px rgb(40 10 90 / 0.6), inset 0 0 18px 5px rgb(14 4 0 / 0.7); }
 .small-tunnel .pic { width: 32px; filter: drop-shadow(0 0 6px rgb(225 230 255 / 0.8)); }
 .small-way { flex: 1; height: 5px; background: rgb(20 6 0 / 0.55); }
 .small-way i { display: block; height: 100%; background: linear-gradient(180deg, #ffb24a, #ffe2a6 45%, #f08a24); box-shadow: 0 0 12px 3px rgb(255 140 30 / 0.6); }
-.summary .mark { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--emerald); color: var(--on-emerald); animation: settle var(--calm) var(--ease); }
-.summary .mark.night { background: var(--indigo); color: var(--on-indigo); }
 .summary .display { font-size: var(--d-lg); }
 
 /* Lessons and dialogues. */
+.lesson { display: grid; gap: var(--s4); }
 .lesson p { max-width: 68ch; }
+.rule p { line-height: 1.55; }
 /* A run of examples is a ruled list, not a pile of boxes. */
-.examples { display: grid; border-top: 1px solid var(--line); }
+.examples { display: grid; }
+.examples .example:last-child { border-bottom: 0; }
 .examples .example { padding: var(--s3) 0; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid var(--line); }
 .forms-table { width: 100%; border-collapse: collapse; }
 .forms-table td { padding: var(--s2) var(--s1); border-bottom: 1px solid var(--line); vertical-align: top; }
 .forms-table td:first-child { font-weight: 700; }
 .forms-table tr:last-child td { border-bottom: 0; }
-.lesson .card { padding: var(--s1) var(--s4); }
 .chat-log { display: flex; flex-direction: column; gap: var(--s2); }
 .bubble { display: block; align-self: flex-start; max-width: 86%; padding: 10px 14px; border-radius: var(--r-bubble); border-bottom-left-radius: 5px; background: var(--paper); box-shadow: var(--soft); text-align: left; }
-.bubble.me { align-self: flex-end; border-radius: var(--r-bubble); border-bottom-right-radius: 5px; background: var(--indigo); color: var(--on-indigo); }
+.bubble.me { align-self: flex-end; border-radius: var(--r-bubble); border-bottom-right-radius: 5px; background: var(--deep); color: var(--on-indigo); }
 .bubble.me .muted { color: var(--on-indigo); opacity: 0.8; }
 .bubble > span:not(.sr-only) { display: block; }
 .bubble .ru { font-weight: 600; }
 .chat-form { display: flex; gap: var(--s2); }
 
 /* The replay before sleep is in the dark altogether: see #overlay.night in tokens.css. */
-
-@media (min-width: 900px) {
-  .stage { padding-top: var(--s8); padding-bottom: var(--s8); }
-}

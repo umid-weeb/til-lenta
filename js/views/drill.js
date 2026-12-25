@@ -28,7 +28,7 @@ function showDone(stage, total, firstTry) {
   stage.setCombo(0);
   finishActivity("sb", currentDay().today, "sb");
   stage.show(
-    [doneBlock({ title: "Gaplar yig'ildi", text: `${total} ta gapdan ${firstTry} tasi birinchi urinishda. Gap ichida eshitilgan so'z ko'chada ham esga keladi.` })],
+    [doneBlock({ picture: "task-build", title: "Gaplar yig'ildi", text: `${total} ta gapdan ${firstTry} tasi birinchi urinishda. Gap ichida eshitilgan so'z ko'chada ham esga keladi.` })],
     [button(`Yana ${total} ta`, openSentenceDrill), button("Tayyor", stage.close, "ghost")],
   );
 }

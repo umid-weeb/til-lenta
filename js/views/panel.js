@@ -2,14 +2,16 @@
 
 import { ROLE, signedIn } from "../account.js";
 import { MONTHS } from "../core/calendar.js";
-import { groupTotals, readRoster } from "../core/summary.js";
+import { groupTotals, percentText, readRoster } from "../core/summary.js";
 import { dayNumber, dayToDate } from "../core/srs.js";
 import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { change, loadOverview, staffState } from "../staff.js";
+import { cardHead } from "./cardhead.js";
 import { attempt, displayName, errorText, field, statusLine } from "./forms.js";
 import { addStudent, renderGroup } from "./group.js";
 import { handoverCard } from "./handover.js";
+import { ownRow } from "./ownrow.js";
 import { pageHead } from "./pagehead.js";
 import { dayBar, studentRow } from "./roster.js";
 import { renderStudent } from "./student.js";
@@ -37,7 +39,7 @@ function groupCard(group, today, isAdmin) {
     "button",
     { class: "group", onclick: () => { location.hash = `guruhlar/g/${group.id}`; } },
     h("span", { class: "g-name" }, h("span", { class: "name" }, group.name), h("span", { class: "muted small" }, about)),
-    h("span", { class: "g-pct" }, h("span", { class: "num" }, `${totals.percent}%`), h("span", { class: "muted small" }, "o'zlashtirish")),
+    h("span", { class: "g-pct" }, h("span", { class: "num" }, percentText(totals.percent)), h("span", { class: "muted small" }, "o'zlashtirish")),
     h("span", { class: "g-today" }, dayBar(totals), h("span", { class: "small" }, line)),
     icon("chevronRight", { size: "sm" }),
   );
@@ -73,7 +75,7 @@ function newGroup(teachers, isAdmin, isFirst, redraw) {
   return h(
     "form",
     { class: "card stack", onsubmit: submit, novalidate: true },
-    h("h2", { class: "title sm" }, "Yangi guruh"),
+    cardHead({ mark: "users", dye: "blue", title: "Yangi guruh" }),
     field(draft, { label: "Guruh nomi", key: "name", placeholder: "masalan: 9-B yoki Dushanba 18:00" }),
     isAdmin && teachers.length > 0 ? teacherPicker(teachers) : null,
     status,
@@ -119,6 +121,7 @@ function renderGroups(view) {
     heading(
       error ? h("div", { class: "banner bad paper", role: "alert" }, `Yangilab bo'lmadi: ${errorText(error)}`) : null,
       handoverCard(redraw),
+      ownRow(redraw),
       overview.groups.length > 0
         ? h("section", { class: "groups", "aria-label": "Guruhlar" }, overview.groups.map((group) => groupCard(group, today, isAdmin)))
         : h("div", { class: "empty paper" }, h("p", { class: "title sm" }, "Hali guruh yo'q"), h("p", { class: "muted" }, "Birinchisini yarat, keyin unga o'quvchi qo'shasan. Har bir o'quvchining kunlari shu yerda ko'rinadi.")),

@@ -1,0 +1,55 @@
+/* The full-screen stage every activity runs on. It is built like the pages:
+   the night above, with the question or the title in it, and daylight below
+   with what there is to press or to read. */
+#overlay { position: fixed; inset: 0; z-index: 20; display: flex; justify-content: center; background: var(--ground); color: var(--ink); }
+#overlay:not(.night) { background: var(--ground) url("../img/waves.svg") center bottom / 100% 100% no-repeat; }
+/* The replay before sleep: night from edge to edge. */
+#overlay.night { background: var(--ground) url("../img/aurora.webp") center / cover no-repeat; }
+/* As wide as the window, so that the sky reaches its edges; what stands on it keeps to the middle. */
+.stage {
+  --stage-width: 560px; --side: max(var(--gutter), calc(50vw - var(--stage-width) / 2 + var(--gutter))); --curve: 34px;
+  width: 100%; height: 100%; display: flex; flex-direction: column;
+}
+/* The stage takes focus only so that its keys work; it is not a control. */
+.stage:focus { outline: none; }
+.stage-top { position: relative; z-index: 2; display: flex; align-items: center; gap: var(--s3); padding: calc(var(--s2) + env(safe-area-inset-top, 0px)) var(--side) var(--s1); color: var(--ink); }
+#overlay:not(.night) .stage-top { background: var(--night); }
+.x { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -10px; border-radius: var(--r-md); color: var(--ink-2); }
+.x:hover { background: var(--paper); color: var(--ink); }
+/* Progress is a thread being drawn through. */
+.bar { flex: 1; height: 8px; border-radius: 4px; background: #dbd4f5; overflow: hidden; }
+.stage-top .bar { background: rgb(150 140 255 / 0.24); }
+.bar > i { display: block; width: 100%; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #7a4cf0, #e0408f 55%, #ff8a2a); transform: scaleX(0); transform-origin: left; transition: transform var(--calm) var(--ease); }
+.combo { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 48px; color: var(--saffron-text); font-family: var(--font-display); font-weight: 800; font-size: var(--d-sm); line-height: 1; }
+.combo svg.ico { width: 18px; height: 18px; stroke-width: 2; }
+.stage-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s4); padding: 0 var(--side) var(--s3); }
+.stage-foot { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s1) var(--side) calc(var(--s4) + env(safe-area-inset-bottom, 0px)); }
+.stage-foot > * { animation: settle var(--calm) var(--ease); }
+
+/* The sky goes on from the bar over the question, and ends in the same bowl as on the pages. */
+:is(.prompt, .stage-head, .summary) { position: relative; isolation: isolate; color: var(--ink); }
+#overlay:not(.night) :is(.prompt, .stage-head, .summary) { margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); padding-bottom: calc(var(--curve) + var(--s2)); }
+#overlay:not(.night) :is(.prompt, .stage-head, .summary)::before {
+  content: ""; position: absolute; z-index: -1; inset: -2px 0 0; pointer-events: none; border-radius: 0 0 50% 50% / 0 0 var(--curve) var(--curve); box-shadow: 0 6px 0 rgb(176 158 244 / 0.62), 0 18px 30px -12px rgb(60 40 170 / 0.4);
+  background: linear-gradient(var(--night), rgb(2 4 75 / 0)) center top / 100% 90px no-repeat, var(--night) url("../img/sky-bowl.webp") center bottom -19vw / 100% auto no-repeat;
+}
+
+/* The head of a lesson, a dialogue or a reward. */
+.stage-head { flex: none; display: grid; gap: var(--s1); padding-top: var(--s2); }
+.stage-kicker { justify-self: start; margin-bottom: 2px; padding: 3px 12px; border-radius: 13px; background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px var(--night-edge); font-size: var(--t-sm); font-weight: 700; }
+.stage-head .title { font-size: 1.625rem; text-wrap: balance; }
+
+@media (max-height: 640px) {
+  .stage { --curve: 22px; }
+  .stage-body { gap: var(--s3); }
+}
+/* A phone on its side: what there is to press stands in one row, so that the page keeps its room. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .stage-foot { flex-flow: row wrap; padding-bottom: calc(var(--s2) + env(safe-area-inset-bottom, 0px)); }
+  .stage-foot > * { flex: 1 1 100%; }
+  .stage-foot > .btn { flex: 1 1 0; }
+}
+@media (min-width: 900px) {
+  .stage-top { padding-top: var(--s5); }
+  .stage-foot { padding-bottom: var(--s8); }
+}

@@ -54,9 +54,9 @@ let fieldCount = 0;
  * A labelled input that keeps its text in `draft[key]`, so a redraw of the
  * screen does not lose what was typed.
  * @param {object} draft  plain object owned by the screen
- * @param {{label: string, key: string, hint?: string, type?: string, autocomplete?: string, placeholder?: string, isSecret?: boolean}} options
+ * @param {{label: string, key: string, hint?: string, type?: string, autocomplete?: string, placeholder?: string, isSecret?: boolean, revealLabel?: string}} options
  */
-export function field(draft, { label, key, hint = "", type = "text", autocomplete = "off", placeholder = "", isSecret = false }) {
+export function field(draft, { label, key, hint = "", type = "text", autocomplete = "off", placeholder = "", isSecret = false, revealLabel = "Parolni ko'rsatish" }) {
   fieldCount += 1;
   const id = `field-${fieldCount}`;
   const input = h("input", {
@@ -78,7 +78,7 @@ export function field(draft, { label, key, hint = "", type = "text", autocomplet
     mount(event.currentTarget, icon(isShown ? "eyeOff" : "eye"));
   };
   const reveal = isSecret
-    ? h("button", { type: "button", class: "btn ghost peek", "aria-label": "Parolni ko'rsatish", "aria-pressed": "false", onclick: toggleSecret }, icon("eye"))
+    ? h("button", { type: "button", class: "btn ghost peek", "aria-label": revealLabel, "aria-pressed": "false", onclick: toggleSecret }, icon("eye"))
     : null;
   return h(
     "div",
@@ -111,16 +111,17 @@ export function givenPasswordField(draft, key, role, redraw) {
  * Run a backend action from a form: shows progress, then the error text or nothing.
  * @param {HTMLElement} status  where the message goes
  * @param {() => Promise<void>} task
+ * @param {(code: string, role: string) => string} textOf  the words for a refusal, where a form has its own
  * @returns {Promise<boolean>} true when the task went through
  */
-export async function attempt(status, task, role = ROLE.student) {
+export async function attempt(status, task, role = ROLE.student, textOf = errorText) {
   say(status, "Bajarilmoqda…", { isProgress: true });
   try {
     await task();
     say(status, "");
     return true;
   } catch (error) {
-    say(status, errorText(error?.code, role));
+    say(status, textOf(error?.code, role));
     return false;
   }
 }
@@ -181,18 +182,28 @@ const unfolded = new Set();
 /**
  * A block that opens on a tap and stays as it was when the screen is redrawn.
  * @param {string} key  unique per block
+ * @param {{ className?: string, mark?: string, dye?: string }} look  mark: an icon in a round of the colour `dye`, for a block that is a card of its own
  */
-export function foldable(key, title, body, className = "card") {
+export function foldable(key, title, body, { className = "card", mark = "", dye = "" } = {}) {
   const remember = (event) => {
     if (event.target.open) unfolded.add(key);
     else unfolded.delete(key);
   };
-  return h("details", { class: className, open: unfolded.has(key), ontoggle: remember }, h("summary", { class: "summary-line" }, title), body);
+  return h("details", { class: className, open: unfolded.has(key), ontoggle: remember }, h("summary", { class: "summary-line" }, mark ? h("span", { class: `badge-ico ${dye}` }, icon(mark)) : null, h("span", { class: "grow" }, title)), body);
 }
 
 /** A link-like button that goes to another screen of the app. */
 export function backLink(label, hash) {
   return h("button", { type: "button", class: "back", onclick: () => { location.hash = hash; } }, icon("chevronLeft", { size: "sm" }), label);
+}
+
+const AVATAR_DYES = Object.freeze(["blue", "violet", "orange", "pink", "green", "yellow"]);
+
+/** A person's first letter in a round of their own colour, always the same one. */
+export function avatar(account) {
+  const name = displayName(account);
+  const sum = [...account.username ?? name].reduce((all, letter) => all + letter.codePointAt(0), 0);
+  return h("span", { class: `badge-ico avatar ${AVATAR_DYES[sum % AVATAR_DYES.length]}`, "aria-hidden": "true" }, [...name][0]?.toUpperCase() ?? "");
 }
 
 /** How a person is shown: their name, or the username when no name was given. */

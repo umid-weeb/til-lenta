@@ -5,7 +5,7 @@ import { buildDay } from "../core/day.js";
 import { BUILTIN_DECK_ID, customDeck } from "../core/decks.js";
 import { stateFromDocs } from "../core/docs.js";
 import { dayNumber } from "../core/srs.js";
-import { TODAY, readSummary } from "../core/summary.js";
+import { TODAY, percentText, readSummary } from "../core/summary.js";
 import { h, mount } from "../lib/dom.js";
 import { change, findStudent, loadStudent, staffState } from "../staff.js";
 import { dayCalendar } from "./daycalendar.js";
@@ -42,7 +42,7 @@ function overview(report, diamonds) {
       "dl",
       { class: "ledger" },
       ledgerRow("O'rganilgan so'z", report.total > 0 ? `${report.learned} / ${report.total}` : report.learned),
-      ledgerRow("O'zlashtirish", `${report.percent}%`),
+      ledgerRow("O'zlashtirish", percentText(report.percent)),
       ledgerRow("Mustahkam so'z", report.mastered),
       ledgerRow("Ketma-ket kunlar", report.streak),
       ledgerRow("Grammatika darslari", report.lessons),

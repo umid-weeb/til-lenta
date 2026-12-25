@@ -109,12 +109,23 @@ export function searchLink(query, label) {
   return h("a", { class: "btn block line", href: url, target: "_blank", rel: "noopener noreferrer" }, label, icon("external", { size: "sm" }));
 }
 
-/** The closing screen of an activity: a dyed mark, a headline, a line or two of text. */
-export function doneBlock({ mark = "check", dye = "", title, text }) {
+/**
+ * The head of a stage that has something to read, on its night sky.
+ * @param {{ kicker?: string, title: string, note?: string }} head  kicker: which one it is, as "3-dars"
+ */
+export function stageHead({ kicker = "", title, note = "" }) {
+  return h("header", { class: "stage-head" }, kicker ? h("p", { class: "stage-kicker" }, kicker) : null, h("h2", { class: "title" }, title), note ? h("p", { class: "muted" }, note) : null);
+}
+
+/**
+ * The opening or closing screen of an activity: its picture from the home page, a headline, a line or two of text.
+ * @param {{ picture: string, isDone?: boolean, title: string, text?: string }} block  picture: a name from img/
+ */
+export function doneBlock({ picture, isDone = true, title, text }) {
   return h(
     "div",
     { class: "summary" },
-    h("div", { class: dye ? `mark ${dye}` : "mark" }, icon(mark, { size: "lg" })),
+    h("div", { class: "task-face" }, h("img", { class: "pic", src: `img/${picture}.svg`, alt: "" }), isDone ? h("span", { class: "task-check" }, icon("check")) : null),
     title ? h("h2", { class: "display" }, title) : null,
     text ? h("p", { class: "muted" }, text) : null,
   );

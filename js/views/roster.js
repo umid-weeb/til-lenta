@@ -4,7 +4,7 @@ import { weekRibbon } from "../core/ribbon.js";
 import { TODAY } from "../core/summary.js";
 import { h } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
-import { displayName } from "./forms.js";
+import { avatar, displayName } from "./forms.js";
 
 const STATE_TEXT = Object.freeze({
   [TODAY.full]: "Bugun to'liq qildi",
@@ -57,6 +57,7 @@ export function studentRow(student) {
   return h(
     "button",
     { class: `person${student.disabled ? " off" : ""}`, onclick: () => { location.hash = `guruhlar/s/${student.id}`; } },
+    avatar(student),
     h(
       "span",
       { class: "grow" },

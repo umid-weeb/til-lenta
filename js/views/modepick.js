@@ -5,6 +5,7 @@ import { MODE, ROLE, signedIn } from "../account.js";
 import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { brandName } from "./logo.js";
+import { ownLine } from "./ownrow.js";
 import { waveform } from "./waveform.js";
 
 const PANELS = Object.freeze({
@@ -34,7 +35,7 @@ export function renderModePick(view, onPick) {
       waveform(),
       h("h1", { class: "sr-only" }, "Qaysi holatda kirasan?"),
       role("shield", "staff-role", panel.title, panel.note, () => onPick(MODE.staff)),
-      role("book", "learner-role", "Talaba", "O'zim o'rganaman: o'z natijam va o'z darajam", () => onPick(MODE.learner)),
+      role("book", "learner-role", "Talaba", ownLine() || "O'zim o'rganaman: o'z natijam va o'z darajam", () => onPick(MODE.learner)),
     ),
   );
 }

@@ -2,14 +2,15 @@
 // answer is shown and played as it arrives.
 
 import { countAnswer, noteMiss, noteTalk } from "../actions.js";
-import { currentDeck, deckById } from "../app.js";
+import { course as courseContent, currentDeck, deckById } from "../app.js";
 import { speak, stopSpeaking } from "../audio.js";
 import { FIRST_FACES } from "../core/cast.js";
 import { buildDay } from "../core/day.js";
+import { dayTasks } from "../core/dayplan.js";
 import { BUILTIN_DECK_ID } from "../core/decks.js";
 import { shuffle } from "../core/session.js";
 import { PHASE, isAttempt, isMissed, isRight, newTalk, onEvent, settled, toPhase, withProblem } from "../core/talk.js";
-import { itemSaid, phrasesFor, progressFor, withoutPassed } from "../core/tutor.js";
+import { itemSaid, phrasesFor, progressFor, topicExamples, topicFor, withoutPassed } from "../core/tutor.js";
 import { setAudioSession } from "../lib/recorder.js";
 import { createVoicePlayer } from "../lib/voiceplayer.js";
 import { getState, space } from "../store.js";
@@ -24,7 +25,8 @@ export function lessonNow() {
   const deck = course();
   const saved = space(deck.id);
   const day = buildDay(deck, saved, getState().prefs.pace);
-  return { progress: progressFor(day, deck, saved), phrases: phrasesFor(deck, saved, shuffle, day.today) };
+  const { grammar } = courseContent();
+  return { progress: progressFor(day, deck, saved, dayTasks(day, courseContent())), topic: topicFor(day, grammar), phrases: phrasesFor(deck, saved, shuffle, day.today, topicExamples(day, grammar)) };
 }
 
 /** Everything heard in a talk. To be made inside a tap: a phone keeps a page silent otherwise. */
@@ -125,7 +127,8 @@ export function talkTurns({ mode, sound, isOpen, isHeard, paint, onFail }) {
     talk = { ...talk, phrase, history };
     toPhaseNow(PHASE.thinking);
     try {
-      await askTutor({ mode, phrases, phrase, history, progress: lessonNow().progress, ...said }, (event) => {
+      const { progress, topic } = lessonNow();
+      await askTutor({ mode, phrases, phrase, history, progress, topic, ...said }, (event) => {
         if (!isCurrent()) return;
         hasReply ||= event.type === "reply";
         hasVoice ||= event.type === "audio";

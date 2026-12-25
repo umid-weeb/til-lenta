@@ -6,7 +6,7 @@ import { course } from "../app.js";
 import { speak, stopSpeaking } from "../audio.js";
 import { shuffle } from "../core/session.js";
 import { h } from "../lib/dom.js";
-import { button, doneBlock, markOptions, nextButton, optionButtons, speakButton, verdict } from "./parts.js";
+import { button, doneBlock, markOptions, nextButton, optionButtons, speakButton, stageHead, verdict } from "./parts.js";
 import { openStage } from "./stage.js";
 
 const LEARNER = "B";
@@ -38,7 +38,7 @@ export function openDialog(dialogNumber) {
   const dialog = course().dialogs.find((entry) => entry.n === dialogNumber);
   if (!dialog) return;
   const stage = openStage();
-  const header = h("h2", { class: "title" }, `${dialog.n}-dialog. ${dialog.title}`);
+  const header = (note = "") => stageHead({ kicker: `${dialog.n}-dialog`, title: dialog.title, note });
 
   let playCount = 0;
   const stopPlayback = () => {
@@ -57,7 +57,7 @@ export function openDialog(dialogNumber) {
   const listen = () => {
     stage.setProgress(0.1);
     stage.show(
-      [header, h("p", { class: "muted small" }, "Avval tingla. Har bir gapni bosib, alohida eshitsang ham bo'ladi."), h("div", { class: "chat-log" }, dialog.lines.map((line) => bubble(line)))],
+      [header("Avval tingla. Har bir gapni bosib, alohida eshitsang ham bo'ladi."), h("div", { class: "chat-log" }, dialog.lines.map((line) => bubble(line)))],
       [nextButton("Endi o'zim gapiraman", () => { stopPlayback(); rolePlay(0, []); }), button("Hammasini tinglash", playAll, "ghost", "play")],
     );
   };
@@ -88,7 +88,9 @@ export function openDialog(dialogNumber) {
       );
     };
     const buttons = optionButtons(options.map((option) => option.ru), pick, { lang: LANG, isRussian: true });
-    stage.show([header, log, h("div", { class: "banner" }, h("p", { class: "small muted" }, "Sening gaping. Ruschasini tanla:"), h("div", { class: "meaning" }, line.uz))], [h("div", { class: "options" }, buttons)]);
+    const question = h("div", { class: "banner" }, h("p", { class: "small muted" }, "Sening gaping. Ruschasini tanla:"), h("div", { class: "meaning" }, line.uz));
+    stage.show([header(), log, question], [h("div", { class: "options" }, buttons)]);
+    question.scrollIntoView({ block: "nearest" }); // a longer talk pushes it out of sight
   };
 
   const phrases = () => {
@@ -98,7 +100,7 @@ export function openDialog(dialogNumber) {
     stage.setProgress(1);
     stage.show(
       [
-        doneBlock({ title: "Dialog tugadi", text: "Bu iboralar takrorlashga qo'shildi: ertaga, keyin 3, 7 va 14 kundan so'ng so'raladi." }),
+        doneBlock({ picture: "task-dialog", title: "Dialog tugadi", text: "Bu iboralar takrorlashga qo'shildi: ertaga, keyin 3, 7 va 14 kundan so'ng so'raladi." }),
         dialog.key.map((phrase) =>
           h("div", { class: "example" }, h("div", { class: "grow" }, h("div", { class: "ru", lang: LANG }, phrase.ru), h("div", { class: "muted small" }, phrase.uz)), speakButton(phrase.ru, LANG)),
         ),

@@ -8,9 +8,10 @@
 
 /* A row that leads somewhere, or is chosen. */
 .row-button {
-  display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: 0 var(--s4); border-radius: var(--r-md); background: #fff; box-shadow: var(--soft), inset 0 0 0 1px #ece7fb;
+  display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: 6px var(--s4); border-radius: var(--r-md); background: #fff; box-shadow: var(--soft), inset 0 0 0 1px #ece7fb;
   font-weight: 700; text-align: left; transition: transform var(--quick) var(--swift);
 }
+.row-button .grow .small { display: block; font-weight: 500; }
 .row-button:active { transform: var(--pressed); }
 .row-button > svg.ico { color: #2f4de8; }
 .row-button > svg.ico.sm { color: var(--ink-2); }
@@ -42,3 +43,5 @@
 @media (min-width: 900px) {
   body #view:is([data-route="sozlama"], [data-route="akkaunt"]) > :not(.sky), #view:is([data-route="sozlama"], [data-route="akkaunt"]) .page-sky > * { width: 100%; max-width: 640px; margin-inline: auto; }
 }
+/* The place of the own-results row takes no room by itself. */
+.own-place { display: contents; }

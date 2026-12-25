@@ -22,7 +22,7 @@ const CLOSE = "close";
 const WRONG = "wrong";
 
 export function newTalk(mode, face) {
-  return { mode, face, phase: PHASE.thinking, heard: "", say: "", phrase: null, verdict: "none", own: "", fix: null, level: 0, right: 0, left: null, time: null, wallet: null, isOver: false, problem: "", history: [] };
+  return { mode, face, phase: PHASE.thinking, heard: "", say: "", phrase: null, verdict: "none", own: "", fix: null, level: 0, right: 0, topic: null, left: null, time: null, wallet: null, isOver: false, problem: "", history: [] };
 }
 
 const withLine = (history, who, text) => (text ? [...history, { who, text }].slice(-HISTORY) : history);
@@ -40,6 +40,12 @@ function walletOf(event) {
   return wallet && { ...wallet, at: event.at };
 }
 
+/** The day's topic and how many of its pieces have been explained; null from a server that teaches none, or while there are more pressing things to talk about. */
+function topicOf({ topic }) {
+  const isWhole = typeof topic?.title === "string" && topic.title !== "" && Number.isInteger(topic.at) && Number.isInteger(topic.of) && topic.of > 0;
+  return isWhole ? { title: topic.title, at: Math.min(topic.at, topic.of), of: topic.of } : null;
+}
+
 /** What a line from the server changes. */
 export function onEvent(talk, event) {
   switch (event.type) {
@@ -49,7 +55,7 @@ export function onEvent(talk, event) {
       return {
         ...talk,
         phase: PHASE.reacting,
-        say: event.say, phrase: event.phrase, verdict: event.verdict, own: event.own ?? "", fix: fixOf(event), face: event.face, level: event.level, left: event.left, time: readTime(event.time, event.at), wallet: walletOf(event),
+        say: event.say, phrase: event.phrase, verdict: event.verdict, own: event.own ?? "", fix: fixOf(event), topic: topicOf(event), face: event.face, level: event.level, left: event.left, time: readTime(event.time, event.at), wallet: walletOf(event),
         right: talk.right + (isRight(event) ? 1 : 0),
         history: withLine(talk.history, "tutor", event.say),
       };

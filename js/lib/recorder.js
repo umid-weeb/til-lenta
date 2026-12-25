@@ -1,6 +1,6 @@
-// Recording one spoken line with the device's microphone. The microphone is
-// opened for that line only and let go straight after: while a page holds it,
-// a phone plays every sound quietly and shows a warning light.
+// Recording one spoken line with the device's microphone, which is let go
+// straight after: while a page holds it, a phone plays every sound quietly and
+// shows a warning light. Between two lines it may be kept ready (microphone.js).
 
 const BITS_PER_SECOND = 32_000;
 /** Chrome and Firefox record the first, Safari the second. */
@@ -9,6 +9,8 @@ const FFT_SIZE = 512;
 /** Quieter than this at its loudest moment, a recording holds no speech. */
 const SPEECH_LEVEL = 0.012;
 const MIN_SPEECH_MS = 350;
+/** The button is let go together with the last sound, not after it. */
+const TAIL_MS = 220;
 const BASE64_CHUNK = 0x8000;
 
 /** Why nothing was recorded: "denied", "missing" (no microphone or no way to record) or "quiet". */
@@ -37,7 +39,8 @@ export function setAudioSession(type) {
   }
 }
 
-async function openMicrophone() {
+/** @throws {RecordError} */
+export async function openMicrophone() {
   if (!canRecord()) throw new RecordError("missing");
   setAudioSession("play-and-record");
   try {
@@ -71,11 +74,12 @@ async function toBase64(blob) {
 /**
  * Start recording. Resolves once the microphone really listens.
  * @param {AudioContext} context  for the level meter
+ * @param {() => Promise<MediaStream>} open  where the microphone comes from
  * @returns {Promise<{ level: () => number, stop: () => Promise<{type: string, data: string}>, cancel: () => void }>}
  * @throws {RecordError}
  */
-export async function startRecording(context) {
-  const stream = await openMicrophone();
+export async function startRecording(context, open = openMicrophone) {
+  const stream = await open();
   try {
     context.resume().catch(() => {}); // opening a microphone can put a phone's sound to sleep; without it only the meter is lost
     return recordingOf(stream, context);
@@ -108,14 +112,17 @@ function recordingOf(stream, context) {
       return now;
     },
     async stop() {
+      const isTooShort = performance.now() - startedAt < MIN_SPEECH_MS;
       // Already inactive when the phone took the microphone away, as a call does.
+      if (recorder.state !== "inactive") {
+        await new Promise((resolve) => { setTimeout(resolve, TAIL_MS); });
+      }
       if (recorder.state !== "inactive") {
         const ended = new Promise((resolve) => { recorder.addEventListener("stop", resolve, { once: true }); });
         recorder.stop();
         await ended;
       }
       release();
-      const isTooShort = performance.now() - startedAt < MIN_SPEECH_MS;
       const isSilent = isMeasured && loudest < SPEECH_LEVEL;
       if (isTooShort || isSilent || pieces.length === 0) throw new RecordError("quiet");
       const blob = new Blob(pieces, { type: recorder.mimeType || type });

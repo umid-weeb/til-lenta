@@ -3,7 +3,7 @@
 // stand below it in the light.
 
 import { currentDay, currentDeck } from "../app.js";
-import { TASK } from "../core/dayplan.js";
+import { TASK, TASK_NAMES } from "../core/dayplan.js";
 import { desktopStatus, enableReminders, installApp } from "../desktop.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
@@ -13,7 +13,6 @@ import { balance } from "../wallet.js";
 import { rewardRow, startOf, taskGrid } from "./homegrid.js";
 import { mineScene } from "./minescene.js";
 import { redPathLine } from "./redpath.js";
-import { isStageOpen } from "./stage.js";
 import { webAppAlerts, webAppOffers } from "./webapp.js";
 
 const ROUTE = "bugun";
@@ -23,7 +22,6 @@ const SECONDS_PER_NEW_WORD = 65;
 const SECONDS_PER_MINUTE = 60;
 /** How long the other tasks take, as their tiles say. */
 const TASK_MINUTES = Object.freeze({ [TASK.grammar]: 5, [TASK.dialog]: 3, [TASK.build]: 3, [TASK.night]: 2 });
-const TASK_NAMES = Object.freeze({ [TASK.grammar]: "Grammatika", [TASK.dialog]: "Dialog", [TASK.build]: "Gap yig'ish", [TASK.night]: "Tungi takror" });
 
 function minutesFor(day, left) {
   const words = (day.due.length * SECONDS_PER_REVIEW + day.newLeft * SECONDS_PER_NEW_WORD) / SECONDS_PER_MINUTE;
@@ -48,7 +46,7 @@ function headline(day, { tasks, share, mine }) {
   if (left.length === 0) return { words: ["Bugun vazifa yo'q"], small: "Hamma so'z o'z vaqtida takrorlangan." };
   const time = `Taxminan ${minutesFor(day, left)} daqiqa.`;
   const words = wordsLeft(day);
-  if (words.length > 0) return { words, small: `${time} Boshlasang bo'ldi, qolgani o'zi ketadi.` };
+  if (words.length > 0) return { words, small: `${time} Boshlasang, qolgani oson.` };
   return { words: [h("em", null, String(left.length)), " qadam qoldi"], small: `${left.map(({ id }) => TASK_NAMES[id]).join(", ")}. ${time}` };
 }
 
@@ -134,7 +132,6 @@ function appOffer(view) {
 
 /** Let the miner show what has been finished since the learner last looked. */
 function playWaiting(view, deckId) {
-  if (isStageOpen()) return;
   mineScene.play({
     read: () => mineToday().mine,
     save: (mine) => saveMine(deckId, mine),

@@ -49,6 +49,28 @@ async function open(body, token, signal) {
   return response;
 }
 
+const DESK_MS = 25_000;
+
+/**
+ * What the superadmin does with the keys the teacher works with; see backend/tutor/keydesk.js.
+ * @param {{ do: string, id?: number, on?: boolean, label?: string, key?: string }} keys
+ * @returns {Promise<object>} the keys as they stand
+ * @throws {ApiError}
+ */
+export async function askAboutKeys(keys) {
+  const quiet = new AbortController();
+  const timer = setTimeout(() => quiet.abort(), DESK_MS);
+  try {
+    const response = await withToken((token) => open({ keys }, token, quiet.signal));
+    const { data } = await response.json();
+    return data;
+  } catch (error) {
+    throw error instanceof ApiError ? error : new ApiError("unavailable");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * One turn of the talk.
  * @param {object} body            see backend/tutor/server.js, readRequest

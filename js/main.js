@@ -21,6 +21,7 @@ import { renderHome } from "./views/home.js";
 import { renderLessons } from "./views/lessons.js";
 import { renderLogin } from "./views/login.js";
 import { renderModePick } from "./views/modepick.js";
+import { ownLine, refreshOwnRow } from "./views/ownrow.js";
 import { renderPanel } from "./views/panel.js";
 import { renderProgress } from "./views/progress.js";
 import { renderSettings } from "./views/settings.js";
@@ -58,10 +59,13 @@ const TYPING_TAGS = Object.freeze(["INPUT", "TEXTAREA", "SELECT"]);
 
 let loadError = "";
 let isRenderQueued = false;
-let isStoreStarted = false;
+let storeStart = null; // the one start of the store: whoever needs it waits for the same one
+let areLessonsStarted = false;
 /** The part of the app and the address the view was last drawn for. */
 let shownGate = "";
 let shownHash = "";
+/** What the chooser or the panel said of the person's own study when it was last drawn. */
+let shownOwnLine = "";
 
 const byId = (id) => document.getElementById(id);
 const tabBar = createTabBar(byId("tabs"), (name) => { location.hash = name; });
@@ -116,6 +120,7 @@ function renderView() {
     renderLogin(view, enter);
     return;
   }
+  shownOwnLine = ownLine();
   if (where === GATE.pick) {
     renderModePick(view, (mode) => {
       chooseMode(mode);
@@ -173,6 +178,14 @@ function requestRender() {
   });
 }
 
+/** The chooser and the panel show one line of the learner's progress: only a change of it is drawn there. */
+function onProgress() {
+  const where = gate();
+  if (where === GATE.staff && refreshOwnRow()) return;
+  const isLineOnly = where === GATE.pick || where === GATE.staff;
+  if (!isLineOnly || ownLine() !== shownOwnLine) requestRender();
+}
+
 /** What the Mac reminders need to know; null while nothing is loaded yet. */
 function reminderSnapshot() {
   const state = getState();
@@ -200,11 +213,20 @@ const page = Object.freeze({
   },
 });
 
-/** Load the learner's progress: the signed-in account's, or this device's when the app has no accounts. */
-async function startStore() {
-  if (isStoreStarted) return;
-  isStoreStarted = true;
-  await init(signedIn() ? { collection: remoteCollection(api, page), localKey: localKey() } : null);
+/**
+ * Load the learner's progress: the signed-in account's, or this device's when
+ * the app has no accounts. For the panel too: a teacher's own results are shown
+ * there, and answers still waiting on this device go out from there.
+ */
+function startStore() {
+  storeStart ??= init(signedIn() ? { collection: remoteCollection(api, page), localKey: localKey() } : null);
+  return storeStart;
+}
+
+async function startLessons() {
+  await startStore();
+  if (areLessonsStarted) return;
+  areLessonsStarted = true;
   startReports();
   render();
   // Reminders are an extra of the installed app; the lessons never depend on them.
@@ -215,21 +237,25 @@ async function startStore() {
 async function enter() {
   render();
   const where = gate();
-  if (where === GATE.login || where === GATE.pick) return;
+  if (where === GATE.login) return;
+  if (where === GATE.pick) {
+    await startStore();
+    return;
+  }
   if (signedIn()) {
     // A teacher may have renamed the account or moved it to another group.
     refreshAccount().then(requestRender, () => {
       // Offline: what this device remembers is shown. A session that has ended reloads the page by itself.
     });
   }
-  if (where === GATE.staff) await loadOverview();
-  else await startStore();
+  if (where === GATE.staff) await Promise.all([startStore(), loadOverview()]);
+  else await startLessons();
 }
 
 async function boot() {
   // First of all: the offline copy must come to be even if something below fails.
   prepareOffline(requestRender);
-  subscribe(requestRender);
+  subscribe(onProgress);
   onStaffChange(requestRender);
   onWalletChange(requestRender);
   onTeachersKnow(requestRender);
@@ -253,12 +279,12 @@ async function boot() {
       requestRender();
       return;
     }
-    if (!isStoreStarted) return;
+    if (!storeStart) return;
     saveLocalNow();
     flushNow();
   });
   window.addEventListener("pagehide", () => {
-    if (isStoreStarted) saveLocalNow();
+    if (storeStart) saveLocalNow();
   });
   warmUp();
   render();

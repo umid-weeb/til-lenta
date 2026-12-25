@@ -23,7 +23,8 @@ export const BACKLOG = Object.freeze({
 });
 const BACKLOG_HARD_QUOTA = 5;
 const FREEZE_EVERY = 7;
-const FREEZE_MAX = 2;
+/** The most spare days one can hold. */
+export const FREEZE_MAX = 2;
 
 export function quotaForLevel(level, mode = "plan") {
   const ramp = RAMPS[mode] ?? RAMPS.plan;

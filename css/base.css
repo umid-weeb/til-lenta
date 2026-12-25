@@ -21,7 +21,7 @@ body {
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
-a { color: var(--ruby-text); text-underline-offset: 0.18em; text-decoration-thickness: 1.5px; }
+a { color: var(--indigo); text-underline-offset: 0.18em; text-decoration-thickness: 1.5px; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
 [hidden] { display: none !important; }
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {

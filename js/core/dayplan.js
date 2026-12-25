@@ -9,6 +9,15 @@ import { nextInTrack } from "./day.js";
 
 export const TASK = Object.freeze({ review: "review", learn: "learn", grammar: "grammar", dialog: "dialog", build: "build", night: "night" });
 
+export const TASK_NAMES = Object.freeze({
+  [TASK.review]: "Takrorlash",
+  [TASK.learn]: "Yangi so'zlar",
+  [TASK.grammar]: "Grammatika",
+  [TASK.dialog]: "Dialog",
+  [TASK.build]: "Gap yig'ish",
+  [TASK.night]: "Tungi takror",
+});
+
 /** The sentence drill joins the day's tasks once there are words to build from. */
 export const BUILD_FROM_WORDS = 5;
 

@@ -69,5 +69,6 @@ export function diamondGift(account, redraw) {
       status,
       h("button", { class: "btn block line", type: "submit" }, "Olmos berish"),
     ),
+    { mark: "plus", dye: "blue" },
   );
 }

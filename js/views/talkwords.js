@@ -22,7 +22,10 @@ function whenChanged(seenOf, paint) {
   };
 }
 
-/** The teacher's words: three lines, the rest after a press. */
+/** Words of more letters than this are an explanation, and set smaller. */
+const LONG_FROM = 130;
+
+/** The teacher's words: a few lines, the rest after a press. */
 export function teacherBubble(mode) {
   const text = h("p", { class: "speech-text" });
   const more = h("button", { class: "speech-more", type: "button", "aria-expanded": "false", "aria-label": "Gapni to'liq ko'rsatish" }, icon("chevronRight", { size: "sm" }));
@@ -46,9 +49,28 @@ export function teacherBubble(mode) {
       setOpen(false);
       bubble.hidden = say === "";
       text.textContent = say;
+      text.classList.toggle("long", say.length > LONG_FROM);
       if (say === "") return;
       measure();
       restart(bubble);
+    }),
+  };
+}
+
+/** The topic of the talk, and how much of it has been explained. */
+export function topicLine() {
+  const title = h("b", { class: "topic-title" });
+  const steps = h("span", { class: "topic-steps", role: "img" });
+  const node = h("p", { class: "talk-topic" }, icon("book", { size: "sm" }), h("span", { class: "sr-only" }, "Mavzu: "), title, steps);
+  node.style.visibility = "hidden"; // its place is kept: the drawing does not shrink when the topic comes
+  return {
+    node,
+    paint: whenChanged(({ topic }) => [topic?.title, topic?.at], ({ topic }) => {
+      node.style.visibility = topic ? "" : "hidden";
+      if (!topic) return;
+      title.textContent = topic.title;
+      steps.setAttribute("aria-label", `${topic.of} qismdan ${topic.at} tasi tushuntirildi`);
+      mount(steps, Array.from({ length: topic.of }, (_, at) => h("i", { class: at < topic.at ? "done" : "" })));
     }),
   };
 }

@@ -4,7 +4,7 @@
 // A report holds facts with the study day they belong to and never the word
 // "today": it may be read days after it was written.
 
-import { DAY_FULL, DAY_MIN, DAY_NONE, computeStreak } from "./plan.js";
+import { DAY_FULL, DAY_MIN, DAY_NONE, FREEZE_MAX, computeStreak } from "./plan.js";
 import { isMastered } from "./srs.js";
 
 export const SUMMARY_VERSION = 1;
@@ -33,7 +33,10 @@ export function buildSummary(deck, saved) {
     .map(Number)
     .filter((day) => (days[day].a ?? 0) > 0 || (days[day].st ?? DAY_NONE) >= DAY_MIN);
   const last = active.length > 0 ? Math.max(...active) : null;
-  // The streak as it stood on the last day something was done.
+  // The last day that counts for a streak: a day of a few answers does not. The spare days in hand are those of that day.
+  const counted = active.filter((day) => (days[day].st ?? DAY_NONE) >= DAY_MIN);
+  const at = counted.length > 0 ? Math.max(...counted) : null;
+  const spare = at === null ? 0 : computeStreak(days, at).freezes;
   const streak = last === null ? { streak: 0, best: 0 } : computeStreak(days, last);
   const recent = active.filter((day) => day > last - SUMMARY_DAYS);
   return {
@@ -43,12 +46,28 @@ export function buildSummary(deck, saved) {
     learned: learned.length,
     mastered: learned.filter((word) => isMastered(cards[word.id])).length,
     last,
+    at,
     streak: streak.streak,
+    spare,
     best: streak.best,
     days: Object.fromEntries(recent.map((day) => [day, [days[day].st ?? DAY_NONE, days[day].n ?? 0, days[day].a ?? 0]])),
     lessons: size(tracks.g),
     dialogs: size(tracks.d),
   };
+}
+
+/** Below this a share is given with one decimal: five words of a thousand are half a percent, not nothing. */
+const FINE_SHARE = 10;
+const SMALLEST_SHARE = 0.1;
+
+function roundShare(percent) {
+  if (percent <= 0) return 0;
+  return percent < FINE_SHARE ? Math.max(SMALLEST_SHARE, Math.round(percent * 10) / 10) : Math.round(percent);
+}
+
+/** A share as it is written in Uzbek: "0,5%". @param {number} percent @returns {string} */
+export function percentText(percent) {
+  return `${String(percent).replace(".", ",")}%`;
 }
 
 const whole = (value) => (Number.isInteger(value) && value >= 0 ? Math.min(value, MAX_COUNT) : 0);
@@ -75,6 +94,18 @@ const NEVER = Object.freeze({
 });
 
 /**
+ * The days in a row on study day `today`: a day without study ends them unless
+ * a spare day covers it, and today is not over yet.
+ */
+function streakOn(summary, last, today, limit) {
+  // A report from before the spare days were told: only yesterday's streak is still alive.
+  const isOld = !Number.isInteger(summary.at);
+  const missed = today - (isOld ? last : Math.min(summary.at, limit)) - 1;
+  const spare = isOld ? 0 : Math.min(whole(summary.spare), FREEZE_MAX);
+  return missed <= spare ? whole(summary.streak) : 0;
+}
+
+/**
  * A learner's report as it reads on study day `today`. Reports are written by
  * learners' devices: every number is checked before it is shown, and a day
  * that had not come yet when the backend received the report is not believed.
@@ -96,9 +127,8 @@ export function readSummary(summary, today, writtenAt = null) {
     total,
     learned,
     mastered: Math.min(whole(summary.mastered), learned),
-    percent: total > 0 ? Math.round((100 * learned) / total) : 0,
-    // A day without study ends a streak; yesterday's is still alive until today is over.
-    streak: last >= today - 1 ? whole(summary.streak) : 0,
+    percent: total > 0 ? roundShare((100 * learned) / total) : 0,
+    streak: streakOn(summary, last, today, limit),
     best: whole(summary.best),
     daysAgo: Math.max(0, today - last),
     newToday: entry[1] ?? 0,
@@ -124,6 +154,6 @@ export function readRoster(students, today) {
 export function groupTotals(roster) {
   const done = roster.filter(({ report }) => report.state === TODAY.full || report.state === TODAY.min).length;
   const started = roster.filter(({ report }) => report.state === TODAY.started).length;
-  const percent = roster.length > 0 ? Math.round(roster.reduce((sum, { report }) => sum + report.percent, 0) / roster.length) : 0;
+  const percent = roster.length > 0 ? roundShare(roster.reduce((sum, { report }) => sum + report.percent, 0) / roster.length) : 0;
   return { count: roster.length, done, started, missing: roster.length - done - started, percent };
 }
