@@ -20,17 +20,15 @@ const WISHES = Object.freeze({ channelCount: 1, echoCancellation: true, noiseSup
 
 /** Why nothing was recorded: "denied", "taken" (in use by another app), "missing" (no microphone or no way to record) or "quiet". */
 export class RecordError extends Error {
-  /** @param {boolean} isSystem  refused by the phone itself, which has not given the browser its microphone */
-  constructor(code, { isSystem = false } = {}) {
+  constructor(code) {
     super(code);
     this.name = "RecordError";
     this.code = code;
-    this.isSystem = isSystem;
   }
 }
 
-function refusalOf({ name, message = "" }) {
-  if (REFUSED.includes(name)) return new RecordError("denied", { isSystem: /system/i.test(message) });
+function refusalOf({ name }) {
+  if (REFUSED.includes(name)) return new RecordError("denied");
   return new RecordError(UNREADABLE.includes(name) ? "taken" : "missing");
 }
 

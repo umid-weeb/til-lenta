@@ -4,7 +4,6 @@
 import { createPress } from "../core/listening.js";
 import { h } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
-import { isSheetOpen } from "../lib/sheet.js";
 
 /** Space belongs to these when they are focused: it types in them, or presses them. */
 const OWNS_SPACE = "button, a, summary, input, textarea, select";
@@ -13,12 +12,7 @@ const OWNS_SPACE = "button, a, summary, input, textarea, select";
 function spaceKey(node, press) {
   return (event) => {
     const focused = document.activeElement;
-    if (event.code !== "Space") return;
-    if (isSheetOpen()) { // the key belongs to the panel, but a press that began before it ends here
-      if (event.type === "keyup") press.up();
-      return;
-    }
-    if (focused !== node && focused?.matches(OWNS_SPACE)) return;
+    if (event.code !== "Space" || (focused !== node && focused?.matches(OWNS_SPACE))) return;
     event.preventDefault();
     if (event.repeat) return;
     if (event.type === "keydown") press.down();

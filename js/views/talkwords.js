@@ -134,25 +134,25 @@ export function learnerWords(onListen) {
   };
 }
 
-function problemCard(code, { onSend, onMicHelp }) {
+function problemCard(code, { onSend, onListenAgain }) {
   const { text, retry } = problemOf(code);
   return h(
     "div",
     { class: "to-say problem", role: "alert" },
     h("p", { class: "grow small" }, text),
-    retry ? h("button", { class: "btn sm line", type: "button", onclick: retry === RETRY.send ? onSend : onMicHelp }, retry === RETRY.send ? "Qayta urinish" : "Yoqish") : null,
+    retry ? h("button", { class: "btn sm line", type: "button", onclick: retry === RETRY.send ? onSend : onListenAgain }, "Qayta urinish") : null,
   );
 }
 
 /** Above the microphone: the phrase to say or what is asked, or in its place what went wrong. */
-export function helpCard({ onRepeat, onSend, onMicHelp, onLeave }) {
+export function helpCard({ onRepeat, onSend, onListenAgain, onLeave }) {
   const node = h("div", { class: "help-slot" });
   return {
     node,
     paint: whenChanged(({ phrase, problem, card }) => [phrase, problem, card], ({ phrase, problem, card, time }) => {
       if (problem === TIME_UP) mount(node, overCard(time, onLeave));
       else if (problem === SPENT) mount(node, spentCard(onLeave));
-      else if (problem) mount(node, problemCard(problem, { onSend, onMicHelp }));
+      else if (problem) mount(node, problemCard(problem, { onSend, onListenAgain }));
       else if (phrase) mount(node, phraseCard(phrase, card, onRepeat));
       else mount(node, card && card.kind !== "live" ? taskCard(card, onRepeat) : null);
     }),

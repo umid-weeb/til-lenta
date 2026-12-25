@@ -1,13 +1,13 @@
-// The browser's leave to use the microphone: whether it is there, asking for
-// it, and noticing when it is given in the settings. A browser puts its question
-// only over the page and closes it as it likes, so it is asked for before a
-// talk, by a press of its own, and not while the talk button is held down.
+// The browser's leave to use the microphone. The question is the browser's own;
+// it is brought up by the tap that begins a talk, and not while the talk button
+// is held down, where the finger that goes to answer it would end the recording.
 
-import { NEED, isAppleBrowser, needOf } from "../core/micstate.js";
-import { canRecord, openMicrophone, setAudioSession } from "./recorder.js";
+import { hasToAsk, isAppleBrowser } from "../core/micstate.js";
+import { openMicrophone } from "./recorder.js";
 
 const WORKED_KEY = "til-lenta:mic-ok";
-const MAY_ASK_AGAIN = Object.freeze([NEED.ask, NEED.nothing]);
+/** The teacher does not wait longer than this for an answer to the question. */
+const ANSWER_MS = 8_000;
 
 function readWorked() {
   try {
@@ -30,13 +30,6 @@ export function createMicPermission() {
   let status = null; // the browser's own, which changes by itself
   let isProven = false; // one has opened, and nothing has changed since: that is believed before what the browser says of itself
   let isRefused = false; // where the browser does not tell
-  const listeners = new Set();
-  const tell = () => { for (const listener of [...listeners]) listener(); };
-
-  const need = () => (isProven ? NEED.nothing : needOf({
-    canRecord: canRecord(), state: status?.state ?? (isRefused ? "denied" : ""),
-    hasWorked: readWorked(), isApple: isAppleBrowser(navigator.userAgent ?? ""),
-  }));
 
   /** A microphone has opened: nobody has to be asked any more. */
   function noteOpened() {
@@ -50,8 +43,22 @@ export function createMicPermission() {
     isRefused = !status;
   }
 
+  /** @returns {Promise<string>} what went wrong, "" for nothing */
+  async function ask(onReleased) {
+    try {
+      const stream = await openMicrophone();
+      stream.getTracks().forEach((track) => track.stop());
+      noteOpened();
+      return "";
+    } catch ({ code = "missing" }) {
+      if (code === "denied") noteRefused();
+      return code;
+    } finally {
+      onReleased();
+    }
+  }
+
   return {
-    need,
     noteOpened,
     noteRefused,
     /** Whether the browser may put its question when a microphone is opened now. */
@@ -62,38 +69,22 @@ export function createMicPermission() {
       if (status) return;
       try {
         status = await navigator.permissions.query({ name: "microphone" });
-        status.addEventListener("change", () => {
-          isProven = false;
-          tell();
-        });
+        status.addEventListener("change", () => { isProven = false; });
       } catch {
         status = null; // an older browser: what is known is what has happened here
       }
     },
 
-    /** @returns {() => void} stops telling */
-    onChange(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-
     /**
-     * Have the browser put its question; to be called inside a press.
-     * @returns {Promise<{ code: string, isSystem: boolean, canAskAgain: boolean } | null>} what went wrong, null for nothing
+     * Have the browser put its question, if it has one; to be called inside a press.
+     * @param {{ onReleased?: () => void, waitMs?: number }} [setup]  onReleased: the microphone has been let go, maybe after the wait
+     * @returns {Promise<string>} a code of core/problems.js, "" when there is nothing to wait for
      */
-    async ask() {
-      try {
-        const stream = await openMicrophone();
-        stream.getTracks().forEach((track) => track.stop());
-        noteOpened();
-        return null;
-      } catch (error) {
-        const { code = "missing", isSystem = false } = error;
-        if (code === "denied") noteRefused();
-        return { code, isSystem, canAskAgain: code === "denied" && !isSystem && status !== null && MAY_ASK_AGAIN.includes(need()) };
-      } finally {
-        setAudioSession("auto");
-      }
+    async beforeTalk({ onReleased = () => {}, waitMs = ANSWER_MS } = {}) {
+      const state = status?.state ?? (isRefused ? "denied" : "");
+      if (isProven || !hasToAsk({ state, hasWorked: readWorked(), isApple: isAppleBrowser(navigator.userAgent ?? "") })) return "";
+      const late = new Promise((resolve) => { setTimeout(resolve, waitMs, ""); });
+      return Promise.race([ask(onReleased), late]);
     },
   };
 }

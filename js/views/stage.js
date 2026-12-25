@@ -4,7 +4,6 @@
 import { stopSpeaking } from "../audio.js";
 import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
-import { isSheetOpen } from "../lib/sheet.js";
 
 export const STAGE_CLOSED_EVENT = "stage:closed";
 const COMBO_VISIBLE_FROM = 3;
@@ -38,7 +37,7 @@ export function isStageOpen() {
 function stageKeys({ root, foot, close }) {
   return (event) => {
     // A held key must not answer the next screen as well.
-    if (event.repeat || isSheetOpen()) return; // a panel over the stage has the keys to itself
+    if (event.repeat) return;
     if (event.key === "Escape") {
       close();
       return;

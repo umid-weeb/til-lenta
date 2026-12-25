@@ -45,10 +45,10 @@ function hintText(talk) {
  * @param {"kind" | "strict" | "joker"} mode
  * @param {{
  *   onStart: () => void, onFinish: () => void, onGiveUp: () => void, isActive: () => boolean,
- *   onRepeat: (phrase: { ru: string }) => void, onSend: () => void, onMicHelp: () => void, onLeave: () => void, level: () => number,
+ *   onRepeat: (phrase: { ru: string }) => void, onSend: () => void, onListenAgain: () => void, onLeave: () => void, level: () => number,
  * }} actions
  */
-export function talkScreen(mode, { onRepeat, onSend, onMicHelp, onLeave, level, ...pressing }) {
+export function talkScreen(mode, { onRepeat, onSend, onListenAgain, onLeave, level, ...pressing }) {
   const face = tutorFace(mode, FIRST_FACES[mode]);
   blinking(face);
   const status = h("p", { class: "sr-only", role: "status" });
@@ -62,7 +62,7 @@ export function talkScreen(mode, { onRepeat, onSend, onMicHelp, onLeave, level, 
     retry();
     mic.node.focus({ preventScroll: true });
   };
-  const help = helpCard({ onRepeat, onSend: thenMic(onSend), onMicHelp, onLeave });
+  const help = helpCard({ onRepeat, onSend: thenMic(onSend), onListenAgain: thenMic(onListenAgain), onLeave });
   const wave = silkWave();
   const motion = voiceMotion({ face, ring: mic.ring, wave, level });
   const dock = h("div", { class: "dock" }, wave.left, mic.node, wave.right, h("i", { class: "shuttle", "aria-hidden": "true" }));
