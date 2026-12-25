@@ -4,10 +4,13 @@ import { ROLE } from "../account.js";
 import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { change, findTeacher, staffState } from "../staff.js";
+import { diamondGift } from "./diamondgift.js";
 import { attempt, backLink, displayName, errorText, field, givenPasswordField, makePassword, statusLine } from "./forms.js";
 import { handoverCard, showCredentials } from "./handover.js";
 import { manageAccount } from "./manage.js";
+import { pageHead } from "./pagehead.js";
 import { listSkeleton } from "./panel.js";
+import { talkLimitFor } from "./talklimit.js";
 
 const emptyDraft = () => ({ isOpen: false, name: "", username: "", password: "" });
 
@@ -62,18 +65,19 @@ function newTeacher(isFirst, redraw) {
 function renderList(view) {
   const redraw = () => renderList(view);
   const { overview, error } = staffState();
-  const heading = h("header", { class: "stack tight" }, h("h1", { class: "display" }, "Ustozlar"), h("p", { class: "muted small" }, "Ustoz o'z guruhlarini ochadi, o'quvchi qo'shadi va ularning natijasini ko'radi."));
+  const heading = (...children) => pageHead({ title: "Ustozlar", note: "Ustoz o'z guruhlarini ochadi, o'quvchi qo'shadi va ularning natijasini ko'radi." }, children);
   if (!overview) {
-    mount(view, heading, error ? h("div", { class: "banner bad", role: "alert" }, errorText(error)) : listSkeleton());
+    mount(view, heading(error ? h("div", { class: "banner bad paper", role: "alert" }, errorText(error)) : listSkeleton()));
     return;
   }
   mount(
     view,
-    heading,
-    handoverCard(redraw),
-    overview.teachers.length > 0
-      ? h("section", { class: "people", "aria-label": "Ustozlar" }, overview.teachers.map(teacherRow))
-      : h("div", { class: "empty" }, h("p", { class: "title sm" }, "Hali ustoz yo'q"), h("p", { class: "muted" }, "Ustoz qo'sh: unga username va parol beriladi, u o'z guruhlarini o'zi ochadi.")),
+    heading(
+      handoverCard(redraw),
+      overview.teachers.length > 0
+        ? h("section", { class: "people", "aria-label": "Ustozlar" }, overview.teachers.map(teacherRow))
+        : h("div", { class: "empty paper" }, h("p", { class: "title sm" }, "Hali ustoz yo'q"), h("p", { class: "muted" }, "Ustoz qo'sh: unga username va parol beriladi, u o'z guruhlarini o'zi ochadi.")),
+    ),
     newTeacher(overview.teachers.length === 0, redraw),
   );
 }
@@ -83,7 +87,7 @@ function renderTeacher(view, teacherId) {
   const teacher = findTeacher(teacherId);
   if (!teacher) {
     const text = staffState().overview ? "Bu ustoz topilmadi." : "Yuklanmoqda…";
-    mount(view, backLink("Ustozlar", "ustozlar"), h("p", { class: "muted" }, text));
+    mount(view, pageHead({ title: "Ustozlar", back: backLink("Ustozlar", "ustozlar"), note: text }));
     return;
   }
   const groups = staffState().overview.groups.filter((group) => group.teacher.id === teacherId);
@@ -96,17 +100,15 @@ function renderTeacher(view, teacherId) {
     );
   mount(
     view,
-    backLink("Ustozlar", "ustozlar"),
-    h(
-      "header",
-      { class: "stack tight" },
-      h("h1", { class: "title lg" }, displayName(teacher)),
-      h("p", { class: "muted small" }, `@${teacher.username}${teacher.disabled ? " · bloklangan" : ""}`),
+    pageHead(
+      { title: displayName(teacher), isName: true, back: backLink("Ustozlar", "ustozlar"), note: `@${teacher.username}${teacher.disabled ? " · bloklangan" : ""}` },
+      handoverCard(redraw),
+      groups.length > 0
+        ? h("section", { class: "people", "aria-label": "Guruhlari" }, groups.map(groupRow))
+        : h("div", { class: "empty paper" }, h("p", { class: "muted" }, "Bu ustozda hali guruh yo'q.")),
     ),
-    handoverCard(redraw),
-    groups.length > 0
-      ? h("section", { class: "people", "aria-label": "Guruhlari" }, groups.map(groupRow))
-      : h("p", { class: "muted" }, "Bu ustozda hali guruh yo'q."),
+    diamondGift(teacher, redraw),
+    talkLimitFor(teacher, redraw),
     manageAccount(teacher, {
       redraw,
       afterDelete: "ustozlar",

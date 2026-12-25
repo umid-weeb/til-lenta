@@ -2,6 +2,8 @@
 // changes it. Pure: the screen only draws what is here.
 
 import { FIRST_FACES } from "./cast.js";
+import { isUp, readTime } from "./talktime.js";
+import { readWallet } from "./wallet.js";
 
 export const PHASE = Object.freeze({
   opening: "opening", // the microphone is being opened
@@ -20,7 +22,7 @@ const CLOSE = "close";
 const WRONG = "wrong";
 
 export function newTalk(mode, face) {
-  return { mode, face, phase: PHASE.thinking, heard: "", say: "", phrase: null, verdict: "none", own: "", fix: null, level: 0, right: 0, left: null, problem: "", history: [] };
+  return { mode, face, phase: PHASE.thinking, heard: "", say: "", phrase: null, verdict: "none", own: "", fix: null, level: 0, right: 0, left: null, time: null, wallet: null, isOver: false, problem: "", history: [] };
 }
 
 const withLine = (history, who, text) => (text ? [...history, { who, text }].slice(-HISTORY) : history);
@@ -32,6 +34,12 @@ function fixOf({ fix, verdict, own, judged, phrase }) {
   return right ? { ru: right, uz: phrase?.ru === right ? phrase.uz : "", why: "" } : null;
 }
 
+/** The diamonds after this answer, and when they were counted; null from a server that has none. */
+function walletOf(event) {
+  const wallet = readWallet(event.wallet);
+  return wallet && { ...wallet, at: event.at };
+}
+
 /** What a line from the server changes. */
 export function onEvent(talk, event) {
   switch (event.type) {
@@ -41,7 +49,7 @@ export function onEvent(talk, event) {
       return {
         ...talk,
         phase: PHASE.reacting,
-        say: event.say, phrase: event.phrase, verdict: event.verdict, own: event.own ?? "", fix: fixOf(event), face: event.face, level: event.level, left: event.left,
+        say: event.say, phrase: event.phrase, verdict: event.verdict, own: event.own ?? "", fix: fixOf(event), face: event.face, level: event.level, left: event.left, time: readTime(event.time, event.at), wallet: walletOf(event),
         right: talk.right + (isRight(event) ? 1 : 0),
         history: withLine(talk.history, "tutor", event.say),
       };
@@ -58,8 +66,19 @@ const TEACHER_BUSY = Object.freeze([PHASE.thinking, PHASE.reacting, PHASE.speaki
 const calmed = ({ mode, face }) => (PASSING.includes(face) ? FIRST_FACES[mode] : face);
 
 export const toPhase = (talk, phase) => ({ ...talk, phase, problem: "", face: TEACHER_BUSY.includes(phase) ? talk.face : calmed(talk) });
+/** The time for one sitting is used up: this talk is over, whatever is pressed. */
+export const TIME_UP = "talk_over";
+/** So it is when the last diamond has been spent. */
+export const SPENT = "no_diamonds";
+const ENDINGS = Object.freeze([TIME_UP, SPENT]);
+
+/** Why the talk cannot go on after this answer; "" when it can. */
+export const endOf = ({ wallet, time }) => (wallet?.seconds === 0 ? SPENT : isUp(time) ? TIME_UP : "");
 /** @param {string} problem  a code of core/problems.js */
-export const withProblem = (talk, problem) => ({ ...toPhase(talk, PHASE.idle), problem });
+export const withProblem = (talk, problem) => ({ ...toPhase(talk, PHASE.idle), problem, isOver: talk.isOver || ENDINGS.includes(problem) });
+
+/** The teacher's words are over, heard out or cut short: the learner's turn, unless nothing is left to talk with. */
+export const settled = (talk) => (endOf(talk) ? withProblem(talk, endOf(talk)) : toPhase(talk, PHASE.idle));
 
 /** Did the learner say the phrase they were asked for, or a Russian sentence of their own? Only such turns count as an answer of the day. */
 export const isAttempt = ({ verdict, own }) => verdict === RIGHT || verdict === CLOSE || Boolean(own);

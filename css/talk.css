@@ -6,6 +6,10 @@
 .talk-stage .stage-body { overflow: visible; }
 .talk-stage .stage-foot > * { animation: none; }
 .talk-stage .combo { display: none; }
+/* The time that is left. The figures keep their width, so the progress beside them does not twitch every second. */
+.talk-clock { flex: none; display: flex; align-items: center; gap: var(--s1); min-width: 4.6em; justify-content: flex-end; color: var(--ink-2); font-size: var(--t-sm); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.talk-clock .pic { width: 21px; margin-right: 2px; }
+.talk-clock.low { color: var(--ruby-text); }
 .talk { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--s2); }
 .talk-face { flex: 1 1 0; min-height: 64px; max-height: min(46dvh, 460px); margin-top: auto; }
 
@@ -26,7 +30,7 @@
 .speech:has(.speech-more:not([hidden])) { cursor: pointer; }
 .speech:has(.speech-more:not([hidden])) .speech-text { padding-right: 22px; }
 /* Opened, it grows upwards over the drawing: what stands below keeps its place. */
-.speech.open { inset: auto 0 0; z-index: 2; background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--talk-dye), var(--lift); transform-origin: 50% 100%; animation: grow-in var(--calm) var(--swift); }
+.speech.open { inset: auto 0 0; z-index: 2; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--talk-dye), var(--lift); transform-origin: 50% 100%; animation: grow-in var(--calm) var(--swift); }
 .speech.open::before { display: none; }
 .speech.open .speech-text { display: block; max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; }
 .speech.open .speech-more svg.ico { transform: rotate(90deg); }
@@ -47,7 +51,7 @@
 .correction {
   position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 3; display: flex; flex-direction: column; gap: var(--s2); width: min(100%, 350px); padding: var(--s3) var(--s4);
   max-height: calc(var(--room) - env(safe-area-inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain;
-  border-radius: var(--r-bubble); background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--line-strong), var(--lift); transform-origin: 100% 100%; animation: grow-in 200ms var(--swift);
+  border-radius: var(--r-bubble); background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line-strong), var(--lift); transform-origin: 100% 100%; animation: grow-in 200ms var(--swift);
 }
 .correction :is(.as-said, .as-right) { display: flex; align-items: center; gap: var(--s2); overflow-wrap: anywhere; }
 .correction .as-said { color: var(--ink-2); }
@@ -84,7 +88,7 @@
 /* The learner weaves in all four dyes, the teacher in their own. */
 .dock[data-phase="listening"] .strand { opacity: 1; }
 .dock[data-phase="speaking"] .strand { opacity: 1; background: var(--talk-dye); }
-.dock[data-phase="thinking"] .strand { opacity: 0.28; }
+.dock:is([data-phase="thinking"], [data-phase="over"]) .strand { opacity: 0.28; }
 /* While the teacher thinks, the shuttle runs along the stitches and behind the button. */
 .shuttle { position: absolute; z-index: 0; top: 50%; left: 0; right: 0; height: 6px; margin-top: -3px; opacity: 0; transition: opacity var(--calm); pointer-events: none; }
 .shuttle::after { content: ""; position: absolute; left: 0; width: 34px; height: 6px; border-radius: 3px; background: var(--saffron); }
@@ -92,7 +96,7 @@
 @keyframes shuttle-run { from { transform: none; } to { transform: translateX(calc(100% - 34px)); } }
 
 .mic {
-  position: relative; z-index: 1; display: grid; place-items: center; width: 112px; height: 112px; border-radius: 50%; background: var(--ground);
+  position: relative; z-index: 1; display: grid; place-items: center; width: 112px; height: 112px; border-radius: 50%; background: var(--paper);
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .mic-face { position: relative; display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; background: var(--ruby); color: var(--on-ruby); transition: transform 160ms var(--swift), background-color var(--quick); }
@@ -102,8 +106,8 @@
 .mine.no:active { transform: var(--pressed); }
 .dock[data-phase="listening"] .mic-ring { border-color: var(--saffron); transition: border-color var(--calm); }
 .dock[data-phase="listening"] .mic-face { transform: var(--pressed); }
-.dock[data-phase="thinking"] .mic { cursor: default; }
-.dock:is([data-phase="thinking"], [data-phase="opening"]) .mic-face { background: var(--undyed); color: var(--ink-2); }
+.dock:is([data-phase="thinking"], [data-phase="over"]) .mic { cursor: default; }
+.dock:is([data-phase="thinking"], [data-phase="opening"], [data-phase="over"]) .mic-face { background: var(--undyed); color: var(--ink-2); }
 .dock:is([data-phase="reacting"], [data-phase="speaking"]) .mic-face { background: var(--undyed); color: var(--ink); }
 .mic:focus-visible { outline-offset: 0; }
 .talk-hint { text-align: center; min-height: 1.45em; }

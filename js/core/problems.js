@@ -10,6 +10,9 @@ export const RETRY = Object.freeze({
 export const PROBLEMS = Object.freeze({
   slow_down: { text: "Shoshilma, bir daqiqa nafas ol. Keyin davom etamiz.", retry: RETRY.send },
   day_limit: { text: "Bugungi suhbat tugadi. Ertaga yana gaplashamiz.", retry: null },
+  talk_over: { text: "Vaqting tugadi. Dam ol, keyin yana gaplashamiz.", retry: null },
+  no_diamonds: { text: "Olmoslaring tugadi. Bugungi vazifalarni tugat, yana olmos olasan.", retry: null },
+  full_today: { text: "Bugun ustoz hammaga ulgurmadi. Ertaga yana gaplashamiz.", retry: null },
   busy: { text: "Ustoz hozir band. Bir daqiqadan keyin qayta urin.", retry: RETRY.send },
   not_ready: { text: "Ustoz hali ulanmagan. Birozdan keyin kirib ko'r.", retry: null },
   offline: { text: "Internet uzildi. Kelishi bilan gapingni o'zim yuboraman.", retry: RETRY.send },

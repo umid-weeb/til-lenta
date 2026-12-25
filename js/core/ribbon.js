@@ -1,6 +1,5 @@
-// The woven ribbon of days: which stripe each day gets. It is drawn on the
-// learner's home screen, as the calendar, and from a short report in the
-// teacher's lists.
+// The ribbon of days: what each day in a row came to. The calendar is drawn
+// from it, and a week in the teacher's lists from a short report.
 
 import { DAY_FULL, DAY_MARK, DAY_NONE, streakSteps } from "./plan.js";
 
@@ -12,15 +11,14 @@ export const STRIPE = Object.freeze({
   miss: "miss", // missed
   started: "started", // some answers, not enough (known from a teacher's report only)
   open: "open", // today, nothing counted yet
-  ahead: "ahead", // not woven: still to come, or before the first study day
+  ahead: "ahead", // still to come, or before the first study day
 });
 
 /**
  * How a day's state in a teacher's report (see core/summary.js) is drawn.
- * "never" stands for a day of somebody who has not begun: bare warp, not a missed day.
+ * "never" stands for a day of somebody who has not begun: an empty mark, not a missed day.
  */
 const REPORT_STRIPES = Object.freeze({ full: STRIPE.full, min: STRIPE.min, started: STRIPE.started, never: STRIPE.ahead });
-const WOVEN = Object.freeze([STRIPE.full, STRIPE.min, STRIPE.knot]);
 
 function stripeOf(step, status) {
   if (step.mark === DAY_MARK.frozen) return STRIPE.frozen;
@@ -56,21 +54,9 @@ export function ribbon({ days, today, todayStatus, length, start }) {
   });
 }
 
-/** Which day of studying today is: 1 on the first day, counted from the first day studied. */
-export function studyDayNumber(days, today) {
-  const { steps } = streakSteps(days, today);
-  return steps.length > 0 ? today - steps[0].day + 1 : 1;
-}
-
-/** What the line under a ribbon says: days woven, spare days spent, days left bare. */
-export function ribbonCounts(stripes) {
-  const count = (kinds) => stripes.filter((stripe) => kinds.includes(stripe.kind)).length;
-  return { woven: count(WOVEN), spare: count([STRIPE.frozen]), bare: count([STRIPE.miss]) };
-}
-
 /**
  * The last days of a student as a teacher's report gives them, today last.
- * The report comes from the student's device, so an unknown state is a bare stripe.
+ * The report comes from the student's device, so an unknown state counts as a missed day.
  * @param {string[]} week
  */
 export function weekRibbon(week) {

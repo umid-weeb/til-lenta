@@ -4,6 +4,7 @@
 import { daysSinceBackup, restoreBackup, saveBackup } from "../backup.js";
 import { APP_NAME } from "../config.js";
 import { h, toast } from "../lib/dom.js";
+import { cardHead } from "./cardhead.js";
 
 const READ_ERRORS = Object.freeze({
   too_big: "Fayl juda katta: bu zaxira emas.",
@@ -52,9 +53,8 @@ export function backupCard(refresh) {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "display md" }, "Zaxira nusxa"),
+    cardHead({ mark: "cloud", dye: "green", title: "Zaxira nusxa", note: lastSavedText() }),
     h("p", { class: "small" }, "Natijalaring faqat shu qurilmada turadi. Ilova belgisini o'chirsang, ular ham o'chadi. Shuning uchun haftada bir zaxira ol."),
-    h("p", { class: "muted small" }, lastSavedText()),
     h("button", { class: "btn block", onclick: save }, "Zaxira faylini saqlash"),
     h(
       "label",

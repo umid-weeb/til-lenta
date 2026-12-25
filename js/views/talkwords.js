@@ -4,11 +4,12 @@
 
 import { TEACHER_NAMES } from "../core/cast.js";
 import { RETRY, problemOf } from "../core/problems.js";
-import { correctionOf, isAttempt, isRight } from "../core/talk.js";
+import { SPENT, TIME_UP, correctionOf, isAttempt, isRight } from "../core/talk.js";
 import { compareWords, inOneLine } from "../core/worddiff.js";
 import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { popover } from "../lib/popover.js";
+import { overCard, spentCard } from "./talkclock.js";
 
 /** Repaint only when what is seen has changed: replaced words would come in again and be read out again. */
 function whenChanged(seenOf, paint) {
@@ -130,12 +131,14 @@ function problemCard(code, { onSend, onListenAgain }) {
 }
 
 /** Above the microphone: the phrase to say, or in its place what went wrong. */
-export function helpCard({ onRepeat, onSend, onListenAgain }) {
+export function helpCard({ onRepeat, onSend, onListenAgain, onLeave }) {
   const node = h("div", { class: "help-slot" });
   return {
     node,
-    paint: whenChanged(({ phrase, problem }) => [phrase, problem], ({ phrase, problem }) => {
-      mount(node, problem ? problemCard(problem, { onSend, onListenAgain }) : phrase ? phraseCard(phrase, onRepeat) : null);
+    paint: whenChanged(({ phrase, problem }) => [phrase, problem], ({ phrase, problem, time }) => {
+      if (problem === TIME_UP) mount(node, overCard(time, onLeave));
+      else if (problem === SPENT) mount(node, spentCard(onLeave));
+      else mount(node, problem ? problemCard(problem, { onSend, onListenAgain }) : phrase ? phraseCard(phrase, onRepeat) : null);
     }),
   };
 }

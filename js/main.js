@@ -2,16 +2,16 @@
 
 import { MODE, ROLE, api, chooseMode, currentMode, localKey, refreshAccount, signedIn, usesAccounts } from "./account.js";
 import { refreshStatus } from "./actions.js";
-import { currentDay, currentDeck, isReady, loadContent } from "./app.js";
+import { currentDay, isReady, loadContent } from "./app.js";
 import { setVoiceMode, warmUp } from "./audio.js";
 import { refreshReminders, startReminders } from "./desktop.js";
 import { isStandalone } from "./host.js";
 import { h, mount } from "./lib/dom.js";
-import { icon } from "./lib/icons.js";
 import { applyUpdate, hasUpdateReady, prepareOffline } from "./offline.js";
 import { remoteCollection } from "./remote.js";
 import { startReports } from "./report.js";
 import { forgetStudent, loadOverview, onStaffChange, refreshIfStale } from "./staff.js";
+import { onTeachersKnow } from "./teachers-know.js";
 import { flushNow, getState, init, saveLocalNow, subscribe } from "./store.js";
 import { renderAccount } from "./views/accountcard.js";
 import { forgetConfirmations } from "./views/forms.js";
@@ -20,14 +20,16 @@ import { renderChat } from "./views/chat.js";
 import { renderHome } from "./views/home.js";
 import { renderLessons } from "./views/lessons.js";
 import { renderLogin } from "./views/login.js";
-import { brandName } from "./views/logo.js";
 import { renderModePick } from "./views/modepick.js";
 import { renderPanel } from "./views/panel.js";
 import { renderProgress } from "./views/progress.js";
 import { renderSettings } from "./views/settings.js";
 import { STAGE_CLOSED_EVENT, isStageOpen } from "./views/stage.js";
+import { createTabBar } from "./views/tabbar.js";
+import { paintTopbar } from "./views/topbar.js";
 import { renderTeachers } from "./views/teachers.js";
 import { renderTutor } from "./views/tutor.js";
+import { onWalletChange, tellDays } from "./wallet.js";
 
 const ALL_ROUTES = Object.freeze({
   bugun: { label: "Bugun", icon: "sun", render: renderHome },
@@ -50,10 +52,8 @@ const STAFF_ROUTES = Object.freeze({
 });
 const SUPERADMIN_ONLY_ROUTES = Object.freeze(["ustozlar"]);
 const TEACHER_ROUTES = Object.freeze(Object.fromEntries(Object.entries(STAFF_ROUTES).filter(([name]) => !SUPERADMIN_ONLY_ROUTES.includes(name))));
-const STAFF_CHIPS = Object.freeze({ [ROLE.superadmin]: "Superadmin", [ROLE.teacher]: "Ustoz" });
 /** Which part of the app is on screen: the sign-in form, the mode chooser, the panel, or the lessons. */
 const GATE = Object.freeze({ login: "login", pick: "pick", staff: "staff", learner: "learner" });
-const SYNC_LABELS = Object.freeze({ synced: "Saqlangan", local: "Faqat shu qurilmada", loading: "Ulanmoqda" });
 const TYPING_TAGS = Object.freeze(["INPUT", "TEXTAREA", "SELECT"]);
 
 let loadError = "";
@@ -64,6 +64,7 @@ let shownGate = "";
 let shownHash = "";
 
 const byId = (id) => document.getElementById(id);
+const tabBar = createTabBar(byId("tabs"), (name) => { location.hash = name; });
 
 function gate() {
   if (!usesAccounts()) return GATE.learner;
@@ -95,60 +96,14 @@ function isTyping() {
   return Boolean(active) && byId("view").contains(active) && TYPING_TAGS.includes(active.tagName) && active.type !== "checkbox";
 }
 
-/** A figure with its icon; the words are for a screen reader and for hovering. */
-function chip(iconName, text, meaning, className = "chip") {
-  return h("span", { class: className, title: meaning }, icon(iconName), h("span", { "aria-hidden": "true" }, text), h("span", { class: "sr-only" }, meaning));
-}
-
-function renderTopbar() {
-  const state = getState();
-  const where = gate();
-  const chips = [];
-  if (where === GATE.staff) chips.push(h("span", { class: "chip" }, STAFF_CHIPS[signedIn().role]));
-  if (where === GATE.learner && isReady() && state.status !== "loading") {
-    const { streak } = currentDay();
-    const deck = currentDeck();
-    if (!deck.builtin) chips.push(h("span", { class: "chip" }, deck.name));
-    if (streak.freezes > 0) chips.push(chip("snowflake", String(streak.freezes), `Zaxira kunlar: ${streak.freezes}. O'tkazib yuborilgan kunni qoplaydi`));
-    chips.push(chip("flame", `${streak.streak} kun`, `Ketma-ket ${streak.streak} kun`, "chip hot"));
-  }
-  mount(
-    byId("topbar"),
-    brandName(),
-    h("span", { class: "spacer" }),
-    chips,
-    // The dot says whether answers reach the account; on its own the app has nowhere to send them.
-    where !== GATE.learner || (isStandalone() && !usesAccounts())
-      ? null
-      : h("span", { class: `sync ${state.status}`, role: "img", "aria-label": SYNC_LABELS[state.status], title: SYNC_LABELS[state.status] }),
-  );
-}
-
-function renderTabs() {
-  const current = route().name;
-  const tabs = byId("tabs");
-  tabs.hidden = current === "";
-  mount(
-    tabs,
-    // On a wide screen the bar is a rail down the side and carries the name.
-    brandName("rail-brand", { "aria-hidden": "true" }),
-    Object.entries(routes()).map(([name, tab]) =>
-      h("button", { "aria-current": name === current ? "page" : null, onclick: () => { location.hash = name; } }, icon(tab.icon), tab.label),
-    ),
-  );
-}
-
 /** The shape of the home screen while the learner's results are on their way. */
 function skeleton() {
+  const blocks = (...names) => names.map((name) => h("i", { class: `sk ${name}` }));
   return h(
     "div",
     { class: "skeleton", role: "status", "aria-label": "Natijalaring yuklanmoqda" },
-    h("i", { class: "sk band-like" }),
-    h("i", { class: "sk line wide" }),
-    h("i", { class: "sk line" }),
-    h("i", { class: "sk button" }),
-    h("i", { class: "sk row" }),
-    h("i", { class: "sk row" }),
+    h("div", { class: "sky under-panel" }, blocks("path", "line wide", "line", "ground")),
+    h("div", { class: "sk-grid" }, blocks("", "", "", "", "", "")),
   );
 }
 
@@ -188,9 +143,13 @@ function render() {
   const where = gate();
   document.body.dataset.gate = where;
   setVoiceMode(state.prefs.voice);
-  if (where === GATE.learner && isReady() && state.status !== "loading") refreshStatus();
-  renderTopbar();
-  renderTabs();
+  if (where === GATE.learner && isReady() && state.status !== "loading") {
+    refreshStatus();
+    // The server counts the diamonds: a day finished here is told to it at once.
+    tellDays();
+  }
+  paintTopbar(byId("topbar"), { isStaff: where === GATE.staff, isLearner: where === GATE.learner, route: route().name });
+  tabBar.paint(routes(), route().name);
   // A lesson or a half-typed form is left alone, unless the screen it was on is no longer the right one
   // (somebody has just signed in from the form they typed into, or went back with the form still focused).
   if (where === shownGate && (isStageOpen() || (isTyping() && location.hash === shownHash))) return;
@@ -272,6 +231,8 @@ async function boot() {
   prepareOffline(requestRender);
   subscribe(requestRender);
   onStaffChange(requestRender);
+  onWalletChange(requestRender);
+  onTeachersKnow(requestRender);
   window.addEventListener("hashchange", () => {
     byId("view").scrollTop = 0;
     forgetConfirmations();

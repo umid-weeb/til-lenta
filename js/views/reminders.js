@@ -1,10 +1,13 @@
 // Settings block: how the app reminds the learner, on the Mac and the iPhone.
 
+import { usesAccounts } from "../account.js";
 import { APP_NAME, APP_URL } from "../config.js";
 import { desktopStatus, enableReminders, installApp, openInstalledApp } from "../desktop.js";
 import { isStandalone } from "../host.js";
 import { h, mount, toast } from "../lib/dom.js";
+import { icon } from "../lib/icons.js";
 import { getState, savePrefs } from "../store.js";
+import { cardHead, fold } from "./cardhead.js";
 
 const HOUR_CHOICES = Object.freeze([8, 9, 11, 13, 15, 17, 19, 21, 22, 23]);
 const MIN_HOURS = 1;
@@ -66,26 +69,40 @@ function phoneBlock() {
   ];
 }
 
-/** The standalone app cannot notify by itself, so the phone is asked to. */
-function standaloneCard() {
-  return h(
-    "section",
-    { class: "card stack" },
-    h("h2", { class: "display md" }, "Eslatmalar"),
-    h("h3", { class: "title sm" }, "iPhone'da"),
+const step = (title, note) => h("li", null, h("b", null, title), note ? h("span", { class: "muted small" }, note) : null);
+const infoBox = (text) => h("p", { class: "info-box small" }, icon("info", { size: "sm" }), h("span", null, text));
+
+function onPhone() {
+  return fold(
+    "phone-reminders",
+    { mark: "phone", title: "iPhone'da", note: "Shortcuts orqali 2 daqiqada sozlash", isOpen: true },
     h("p", { class: "small" }, "Ilova o'zi bildirishnoma yubora olmaydi, shuning uchun eslatishni telefonning o'ziga topshir (bir marta, 2 daqiqa):"),
     h(
       "ol",
-      { class: "steps small" },
-      h("li", null, "Shortcuts (Команды) ilovasi → Automation → «+» → Time of Day."),
-      h("li", null, "Vaqtni tanla (masalan 19:00), Daily, «Run Immediately» ni yoq."),
-      h("li", null, `Amal qo'sh: «Show Notification», matni: «${APP_NAME}: bugungi so'zlar kutyapti».`),
-      h("li", null, "Xuddi shuni 13:00 va 22:00 uchun ham takrorla."),
+      { class: "steps linked" },
+      step("Shortcuts Automation Time of Day", "Shortcuts (Команды) ilovasini oching → Automation → «+» → Time of Day."),
+      step("Vaqtni tanla 19:00 Daily Run Immediately", "Vaqt sifatida 19:00 ni tanlang, «Daily» va «Run Immediately» yoqilgan bo'lsin."),
+      step(`Show Notification ${APP_NAME} bugungi so'zlar kutyapti`, `«Show Notification» amali, bildirishnoma matni: «${APP_NAME}: bugungi so'zlar kutyapti».`),
+      step("Xuddi shuni 13:00 va 22:00 uchun takrorla", "Yana ikkita avtomatlashtirish qo'shing: 13:00 va 22:00."),
     ),
-    h("p", { class: "muted small" }, `Bildirishnoma kelganda bosh ekrandagi ${APP_NAME} belgisini bos. Har doim shu belgidan kir: Safari'da ochilgan sahifa natijalarni alohida saqlaydi.`),
-    h("h3", { class: "title sm" }, "Mac'da"),
-    h("p", { class: "small" }, "Shu manzilni Mac'dagi Safari'da och va File → Add to Dock ni tanla: Dock'da alohida ilova bo'ladi. Mac va iPhone natijalari alohida turadi, ularni «Zaxira nusxa» orqali tenglashtirasan."),
+    h("p", { class: "muted small" }, `Bildirishnoma kelganda bosh ekrandagi ${APP_NAME} belgisini bos. ${usesAccounts() ? "Har doim shu belgidan kir." : "Har doim shu belgidan kir: Safari'da ochilgan sahifa natijalarni alohida saqlaydi."}`),
   );
+}
+
+function onMac() {
+  return fold(
+    "mac-reminders",
+    { mark: "laptop", title: "Mac'da", note: "Safari'dan Dock'ga qo'shish" },
+    h("p", { class: "small" }, "Shu manzilni Mac'dagi Safari'da och va ", h("b", null, "File > Add to Dock"), " ni tanla: Dock'da alohida ilova bo'ladi."),
+    h("ol", { class: "steps" }, step("Mac'da Safari ilovasini oching"), step("Ushbu sahifani Safari'da oching"), step("Menyudan File > Add to Dock ni tanlang")),
+    // With an account the results are the same everywhere; without one each device keeps its own.
+    infoBox(usesAccounts() ? "Mac'da ham shu username bilan kir: natijalaring iPhone'dagi bilan bir xil bo'ladi." : "Mac va iPhone natijalari alohida turadi. Zaxira nusxa orqali tenglashtirasan."),
+  );
+}
+
+/** The standalone app cannot notify by itself, so the phone is asked to. */
+function standaloneCard() {
+  return h("section", { class: "card stack" }, cardHead({ mark: "bell", dye: "yellow", title: "Eslatmalar", note: "Kunlik eslatmalarni sozlang" }), onPhone(), onMac());
 }
 
 export function remindersCard() {
@@ -96,11 +113,9 @@ export function remindersCard() {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "display md" }, "Eslatmalar"),
+    cardHead({ mark: "bell", dye: "yellow", title: "Eslatmalar", note: "Kunlik eslatmalarni sozlang" }),
     h("div", { class: "field" }, h("label", null, "Qaysi soatlarda eslatsin"), hourChips()),
-    h("h3", { class: "title sm" }, "Mac'da"),
-    mac,
-    h("h3", { class: "title sm" }, "iPhone'da"),
-    phoneBlock(),
+    fold("mac-reminders", { mark: "laptop", title: "Mac'da", isOpen: true }, mac),
+    fold("phone-reminders", { mark: "phone", title: "iPhone'da" }, phoneBlock()),
   );
 }

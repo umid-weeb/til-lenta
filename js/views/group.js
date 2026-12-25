@@ -8,6 +8,7 @@ import { icon } from "../lib/icons.js";
 import { change, findGroup, staffState } from "../staff.js";
 import { attempt, backLink, dangerButton, displayName, field, foldable, givenPasswordField, makePassword, statusLine } from "./forms.js";
 import { handoverCard, showCredentials } from "./handover.js";
+import { pageHead } from "./pagehead.js";
 import { dayBar, studentRow } from "./roster.js";
 
 const LOOSE = "loose";
@@ -96,8 +97,8 @@ function settings(group, redraw) {
 function today(totals) {
   return h(
     "section",
-    { class: "stack tight brief" },
-    h("p", { class: "display md" }, h("em", null, String(totals.done)), ` / ${totals.count} bugun qildi`),
+    { class: "card stack tight brief" },
+    h("p", { class: "brief-line" }, h("b", { class: "display" }, String(totals.done)), ` / ${totals.count} bugun qildi`),
     dayBar(totals),
     h("p", { class: "muted small" }, `${totals.started} boshladi · ${totals.missing} qilmadi · o'rtacha o'zlashtirish ${totals.percent}%`),
   );
@@ -108,7 +109,7 @@ export function renderGroup(view, groupId) {
   const group = findGroup(groupId);
   if (!group) {
     const text = staffState().overview ? "Bu guruh topilmadi." : "Yuklanmoqda…";
-    mount(view, backLink("Guruhlar", "guruhlar"), h("p", { class: "muted" }, text));
+    mount(view, pageHead({ title: "Guruhlar", back: backLink("Guruhlar", "guruhlar"), note: text }));
     return;
   }
   const roster = readRoster(group.students, dayNumber());
@@ -116,15 +117,11 @@ export function renderGroup(view, groupId) {
   const isAdmin = signedIn()?.role === ROLE.superadmin;
   mount(
     view,
-    backLink("Guruhlar", "guruhlar"),
-    h(
-      "header",
-      { class: "stack tight" },
-      h("h1", { class: "title lg" }, group.name),
-      isAdmin ? h("p", { class: "muted small" }, `Ustoz: ${displayName(group.teacher)}`) : null,
+    pageHead(
+      { title: group.name, isName: true, back: backLink("Guruhlar", "guruhlar"), note: isAdmin ? `Ustoz: ${displayName(group.teacher)}` : "" },
+      handoverCard(redraw),
+      totals.count > 0 ? today(totals) : null,
     ),
-    totals.count > 0 ? today(totals) : null,
-    handoverCard(redraw),
     roster.length > 0
       ? h("section", { class: "people", "aria-label": "O'quvchilar" }, roster.map(studentRow))
       : h("div", { class: "empty" }, h("p", { class: "title sm" }, "Bu guruhda hali o'quvchi yo'q"), h("p", { class: "muted" }, "Pastdagi tugma bilan qo'sh: har biriga username va parol beriladi.")),

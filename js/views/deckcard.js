@@ -1,9 +1,11 @@
 // Settings block: switch between word lists and add a new one (any language).
 
-import { deckChoices } from "../app.js";
+import { currentDeck, deckChoices } from "../app.js";
 import { MAX_CUSTOM_ITEMS, parseDeckText } from "../core/decks.js";
 import { h, toast } from "../lib/dom.js";
+import { icon } from "../lib/icons.js";
 import { getState, saveDeck, savePrefs } from "../store.js";
+import { cardHead, fold } from "./cardhead.js";
 
 const LANGUAGES = Object.freeze([
   ["en", "Ingliz"], ["ru", "Rus"], ["tr", "Turk"], ["de", "Nemis"], ["fr", "Fransuz"], ["es", "Ispan"], ["ar", "Arab"], ["ko", "Koreys"], ["zh", "Xitoy"],
@@ -29,6 +31,27 @@ function create() {
   return toast(badLines.length > 0 ? `${items.length} ta so'z qo'shildi, ${badLines.length} ta qator o'qilmadi` : `${items.length} ta so'z qo'shildi`);
 }
 
+/** The words of the list whose spelling was put right when it was made. */
+function corrections(deck) {
+  const fixed = deck.words.filter((word) => word.fix);
+  if (fixed.length === 0) return null;
+  return fold(
+    "corrections",
+    { mark: "check", title: `Ro'yxatdagi ${fixed.length} ta tuzatilgan so'z` },
+    h("div", { class: "list" }, fixed.map((word) => h("div", { class: "item" }, h("span", { class: "ru", lang: deck.lang }, word.ru), h("span", { class: "grow small" }, `${word.uz} · ${word.fix}`)))),
+  );
+}
+
+function deckRow({ id, name, count }, isActive) {
+  return h(
+    "button",
+    { class: "row-button deck-row", type: "button", "aria-pressed": String(isActive), onclick: () => savePrefs({ deck: id }) },
+    h("span", { class: "deck-tick" }, isActive ? icon("check") : null),
+    h("span", { class: "grow" }, h("b", null, name), ` · ${count}`),
+    icon("chevronRight", { size: "sm" }),
+  );
+}
+
 export function deckCard() {
   const current = getState().prefs.deck;
   const choices = deckChoices();
@@ -36,35 +59,27 @@ export function deckCard() {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "display md" }, "So'z ro'yxatlari"),
+    cardHead({ mark: "book", dye: "violet", title: "So'z ro'yxatlari", note: "Har bir til alohida ro'yxat", badge: h("span", { class: "pill" }, `${choices.length} ta ro'yxat`) }),
     h("p", { class: "muted small" }, "Xuddi shu tizim istalgan til uchun ishlaydi. Har ro'yxatning o'z takrorlash jadvali va ketma-ketligi bor."),
-    h(
-      "div",
-      { class: "chips" },
-      choices.map((choice) => h("button", { "aria-pressed": String(choice.id === active), onclick: () => savePrefs({ deck: choice.id }) }, `${choice.name} · ${choice.count}`)),
-    ),
-    h(
-      "details",
-      null,
-      h("summary", { class: "summary-line" }, "Yangi ro'yxat qo'shish"),
+    choices.map((choice) => deckRow(choice, choice.id === active)),
+    fold(
+      "new-deck",
+      { mark: "plus", title: "Yangi ro'yxat qo'shish" },
+      h("div", { class: "field" }, h("label", { for: "deck-name" }, "Nomi"), h("input", { class: "input", id: "deck-name", maxLength: MAX_NAME_LENGTH, placeholder: "Masalan: English A2", value: draft.name, oninput: (event) => { draft = { ...draft, name: event.target.value }; } })),
       h(
         "div",
-        { class: "stack spaced" },
-        h("div", { class: "field" }, h("label", { for: "deck-name" }, "Nomi"), h("input", { class: "input", id: "deck-name", maxLength: MAX_NAME_LENGTH, placeholder: "Masalan: English A2", value: draft.name, oninput: (event) => { draft = { ...draft, name: event.target.value }; } })),
-        h(
-          "div",
-          { class: "field" },
-          h("label", { for: "deck-lang" }, "O'rganilayotgan til (ovoz uchun)"),
-          h("select", { class: "input", id: "deck-lang", onchange: (event) => { draft = { ...draft, lang: event.target.value }; } }, LANGUAGES.map(([code, label]) => h("option", { value: code, selected: code === draft.lang }, label))),
-        ),
-        h(
-          "div",
-          { class: "field" },
-          h("label", { for: "deck-text" }, `So'zlar: har qatorda «so'z - tarjima» (${MAX_CUSTOM_ITEMS} tagacha)`),
-          h("textarea", { class: "input", id: "deck-text", placeholder: "apple - olma\nto go - bormoq", value: draft.text, oninput: (event) => { draft = { ...draft, text: event.target.value }; } }),
-        ),
-        h("button", { class: "btn block", onclick: create }, "Ro'yxatni yaratish"),
+        { class: "field" },
+        h("label", { for: "deck-lang" }, "O'rganilayotgan til (ovoz uchun)"),
+        h("select", { class: "input", id: "deck-lang", onchange: (event) => { draft = { ...draft, lang: event.target.value }; } }, LANGUAGES.map(([code, label]) => h("option", { value: code, selected: code === draft.lang }, label))),
       ),
+      h(
+        "div",
+        { class: "field" },
+        h("label", { for: "deck-text" }, `So'zlar: har qatorda «so'z - tarjima» (${MAX_CUSTOM_ITEMS} tagacha)`),
+        h("textarea", { class: "input", id: "deck-text", placeholder: "apple - olma\nto go - bormoq", value: draft.text, oninput: (event) => { draft = { ...draft, text: event.target.value }; } }),
+      ),
+      h("button", { class: "btn block", onclick: create }, "Ro'yxatni yaratish"),
     ),
+    corrections(currentDeck()),
   );
 }

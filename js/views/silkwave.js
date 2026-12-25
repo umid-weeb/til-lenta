@@ -1,15 +1,15 @@
-// Atlas threads on both sides of the microphone. A voice weaves them: each
-// stands as high as the sound was a moment ago, so the cloth seems to run out
-// of the button. At rest they are a row of stitches.
+// The voice as threads of light on both sides of the microphone: each stands as
+// high as the sound was a moment ago, so the wave seems to run out of the
+// button. At rest they are a row of dots.
 
 import { createRipple } from "../core/wave.js";
 import { h } from "../lib/dom.js";
 
 const STEP_MS = 42;
-/** The dyes in the order of a striped atlas, from the microphone outwards. */
+/** The colours of the threads, from the microphone outwards. */
 const DYES = Object.freeze(["ruby", "ruby", "saffron", "ruby", "emerald", "emerald", "saffron", "indigo", "indigo", "saffron", "ruby", "emerald"]);
-/** The height of a stitch, and how much of the full height the farthest thread may reach. */
-const STITCH = 0.08;
+/** The height of a dot, and how much of the full height the farthest thread may reach. */
+const AT_REST = 0.08;
 const FAR = 0.34;
 /** A smaller change than this cannot be seen, and is not drawn. */
 const VISIBLE = 0.012;
@@ -31,7 +31,7 @@ export function silkWave() {
       const heights = ripple(value, ms);
       let isMoving = false;
       for (let at = 0; at < heights.length; at += 1) {
-        const height = STITCH + heights[at] * (reachOf(at) - STITCH);
+        const height = AT_REST + heights[at] * (reachOf(at) - AT_REST);
         isMoving ||= heights[at] > 0;
         if (Math.abs(height - drawn[at]) < VISIBLE && heights[at] > 0) continue;
         drawn[at] = height;

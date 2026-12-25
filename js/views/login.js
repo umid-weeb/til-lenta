@@ -3,9 +3,9 @@
 
 import { ROLE, signIn } from "../account.js";
 import { h, mount } from "../lib/dom.js";
-import { sampleBand } from "./band.js";
 import { errorText, field, passwordRule, say, statusLine } from "./forms.js";
 import { brandName } from "./logo.js";
+import { waveform } from "./waveform.js";
 
 const emptyDraft = () => ({ username: "", password: "", code: "", again: "", isFirst: false, message: "" });
 
@@ -65,15 +65,13 @@ export function renderLogin(view, onSignedIn) {
     view,
     h(
       "form",
-      { class: "stack gate", onsubmit: submit, novalidate: true },
-      brandName(isOpening() ? "big fresh" : "big"),
-      sampleBand(),
-      h("h1", { class: "display" }, draft.isFirst ? "Birinchi kirish" : "Kirish"),
+      { class: "gate", onsubmit: submit, novalidate: true },
+      h("div", { class: "sky" }, brandName(isOpening() ? "big fresh" : "big"), waveform(), h("h1", { class: "display" }, draft.isFirst ? "Birinchi kirish" : "Kirish")),
       field(draft, { label: "Username", key: "username", autocomplete: "username", placeholder: "masalan: ali.valiyev" }),
       draft.isFirst ? firstSignInFields() : field(draft, { label: "Parol", key: "password", isSecret: true, autocomplete: "current-password" }),
       status,
       button,
-      draft.isFirst ? null : h("p", { class: "muted small" }, "Username va parolni ustozingdan olasan."),
+      draft.isFirst ? null : h("p", { class: "muted small gate-note" }, "Username va parolni ustozingdan olasan."),
     ),
   );
 }

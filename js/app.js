@@ -3,6 +3,7 @@
 
 import { BUILTIN_DECK_ID, builtinDeck, customDeck } from "./core/decks.js";
 import { buildDay } from "./core/day.js";
+import { dayTasks } from "./core/dayplan.js";
 import { getState, space } from "./store.js";
 
 let content = null;
@@ -63,7 +64,13 @@ export function currentDay(now = new Date(), deck = currentDeck()) {
   return buildDay(deck, space(deck.id), getState().prefs.pace, now);
 }
 
+/** What was done on each day in the word list being studied. */
+export const currentDays = () => space(currentDeck().id).days;
+
 /** Lessons, dialogues and media belong to the Russian course only. */
 export function hasCourse() {
   return currentDeck().builtin;
 }
+
+/** What has to be done today for the white diamond. @param day  result of currentDay */
+export const todayTasks = (day = currentDay()) => dayTasks(day, hasCourse() ? content : null);

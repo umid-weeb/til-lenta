@@ -12,6 +12,8 @@ const CLAUDE_VOICE_WAIT_MS = 4000;
 const LOCALES = Object.freeze({
   ru: "ru-RU", en: "en-US", tr: "tr-TR", de: "de-DE", fr: "fr-FR", es: "es-ES", ar: "ar-SA", ko: "ko-KR", zh: "zh-CN",
 });
+/** The language of a word list as the browser names it. */
+export const localeOf = (lang) => LOCALES[lang] ?? lang;
 const GOOD_VOICE_NAMES = Object.freeze(["enhanced", "premium", "milena", "yuri", "katya", "google"]);
 
 let mode = "auto";
@@ -72,7 +74,7 @@ async function deviceSpeak(text, lang, rate) {
   }
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = LOCALES[lang] ?? lang;
+  utterance.lang = localeOf(lang);
   utterance.rate = rate;
   if (voice) utterance.voice = voice;
   return new Promise((resolve) => {

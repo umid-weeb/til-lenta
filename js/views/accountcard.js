@@ -5,9 +5,14 @@ import { MODE, ROLE, changePassword, chooseMode, currentMode, groupName, isStaff
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { flushNow, pendingCount } from "../store.js";
+import { diamondGift } from "./diamondgift.js";
 import { attempt, displayName, field, foldable, passwordRule, say, statusLine } from "./forms.js";
+import { cardHead } from "./cardhead.js";
+import { pageHead } from "./pagehead.js";
+import { talkLimitForAll } from "./talklimit.js";
 
 const ROLE_TEXT = Object.freeze({ [ROLE.superadmin]: "Superadmin", [ROLE.teacher]: "Ustoz", [ROLE.student]: "O'quvchi" });
+const ROLE_MARKS = Object.freeze({ [ROLE.superadmin]: "shield", [ROLE.teacher]: "cap", [ROLE.student]: "user" });
 const emptyDraft = () => ({ old: "", next: "", again: "" });
 
 /** What is being typed into the password form. */
@@ -51,7 +56,7 @@ function leaveBlock(redraw) {
     isHeldBack
       ? h("div", { class: "banner" }, "Oxirgi javoblaring hali akkauntga yetib bormadi (internet yo'q shekilli). Hozir chiqsang, ular shu qurilmada qoladi va shu qurilmada qayta kirganingda yuboriladi.")
       : null,
-    h("button", { class: "btn block ghost", disabled: isLeaving, onclick: () => leave(redraw) }, icon("logout"), isLeaving ? "Chiqilmoqda…" : isHeldBack ? "Baribir chiqish" : "Chiqish"),
+    h("button", { class: "btn block deep", type: "button", disabled: isLeaving, onclick: () => leave(redraw) }, icon("logout"), isLeaving ? "Chiqilmoqda…" : isHeldBack ? "Baribir chiqish" : "Chiqish"),
     isHeldBack ? null : h("p", { class: "muted small" }, "Chiqsang ham natijalaring akkauntingda qoladi: qayta kirganingda joyida bo'ladi."),
   ];
 }
@@ -79,9 +84,9 @@ function passwordForm(account, redraw) {
       field(draft, { label: "Yangi parol", key: "next", isSecret: true, autocomplete: "new-password", hint: passwordRule(account.role) }),
       field(draft, { label: "Yangi parolni takrorla", key: "again", isSecret: true, autocomplete: "new-password" }),
       status,
-      h("button", { class: "btn block ghost", type: "submit" }, "Parolni saqlash"),
+      h("button", { class: "btn block line", type: "submit" }, "Parolni saqlash"),
     ),
-    "",
+    "inset",
   );
 }
 
@@ -93,16 +98,16 @@ export function accountCard(redraw) {
   const isPanel = currentMode() === MODE.staff;
   return h(
     "section",
-    { class: "card stack" },
-    h("h2", { class: "display md" }, "Akkaunt"),
-    h(
-      "div",
-      { class: "stack tight" },
-      h("p", { class: "title" }, displayName(account)),
-      h("p", { class: "muted small" }, `@${account.username} · ${ROLE_TEXT[account.role]}${group ? ` · ${group}` : ""}`),
-    ),
+    { class: "card stack paper account" },
+    cardHead({
+      mark: ROLE_MARKS[account.role],
+      dye: "blue",
+      title: "Akkaunt",
+      note: [h("b", { class: "account-name" }, displayName(account)), `@${account.username} · ${ROLE_TEXT[account.role]}${group ? ` · ${group}` : ""}`],
+      badge: account.role === ROLE.student ? null : h("span", { class: "pill role-pill" }, icon("crown"), ROLE_TEXT[account.role]),
+    }),
     isStaff()
-      ? h("button", { class: "btn block line", onclick: () => switchMode(isPanel ? MODE.learner : MODE.staff) }, icon(isPanel ? "book" : "shield"), isPanel ? "Talaba holatiga o'tish" : "Boshqaruv paneliga o'tish")
+      ? h("button", { class: "row-button", type: "button", onclick: () => switchMode(isPanel ? MODE.learner : MODE.staff) }, icon(isPanel ? "book" : "shield"), h("span", { class: "grow" }, isPanel ? "Talaba holatiga o'tish" : "Boshqaruv paneliga o'tish"), icon("chevronRight", { size: "sm" }))
       : null,
     passwordForm(account, redraw),
     leaveBlock(redraw),
@@ -111,5 +116,6 @@ export function accountCard(redraw) {
 
 /** The panel's "Akkaunt" tab. */
 export function renderAccount(view) {
-  mount(view, accountCard(() => renderAccount(view)));
+  const redraw = () => renderAccount(view);
+  mount(view, pageHead({ title: "Akkaunt" }, accountCard(redraw)), talkLimitForAll(redraw), diamondGift(signedIn(), redraw));
 }

@@ -1,47 +1,46 @@
-// The screen at the end of a round: today's stripe on the cloth, what was done
-// and what comes next.
+// The screen at the end of a round: how far today's tunnel has come, what was
+// done and what comes next.
 
 import { usesAccounts } from "../account.js";
-import { currentDay, currentDeck, hasCourse } from "../app.js";
+import { currentDay, currentDays, hasCourse } from "../app.js";
+import { TASK } from "../core/dayplan.js";
 import { MIN_DAY_ANSWERS } from "../core/plan.js";
 import { STRIPE, ribbon } from "../core/ribbon.js";
 import { h } from "../lib/dom.js";
-import { space } from "../store.js";
-import { band } from "./band.js";
+import { mineToday } from "../mining.js";
 import { button, nextButton } from "./parts.js";
+import { gemPicture } from "./topbar.js";
 import { goToTutor } from "./tutor.js";
 
 const PERCENT = 100;
-const BAND_DAYS = 14;
+const TASK_NAMES = Object.freeze({ [TASK.grammar]: "grammatika", [TASK.dialog]: "dialog", [TASK.build]: "gap yig'ish", [TASK.night]: "tungi takror" });
 
 function stat(value, label) {
   return h("div", { class: "stat" }, h("span", { class: "num" }, String(value)), h("span", null, label));
 }
 
-function headline(day) {
-  if (day.isFull) return { title: "Bugungi reja bajarildi", text: `Ketma-ket ${day.streak.streak} kun. Ertaga yana kutaman.` };
-  const left = [
+function headline(day, { tasks, mine }) {
+  const words = [
     day.due.length > 0 ? `${day.due.length} ta takror` : "",
     day.newLeft > 0 ? `${day.newLeft} ta yangi so'z` : "",
   ].filter(Boolean);
-  return { title: "Raund tugadi", text: `Bugunga yana ${left.join(" va ")} qoldi.` };
+  if (words.length > 0) return { title: "Raund tugadi", text: `Bugunga yana ${words.join(" va ")} qoldi.` };
+  const others = tasks.filter(({ id, isDone }) => !isDone && TASK_NAMES[id]).map(({ id }) => TASK_NAMES[id]);
+  if (others.length > 0) return { title: "So'zlar tugadi", text: `Olmosgacha yana: ${others.join(", ")}.` };
+  return { title: "Hammasi tayyor", text: mine.isCollected ? "Bugungi olmosing ham qo'lingda." : "Olmosing bosh sahifada kutyapti." };
 }
 
-/** What today's stripe looks like now, in words. */
-function stripeNote(kind, day) {
-  if (kind === STRIPE.knot) return "Yetti kun ketma-ket: bitta zaxira kun qo'shildi.";
-  if (kind === STRIPE.full) return "Bugungi chiziq to'liq to'qildi.";
-  if (kind === STRIPE.min) return "Bugungi chiziq bor. Reja tugasa, to'q rangga kiradi.";
-  const missing = Math.max(1, MIN_DAY_ANSWERS - (day.entry.a ?? 0));
-  return `Yana ${missing} ta javob: bugungi chiziq paydo bo'ladi.`;
+/** What today counts for so far, in words. */
+function dayNote(day) {
+  const [today] = ribbon({ days: currentDays(), today: day.today, todayStatus: day.status, length: 1, start: day.today });
+  if (today.kind === STRIPE.knot) return "Yetti kun ketma-ket: bitta zaxira kun qo'shildi.";
+  if (today.kind === STRIPE.full || today.kind === STRIPE.min) return `Bugun ham hisobda: ketma-ket ${day.streak.streak} kun.`;
+  return `Yana ${Math.max(1, MIN_DAY_ANSWERS - (day.entry.a ?? 0))} ta javob: bugungi kun ham ketma-ketlikka qo'shiladi.`;
 }
 
-/** The last two weeks of cloth, with today's stripe woven in as the screen opens. */
-function todayBand(day) {
-  const { days } = space(currentDeck().id);
-  const stripes = ribbon({ days, today: day.today, todayStatus: day.status, length: BAND_DAYS, start: day.today - BAND_DAYS + 1 });
-  const note = stripeNote(stripes[stripes.length - 1].kind, day);
-  return [band(stripes, { variant: "fresh", marksToday: true }), h("p", { class: "band-cap" }, h("span", null, note))];
+/** Today's tunnel in small: how much of it is dug, and the diamond at its end. */
+function smallTunnel({ share }) {
+  return h("div", { class: "small-tunnel", "aria-hidden": "true" }, h("div", { class: "small-way" }, h("i", { style: `width: ${share * PERCENT}%` })), gemPicture());
 }
 
 /** After mistakes: the teacher already knows them, and has the learner say them aloud. */
@@ -62,15 +61,16 @@ export function renderSummary(round, startRound) {
   const day = currentDay();
   const answered = round.right + round.wrong;
   const accuracy = answered > 0 ? Math.round((PERCENT * round.right) / answered) : PERCENT;
-  const { title, text } = headline(day);
+  const today = mineToday(day);
+  const { title, text } = headline(day, today);
   const next = day.due.length > 0 ? "review" : day.newLeft > 0 ? "learn" : null;
 
   const body = h(
     "div",
     { class: "summary" },
-    todayBand(day),
+    smallTunnel(today),
     h("h2", { class: "display" }, title),
-    h("p", { class: "muted" }, text),
+    h("p", { class: "muted" }, text, " ", dayNote(day)),
     h("div", { class: "stats" }, stat(round.learned + round.known, "yangi so'z"), stat(round.reviewed, "takror"), stat(`${accuracy}%`, "aniqlik")),
   );
   const nextLabel = next === "review" ? `Takrorni davom ettirish: ${day.due.length}` : `Yangi so'zlar: ${day.newLeft}`;

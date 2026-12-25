@@ -1,21 +1,18 @@
-/* Sign-in, the mode chooser and the teacher's panel. Phone first: ruled rows
+/* The teacher's panel. Phone first: ruled rows on white sheets
    in one column; a wide screen lays the same rows out in columns. */
-
-/* Signing in and choosing a mode: a piece of the cloth, the name, the form. */
-.gate { margin: auto 0; gap: var(--s4); }
-.gate .band { --band-h: 72px; margin: 0 calc(-1 * var(--gutter)) var(--s2); }
-.choice { min-height: 78px; }
-.choice .name, .choice .small { display: block; }
-.choice .small { white-space: normal; }
 
 .title.lg { font-size: 1.75rem; line-height: 1.15; overflow-wrap: anywhere; }
 .banner.plain { background: var(--panel); border-color: var(--line); }
 .handover { padding: var(--s4); }
-.empty { display: grid; gap: var(--s1); padding: var(--s5) var(--s4); border-radius: var(--r-lg); background: var(--panel); }
+.empty { display: grid; gap: var(--s1); padding: var(--s5) var(--s4); border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--soft); }
+.btn.on-night { background: rgb(120 110 255 / 0.2); color: var(--on-night); box-shadow: inset 0 0 0 1px var(--night-edge); }
+.brief-line { font-weight: 600; }
+.brief-line .display { font-size: var(--d-md); }
 .btn.peek { flex: none; width: 50px; min-height: 50px; padding: 0; }
 
 /* Groups: a name, today as one thread, and how much of the course is learned. */
-.groups, .people { display: grid; border-top: 1px solid var(--line); }
+.groups, .people { display: grid; padding: var(--s1) var(--s4); border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--soft); }
+.groups > :last-child, .people > :last-child { border-bottom: 0; }
 .group {
   display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; grid-template-areas: "name pct chev" "today today today";
   align-items: center; gap: var(--s3) var(--s3); width: 100%; padding: var(--s4) 0; text-align: left;
@@ -28,7 +25,7 @@
 .group .g-today { grid-area: today; display: grid; gap: 6px; }
 .group > svg.ico { grid-area: chev; color: var(--ink-2); }
 
-/* People: a name, where their day stands, and their last seven days as cloth. */
+/* People: a name, where their day stands, and their last seven days. */
 .person {
   display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 64px; padding: 10px 0; text-align: left;
   border-bottom: 1px solid var(--line); transition: background-color var(--quick) var(--ease);
@@ -49,7 +46,7 @@
 .state.warn { color: var(--ruby-text); }
 .streak { display: inline-flex; align-items: center; gap: 3px; flex: none; color: var(--saffron-text); font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; line-height: 1; }
 @media (hover: hover) {
-  .group:hover, .person:hover { background: var(--panel); }
+  .group:hover .name, .person:hover .name { color: var(--indigo); }
 }
 .detail { display: grid; gap: var(--s5); }
 
@@ -64,15 +61,12 @@
     column-gap: var(--s8); padding-inline: var(--s3);
   }
   body[data-gate="staff"] .person { padding-inline: var(--s3); }
-  body[data-gate="staff"] .week { width: 98px; --band-h: 28px; }
   body[data-gate="staff"] .detail { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s10); align-items: start; }
-  body[data-gate="staff"] .detail > .standing + .card { padding-top: 0; border-top: 0; }
   body[data-gate="staff"] .detail > p, body[data-gate="staff"] .detail > .banner { grid-column: 1 / -1; }
   /* Forms and notes keep a width a line of text can be read at, however wide the screen. */
   body[data-gate="staff"] #view > form.card, body[data-gate="staff"] #view > details.card, body[data-gate="staff"] #view > .banner,
   body[data-gate="staff"] #view > .brief, body[data-gate="staff"] #view .btn.block, body[data-gate="staff"] #view > .empty,
   body[data-gate="staff"] #view details:not(.card) { max-width: 560px; }
-  .gate .band { margin-inline: 0; }
 }
 
 /* Two columns of people only where each still has room for a name, a state and a week. */

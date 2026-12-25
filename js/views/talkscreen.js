@@ -14,7 +14,8 @@ import { voiceMotion } from "./voicemotion.js";
 const ENTRANCE_MS = 1_800;
 
 /** The state in words, for somebody who does not see the drawing. */
-function statusText({ mode, phase, face }) {
+function statusText({ mode, phase, face, isOver }) {
+  if (isOver) return ""; // the card that takes the place of the phrase is read out by itself
   const name = TEACHER_NAMES[mode];
   switch (phase) {
     case PHASE.listening: return "Eshityapman, gapir";
@@ -28,6 +29,7 @@ function statusText({ mode, phase, face }) {
 
 /** The one line under the microphone: what a press does now. */
 function hintText(talk) {
+  if (talk.isOver) return "Suhbat vaqti tugadi";
   const name = TEACHER_NAMES[talk.mode];
   switch (talk.phase) {
     case PHASE.opening: return "Mikrofon ochilyapti…";
@@ -43,10 +45,10 @@ function hintText(talk) {
  * @param {"kind" | "strict" | "joker"} mode
  * @param {{
  *   onStart: () => void, onFinish: () => void, onGiveUp: () => void, isActive: () => boolean,
- *   onRepeat: (phrase: { ru: string }) => void, onSend: () => void, onListenAgain: () => void, level: () => number,
+ *   onRepeat: (phrase: { ru: string }) => void, onSend: () => void, onListenAgain: () => void, onLeave: () => void, level: () => number,
  * }} actions
  */
-export function talkScreen(mode, { onRepeat, onSend, onListenAgain, level, ...pressing }) {
+export function talkScreen(mode, { onRepeat, onSend, onListenAgain, onLeave, level, ...pressing }) {
   const face = tutorFace(mode, FIRST_FACES[mode]);
   blinking(face);
   const status = h("p", { class: "sr-only", role: "status" });
@@ -59,7 +61,7 @@ export function talkScreen(mode, { onRepeat, onSend, onListenAgain, level, ...pr
     retry();
     mic.node.focus({ preventScroll: true });
   };
-  const help = helpCard({ onRepeat, onSend: thenMic(onSend), onListenAgain: thenMic(onListenAgain) });
+  const help = helpCard({ onRepeat, onSend: thenMic(onSend), onListenAgain: thenMic(onListenAgain), onLeave });
   const wave = silkWave();
   const motion = voiceMotion({ face, ring: mic.ring, wave, level });
   const dock = h("div", { class: "dock" }, wave.left, mic.node, wave.right, h("i", { class: "shuttle", "aria-hidden": "true" }));
@@ -74,9 +76,9 @@ export function talkScreen(mode, { onRepeat, onSend, onListenAgain, level, ...pr
     paint(talk) {
       face.setAttribute("data-face", talk.face);
       face.setAttribute("data-phase", talk.phase);
-      dock.dataset.phase = talk.phase;
+      dock.dataset.phase = talk.isOver ? "over" : talk.phase;
       // Not "disabled": the keyboard would lose its place on the page with every turn.
-      mic.node.setAttribute("aria-disabled", String(talk.phase === PHASE.thinking));
+      mic.node.setAttribute("aria-disabled", String(talk.isOver || talk.phase === PHASE.thinking));
       mic.node.setAttribute("aria-label", talk.phase === PHASE.listening ? "Gapni tugatish" : "Gapirish");
       status.textContent = statusText(talk);
       hint.textContent = hintText(talk);

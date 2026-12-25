@@ -10,6 +10,7 @@ import { isInstalled, isStandalone } from "../host.js";
 import { adoptLegacy, legacyCards, skipLegacy } from "../legacy.js";
 import { h, toast } from "../lib/dom.js";
 import { getState, hasLocalSaveFailed } from "../store.js";
+import { keptOpen } from "./cardhead.js";
 
 const BACKUP_EVERY_DAYS = 7;
 const CARDS_WORTH_SAVING = 20;
@@ -26,7 +27,7 @@ function installHint() {
   // Folded: one line says what and why, the steps wait behind it.
   return h(
     "details",
-    { class: "note" },
+    { class: "note", ...keptOpen("install") },
     h(
       "summary",
       null,

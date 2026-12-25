@@ -80,3 +80,18 @@ export function stageCounts(deck, cards, stages = 6) {
   }
   return counts;
 }
+
+const NIGHT_WORDS = 30;
+const SECONDS_TO_MS = 1000;
+
+/**
+ * The words of the night replay: those touched today, the freshest first. Where
+ * the replay is the day's only task there are none, and the latest ones are played.
+ * @returns {object[]}  words of the list
+ */
+export function nightWords(deck, cards, today, isOnlyTask) {
+  const known = Object.keys(cards).filter((id) => deck.byId.has(id));
+  const touched = known.filter((id) => dayNumber(new Date(cards[id].u * SECONDS_TO_MS)) === today).sort((a, b) => cards[a].s - cards[b].s);
+  const latest = () => [...known].sort((a, b) => cards[b].u - cards[a].u);
+  return (touched.length === 0 && isOnlyTask ? latest() : touched).slice(0, NIGHT_WORDS).map((id) => deck.byId.get(id));
+}

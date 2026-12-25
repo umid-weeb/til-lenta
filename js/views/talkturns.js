@@ -1,19 +1,20 @@
 // The turns of a talk: what the learner said goes to the teacher, and the
 // answer is shown and played as it arrives.
 
-import { countAnswer, noteMiss } from "../actions.js";
-import { deckById } from "../app.js";
+import { countAnswer, noteMiss, noteTalk } from "../actions.js";
+import { currentDeck, deckById } from "../app.js";
 import { speak, stopSpeaking } from "../audio.js";
 import { FIRST_FACES } from "../core/cast.js";
 import { buildDay } from "../core/day.js";
 import { BUILTIN_DECK_ID } from "../core/decks.js";
 import { shuffle } from "../core/session.js";
-import { PHASE, isAttempt, isMissed, isRight, newTalk, onEvent, toPhase, withProblem } from "../core/talk.js";
+import { PHASE, isAttempt, isMissed, isRight, newTalk, onEvent, settled, toPhase, withProblem } from "../core/talk.js";
 import { itemSaid, phrasesFor, progressFor, withoutPassed } from "../core/tutor.js";
 import { setAudioSession } from "../lib/recorder.js";
 import { createVoicePlayer } from "../lib/voiceplayer.js";
 import { getState, space } from "../store.js";
 import { askTutor } from "../tutor-api.js";
+import { followWallet } from "../wallet.js";
 
 /** The Russian course is what the teachers teach, whatever list is being studied. */
 const course = () => deckById(BUILTIN_DECK_ID);
@@ -69,6 +70,7 @@ export function talkTurns({ mode, sound, isOpen, isHeard, paint, onFail }) {
   let { phrases } = lessonNow();
   let talk = newTalk(mode, FIRST_FACES[mode]);
   let lastTurn = null; // kept until the next one: a recording is not asked for twice because of the network
+  let askedAt = 0; // the server's clock moves when it is asked, not when the answer arrives
   let turnNumber = 0; // an answer is heard out only while no newer turn has begun
 
   const set = (next) => {
@@ -76,19 +78,23 @@ export function talkTurns({ mode, sound, isOpen, isHeard, paint, onFail }) {
     if (isOpen()) paint(talk);
   };
   const toPhaseNow = (phase) => set(toPhase(talk, phase));
+  const settle = () => set(settled(talk));
 
   /** An attempt at a phrase is an answer of the day like any other, and its word is missed like any other. @param {string} tried  the phrase, which need not be the one asked for */
   function countAttempt(tried) {
     const deck = course();
     countAnswer(isRight(talk), 0, deck);
+    noteTalk(deck);
+    if (currentDeck().id !== deck.id) noteTalk(currentDeck()); // the way to its red diamond asks for extras too
     const item = isMissed(talk) ? itemSaid(deck, tried) : null;
     if (item) noteMiss(item.id, deck);
   }
 
   function receive(event) {
     if (event.type === "audio" && isHeard()) sound.player?.push(event.data);
-    if (event.type !== "audio" || talk.phase !== PHASE.speaking) set(onEvent(talk, event));
+    if (event.type !== "audio" || talk.phase !== PHASE.speaking) set(onEvent(talk, { ...event, at: askedAt }));
     if (event.type !== "reply") return;
+    followWallet(event.wallet);
     const left = withoutPassed(phrases, event.passed);
     phrases = left.length > 0 ? left : lessonNow().phrases; // a long talk goes round again
     if (isAttempt(talk)) countAttempt(event.judged);
@@ -115,6 +121,7 @@ export function talkTurns({ mode, sound, isOpen, isHeard, paint, onFail }) {
     const isCurrent = () => mine === turnNumber && isOpen();
     let hasReply = false;
     let hasVoice = false;
+    askedAt = Date.now();
     talk = { ...talk, phrase, history };
     toPhaseNow(PHASE.thinking);
     try {
@@ -133,7 +140,7 @@ export function talkTurns({ mode, sound, isOpen, isHeard, paint, onFail }) {
       // The words had come before the network broke off: only the voice is cut short.
     }
     if (isCurrent()) await hearOut(hasVoice);
-    if (isCurrent()) toPhaseNow(PHASE.idle);
+    if (isCurrent()) settle();
   }
 
   /** The learner speaks over the teacher: the rest of the answer is dropped. */
@@ -145,6 +152,7 @@ export function talkTurns({ mode, sound, isOpen, isHeard, paint, onFail }) {
   return {
     now: () => talk,
     toPhase: toPhaseNow,
+    settle,
     /** @param {string} problem  a code of core/problems.js */
     fail: (problem) => set(withProblem(talk, problem)),
     ask,

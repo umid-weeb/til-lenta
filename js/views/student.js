@@ -8,12 +8,16 @@ import { dayNumber } from "../core/srs.js";
 import { TODAY, readSummary } from "../core/summary.js";
 import { h, mount } from "../lib/dom.js";
 import { change, findStudent, loadStudent, staffState } from "../staff.js";
+import { dayCalendar } from "./daycalendar.js";
+import { diamondGift } from "./diamondgift.js";
 import { attempt, backLink, displayName, errorText } from "./forms.js";
 import { handoverCard } from "./handover.js";
 import { manageAccount } from "./manage.js";
+import { pageHead } from "./pagehead.js";
 import { ledgerRow } from "./parts.js";
-import { heat, stages } from "./progress.js";
 import { TONE, stateText, stateTone } from "./roster.js";
+import { talkLimitFor } from "./talklimit.js";
+import { wordJourney } from "./wordjourney.js";
 
 const HARDEST_WORDS = 12;
 const MAX_NAME = 60;
@@ -31,7 +35,7 @@ function lastSeen(report) {
   return report.daysAgo === 1 ? "So'nggi marta kecha dars qilgan." : `So'nggi marta ${report.daysAgo} kun oldin dars qilgan.`;
 }
 
-function overview(report) {
+function overview(report, diamonds) {
   return [
     h("div", { class: TONE_BANNERS[stateTone(report)] }, h("b", null, stateText(report)), h("p", { class: "small" }, lastSeen(report))),
     h(
@@ -43,6 +47,7 @@ function overview(report) {
       ledgerRow("Ketma-ket kunlar", report.streak),
       ledgerRow("Grammatika darslari", report.lessons),
       ledgerRow("Dialoglar", report.dialogs),
+      Number.isInteger(diamonds) ? ledgerRow("Suhbat olmoslari", diamonds) : null,
     ),
   ];
 }
@@ -73,7 +78,7 @@ function hardest(deck, cards) {
     // A learner's own word list is the learner's text: it is cut to fit a line.
     return h("div", { class: "item" }, h("span", { class: "ru", lang: deck.lang }, word.ru.slice(0, MAX_WORD_CHARS)), h("span", { class: "grow" }, word.uz.slice(0, MAX_WORD_CHARS)), h("span", { class: "muted small" }, `${card.l} marta xato`));
   };
-  return h("section", { class: "card stack" }, h("h2", { class: "display md" }, "Eng ko'p xato qilgan so'zlari"), h("div", { class: "list" }, missed.map(row)));
+  return h("section", { class: "card stack" }, h("h2", { class: "card-title" }, "Eng ko'p xato qilgan so'zlari"), h("div", { class: "list" }, missed.map(row)));
 }
 
 /** The detailed view of the documents last looked at: building it from a large account takes a while. */
@@ -84,7 +89,7 @@ function studyOnce(docs) {
   return studied.view;
 }
 
-/** The calendar, the stage bar and the hardest words, from the student's saved documents. */
+/** The calendar, the words' way and the hardest words, from the student's saved documents. */
 function study(docs) {
   try {
     const saved = stateFromDocs(docs);
@@ -93,8 +98,8 @@ function study(docs) {
     const day = buildDay(deck, space, saved.prefs.pace);
     return [
       deck.builtin ? null : h("p", { class: "muted small" }, `O'z ro'yxatini o'rganyapti: «${deck.name}»`),
-      heat(day, space.days),
-      stages(deck, space.cards),
+      dayCalendar(day, space.days),
+      wordJourney(deck, space.cards),
       hardest(deck, space.cards),
     ];
   } catch {
@@ -138,7 +143,7 @@ export function renderStudent(view, studentId) {
   const found = findStudent(studentId);
   if (!found) {
     const text = staffState().overview ? "Bu o'quvchi topilmadi." : "Yuklanmoqda…";
-    mount(view, backLink("Guruhlar", "guruhlar"), h("p", { class: "muted" }, text));
+    mount(view, pageHead({ title: "Guruhlar", back: backLink("Guruhlar", "guruhlar"), note: text }));
     return;
   }
   const { student, group } = found;
@@ -146,15 +151,19 @@ export function renderStudent(view, studentId) {
   const back = group ? `guruhlar/g/${group.id}` : "guruhlar";
   mount(
     view,
-    backLink(group ? group.name : "Guruhlar", back),
-    h(
-      "header",
-      { class: "stack tight" },
-      h("h1", { class: "title lg" }, displayName(student)),
-      h("p", { class: "muted small" }, `@${student.username}${student.disabled ? " · bloklangan" : ""}${report.deck ? ` · ${report.deck}` : ""}`),
+    pageHead(
+      {
+        title: displayName(student),
+        isName: true,
+        back: backLink(group ? group.name : "Guruhlar", back),
+        note: `@${student.username}${student.disabled ? " · bloklangan" : ""}${report.deck ? ` · ${report.deck}` : ""}`,
+      },
+      handoverCard(redraw),
+      h("section", { class: "card stack standing" }, overview(report, student.diamonds)),
     ),
-    handoverCard(redraw),
-    h("div", { class: "detail" }, h("section", { class: "stack standing" }, overview(report)), detail(studentId)),
+    h("div", { class: "detail" }, detail(studentId)),
+    diamondGift(student, redraw),
+    talkLimitFor(student, redraw),
     manageAccount(student, {
       redraw,
       afterDelete: back,

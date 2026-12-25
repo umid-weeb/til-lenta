@@ -11,7 +11,7 @@ const ICON_SIZE = 256;
 const ICON_RADIUS = 56;
 /** The logo on indigo: its height as a share of the icon's, and the dyes it has there. */
 const ICON_MARK_SHARE = 0.7;
-const ICON_DYES = Object.freeze({ ground: "#232a6b", letter: "#ffffff", ruby: "#cf2a50", saffron: "#f0b323" });
+const ICON_DYES = Object.freeze({ ground: "#02044b", letter: "#ffffff", ruby: "#ff4326", saffron: "#ffc62e" });
 const PERMISSIONS = Object.freeze(["notifications", "menu-bar"]);
 const EVENING_SLOTS = 2;
 

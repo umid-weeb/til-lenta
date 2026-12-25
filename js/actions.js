@@ -1,6 +1,7 @@
 // Everything that changes saved progress goes through here.
 
-import { currentDay, currentDeck } from "./app.js";
+import { currentDay, currentDeck, todayTasks } from "./app.js";
+import { isDayComplete } from "./core/dayplan.js";
 import { BUILTIN_DECK_ID, bucketOf } from "./core/decks.js";
 import { MISS_TRACK } from "./core/merge.js";
 import { RESULT } from "./core/session.js";
@@ -22,11 +23,13 @@ function bump(patch, deck = currentDeck()) {
   patchDay(deck.id, day.today, increased);
 }
 
-/** Store the day's status once it rises (none -> minimal -> full). */
+/** Store the day's status once it rises (none -> minimal -> full), and "dn" once every task of the day is done. */
 export function refreshStatus() {
   const deck = currentDeck();
   const day = currentDay();
-  if (day.status > (day.entry.st ?? 0)) patchDay(deck.id, day.today, { st: day.status });
+  const isNewlyDone = !day.entry.dn && isDayComplete(todayTasks(day));
+  if (day.status <= (day.entry.st ?? 0) && !isNewlyDone) return;
+  patchDay(deck.id, day.today, { st: day.status, ...(isNewlyDone ? { dn: 1 } : {}) });
 }
 
 /** Fix today's quota the first time the learner starts studying. */
@@ -95,4 +98,11 @@ export function finishActivity(track, key, dayField) {
   const day = currentDay();
   if (space(deck.id).tracks[track]?.[key] === undefined) saveTrack(deck.id, track, String(key), day.today);
   if (!day.entry[dayField]) patchDay(deck.id, day.today, { [dayField]: 1, x: (day.entry.x ?? 0) + XP_PER_ACTIVITY });
+  refreshStatus();
+}
+
+/** The learner said something to the AI teacher today: extra work, which the red diamond asks for. */
+export function noteTalk(deck) {
+  const { today, entry } = currentDay(new Date(), deck);
+  if (!entry.tk) patchDay(deck.id, today, { tk: 1 });
 }

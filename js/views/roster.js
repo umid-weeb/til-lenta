@@ -4,7 +4,6 @@ import { weekRibbon } from "../core/ribbon.js";
 import { TODAY } from "../core/summary.js";
 import { h } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
-import { band } from "./band.js";
 import { displayName } from "./forms.js";
 
 const STATE_TEXT = Object.freeze({
@@ -31,15 +30,15 @@ export function stateTone(report) {
   return STATE_TONES[report.state] ?? TONE.quiet;
 }
 
-/** The last seven days as seven stripes of cloth, today on the right. */
+/** The last seven days as seven small marks, today on the right. */
 export function weekStrip(report) {
   const active = report.week.filter((state) => state === TODAY.full || state === TODAY.min).length;
-  // Somebody who has not begun has no missed days yet: their week is bare warp.
+  // Somebody who has not begun has no missed days yet.
   const week = report.state === TODAY.never ? report.week.map(() => TODAY.never) : report.week;
-  return h("span", { class: "week" }, band(weekRibbon(week), { label: `So'nggi 7 kunda ${active} kun dars qilgan` }));
+  return h("span", { class: "week", role: "img", "aria-label": `So'nggi 7 kunda ${active} kun dars qilgan` }, weekRibbon(week).map(({ kind, isToday }) => h("i", { class: isToday ? `${kind} today` : kind })));
 }
 
-/** Today in a group as one thread: who is done, who has started, who has not. @param totals result of groupTotals */
+/** Today in a group as one line: who is done, who has started, who has not. @param totals result of groupTotals */
 export function dayBar(totals) {
   const share = (part) => (totals.count > 0 ? `${(100 * part) / totals.count}%` : "0%");
   return h(

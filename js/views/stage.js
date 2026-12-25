@@ -30,10 +30,6 @@ export function isStageOpen() {
   return !overlay().hidden;
 }
 
-export function closeStage() {
-  closeCurrent?.();
-}
-
 /**
  * The keyboard on a stage: Escape closes it, 1-4 pick an answer, Enter goes on.
  * @param {{ root: HTMLElement, foot: HTMLElement, close: () => void }} stage
@@ -87,9 +83,10 @@ function stageHandles({ close, isOpen, fill, combo, body, foot }) {
 
 /**
  * Open the stage. Returns handles to fill it.
- * @param {{ dark?: boolean, name?: string, onClose?: () => void }} options  name: a class for a stage laid out in its own way
+ * @param {{ dark?: boolean, name?: string, aside?: Node, onClose?: () => void }} options
+ *   name: a class for a stage laid out in its own way; aside: what stands beside the progress
  */
-export function openStage({ dark = false, name = "", onClose } = {}) {
+export function openStage({ dark = false, name = "", aside = null, onClose } = {}) {
   closeCurrent?.();
   const fill = h("i");
   const combo = h("span", { class: "combo", "aria-live": "polite" });
@@ -117,6 +114,7 @@ export function openStage({ dark = false, name = "", onClose } = {}) {
       h("button", { class: "x", "aria-label": "Yopish", onclick: close }, icon("close")),
       h("div", { class: "bar", role: "progressbar", "aria-label": "Bajarildi", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": "0" }, fill),
       combo,
+      aside,
     ),
     body,
     foot,

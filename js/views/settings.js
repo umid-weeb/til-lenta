@@ -9,9 +9,13 @@ import { icon } from "../lib/icons.js";
 import { getState, getSyncError, pendingCount, resetSpace, savePrefs } from "../store.js";
 import { accountCard } from "./accountcard.js";
 import { backupCard } from "./backupcard.js";
+import { cardHead } from "./cardhead.js";
 import { deckCard } from "./deckcard.js";
+import { pageHead } from "./pagehead.js";
 import { remindersCard } from "./reminders.js";
+import { teachersCard } from "./teacherscard.js";
 
+const ROUTE = "sozlama";
 const PACES = Object.freeze([
   { id: "light", label: "Yengil", note: "Kuniga 20 tagacha yangi so'z. 1000 so'z taxminan 2 oyda." },
   { id: "plan", label: "1 oy", note: "5 tadan boshlanib 48 tagacha o'sadi. 1000 so'z 31-34 kunda; oxirgi haftalarda kuniga 50-60 daqiqa." },
@@ -41,11 +45,26 @@ const SYNC_ERROR_TEXT = Object.freeze({
   too_large: "bitta to'plam juda kattalashib ketdi",
 });
 
+/** What the last try of the voice came to: kept, as the page is drawn anew whenever something is saved. */
+let triedVoice = "";
+const VOICE_LINE_ID = "tried-voice";
+
+function sayTried(text) {
+  triedVoice = text;
+  const line = document.getElementById(VOICE_LINE_ID);
+  if (line) line.textContent = text;
+}
+
 /** Whether the reset button has been pressed once and waits for confirmation. */
 let isResetArmed = false;
 
-function chips(options, active, onPick) {
-  return h("div", { class: "chips" }, options.map((option) => h("button", { "aria-pressed": String(option.id === active), onclick: () => onPick(option.id) }, option.label)));
+function segments(name, options, active, onPick) {
+  return h("div", { class: "segments", role: "group", "aria-label": name }, options.map((option) => h("button", { type: "button", "aria-pressed": String(option.id === active), onclick: () => onPick(option.id) }, option.label)));
+}
+
+/** A switch: the words on the left, the switch at the right. */
+function toggle(text, key, prefs) {
+  return h("label", { class: "toggle" }, h("span", { class: "grow" }, text), h("input", { type: "checkbox", role: "switch", checked: prefs[key], onchange: (event) => savePrefs({ [key]: event.target.checked }) }));
 }
 
 function paceCard(prefs) {
@@ -53,42 +72,30 @@ function paceCard(prefs) {
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "display md" }, "Sur'at"),
-    chips(PACES, pace.id, (id) => savePrefs({ pace: id })),
-    h("p", { class: "muted small" }, pace.note),
+    cardHead({ mark: "gauge", dye: "orange", title: "Sur'at", badge: h("span", { class: "pill" }, pace.label) }),
+    segments("Sur'at", PACES, pace.id, (id) => savePrefs({ pace: id })),
+    h("p", { class: "small" }, pace.note),
     h("p", { class: "muted small" }, "Sur'at faqat yangi so'zlar soniga ta'sir qiladi; takrorlar har doim o'z kunida keladi. Bugun boshlab qo'ygan bo'lsang, o'zgarish ertadan kuchga kiradi."),
   );
 }
 
 function voiceCard(prefs) {
-  const result = h("p", { class: "muted small", role: "status" });
   const test = async () => {
-    result.textContent = "Tinglab ko'r…";
+    sayTried("Tinglab ko'r…");
     const spoken = await speak(TEST_PHRASE, { lang: "ru" });
     const status = audioStatus();
-    result.textContent = spoken
+    sayTried(spoken
       ? `Ishladi: ${VOICE_NAMES[status.working] ?? "ovoz"}. Eshitilmagan bo'lsa, telefonning ovozsiz rejimini tekshir${isStandalone() ? "" : " yoki «Claude ovozi»ni tanla"}.`
-      : `Ovoz chiqmadi. ${VOICE_ERRORS[status.lastError] ?? ""} Ilova matn bilan ham to'liq ishlaydi.`;
+      : `Ovoz chiqmadi. ${VOICE_ERRORS[status.lastError] ?? ""} Ilova matn bilan ham to'liq ishlaydi.`);
   };
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "display md" }, "Ovoz"),
-    chips(isStandalone() ? VOICES.filter((voice) => voice.id !== CLAUDE_VOICE) : VOICES, prefs.voice, (id) => savePrefs({ voice: id })),
-    h(
-      "label",
-      { class: "row small" },
-      h("input", { type: "checkbox", checked: prefs.autoSpeak, onchange: (event) => savePrefs({ autoSpeak: event.target.checked }) }),
-      "So'z chiqqanda avtomatik o'qisin",
-    ),
-    h(
-      "label",
-      { class: "row small" },
-      h("input", { type: "checkbox", checked: prefs.sounds, onchange: (event) => savePrefs({ sounds: event.target.checked }) }),
-      "So'z va gap yig'ishda tovush chiqsin",
-    ),
-    h("button", { class: "btn block ghost", onclick: test }, icon("speaker"), h("span", null, "Sinash: ", h("span", { lang: "ru" }, TEST_PHRASE))),
-    result,
+    cardHead({ mark: "speaker", dye: "pink", title: "Ovoz" }),
+    segments("Ovoz", isStandalone() ? VOICES.filter((voice) => voice.id !== CLAUDE_VOICE) : VOICES, prefs.voice, (id) => savePrefs({ voice: id })),
+    h("div", null, toggle("So'z chiqqanda avtomatik o'qisin", "autoSpeak", prefs), toggle("So'z va gap yig'ishda tovush chiqsin", "sounds", prefs)),
+    h("button", { class: "btn block deep", type: "button", onclick: test }, icon("speaker"), h("span", null, "Sinash: ", h("span", { lang: "ru" }, TEST_PHRASE))),
+    h("p", { class: "muted small", id: VOICE_LINE_ID, role: "status" }, triedVoice),
   );
 }
 
@@ -105,12 +112,12 @@ function syncCard(state) {
     : state.status === "loading"
       ? "Ulanmoqda…"
       : offline;
+  const isSaved = state.status === "synced" && waiting === 0;
   const error = getSyncError();
   return h(
     "section",
     { class: "card stack" },
-    h("h2", { class: "display md" }, "Saqlash"),
-    h("p", { class: "small" }, text),
+    cardHead({ mark: "cloud", dye: "green", title: "Saqlash", note: text, badge: isSaved ? h("span", { class: "pill good" }, icon("check"), "Saqlangan") : null }),
     error ? h("p", { class: "muted small" }, `So'nggi urinish xatosi: ${SYNC_ERROR_TEXT[error] ?? error}. Ilova o'zi qayta urinadi.`) : null,
   );
 }
@@ -128,9 +135,9 @@ function resetCard(view) {
   };
   return h(
     "section",
-    { class: "card stack" },
-    h("h2", { class: "display md" }, "Noldan boshlash"),
-    h("p", { class: "muted small" }, `«${deck.name}» bo'yicha barcha natija, ketma-ketlik va takrorlash jadvali o'chadi. ${isDeviceOnly() ? "Faqat oldin olingan zaxira faylidan qaytarish mumkin." : "Barcha qurilmalaringda o'chadi. Buni qaytarib bo'lmaydi."}`),
+    { class: "card stack danger-zone" },
+    cardHead({ mark: "alert", dye: "red", title: "Noldan boshlash", note: `«${deck.name}» bo'yicha barcha natija o'chiriladi` }),
+    h("p", { class: "small" }, `«${deck.name}» bo'yicha barcha natija, ketma-ketlik va takrorlash jadvali o'chadi. ${isDeviceOnly() ? "Faqat oldin olingan zaxira faylidan qaytarish mumkin." : "Barcha qurilmalaringda o'chadi. Buni qaytarib bo'lmaydi."}`),
     isResetArmed
       ? h("div", { class: "row" }, h("button", { class: "btn grow", onclick: reset }, icon("alert"), "Ha, o'chirilsin"), h("button", { class: "btn grow ghost", onclick: () => { isResetArmed = false; renderSettings(view); } }, "Bekor"))
       : h("button", { class: "btn block line danger", onclick: arm }, icon("trash"), "Natijalarni o'chirish"),
@@ -139,8 +146,19 @@ function resetCard(view) {
 
 export function renderSettings(view) {
   const state = getState();
-  const redraw = () => renderSettings(view);
+  // An answer may come from the server when the learner has long gone to another page.
+  const redraw = () => { if (view.dataset.route === ROUTE) renderSettings(view); };
   // With no account to save to, a backup file takes that place.
   const storage = isDeviceOnly() ? backupCard(redraw) : syncCard(state);
-  mount(view, accountCard(redraw), paceCard(state.prefs), voiceCard(state.prefs), storage, remindersCard(), deckCard(), resetCard(view));
+  mount(
+    view,
+    pageHead({ title: "Sozlama", note: "Hisob, ovoz va eslatmalar sozlamalari" }, accountCard(redraw) ?? paceCard(state.prefs)),
+    usesAccounts() ? paceCard(state.prefs) : null,
+    voiceCard(state.prefs),
+    usesAccounts() ? teachersCard() : null,
+    storage,
+    remindersCard(),
+    deckCard(),
+    resetCard(view),
+  );
 }

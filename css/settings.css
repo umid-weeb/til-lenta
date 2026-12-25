@@ -1,0 +1,44 @@
+/* "Sozlama": white cards, each with its mark. */
+.account .badge-ico { width: 54px; height: 54px; }
+.account .badge-ico svg.ico { width: 30px; height: 30px; }
+.account .card-head { padding-bottom: var(--s3); border-bottom: 1px solid var(--line); }
+.account .card-title { font-size: var(--t-sm); }
+.account-name { display: block; color: var(--ink); font-size: 1.3125rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.pill.role-pill { margin-top: 0; background: linear-gradient(98deg, #3a78f2, #3d52dc); color: #fff; box-shadow: 0 4px 12px -4px rgb(50 90 230 / 0.8); }
+
+/* A row that leads somewhere, or is chosen. */
+.row-button {
+  display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: 0 var(--s4); border-radius: var(--r-md); background: #fff; box-shadow: var(--soft), inset 0 0 0 1px #ece7fb;
+  font-weight: 700; text-align: left; transition: transform var(--quick) var(--swift);
+}
+.row-button:active { transform: var(--pressed); }
+.row-button > svg.ico { color: #2f4de8; }
+.row-button > svg.ico.sm { color: var(--ink-2); }
+@media (hover: hover) { .row-button:hover { box-shadow: var(--soft), inset 0 0 0 1.5px #b9b0f2; } }
+.deck-row { min-height: 52px; padding-inline: 10px var(--s4); font-weight: 500; }
+.deck-tick { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-strong); color: #fff; }
+.deck-tick svg.ico { width: 15px; height: 15px; stroke-width: 3; }
+.deck-row[aria-pressed="true"] { background: linear-gradient(98deg, #e2efff, #ffffff 62%); box-shadow: inset 0 0 0 1.5px #5b6cf0; }
+.deck-row[aria-pressed="true"] .deck-tick { background: linear-gradient(150deg, #4aa0ff, #2f4de8); box-shadow: none; }
+
+/* A fold inside a card. */
+.fold { border-radius: var(--r-md); background: #fbfaff; box-shadow: inset 0 0 0 1px #e6e0f8; }
+.fold > summary { min-height: 60px; margin: 0; padding: var(--s2) var(--s4) var(--s2) var(--s2); border-radius: var(--r-md); background: linear-gradient(98deg, #ece8fb, #e6ebff); }
+.fold[open] > summary { margin: 0; border-radius: var(--r-md) var(--r-md) 0 0; }
+.fold > summary b { display: block; line-height: 1.25; }
+.fold > summary .muted { display: block; }
+.fold-mark { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: #fff; box-shadow: var(--soft); color: #3d34c4; }
+.fold-body { padding: var(--s4); }
+
+.steps.linked { gap: var(--s4); }
+.steps.linked li:not(:last-child)::after { content: ""; position: absolute; left: 14px; top: 34px; bottom: -12px; border-left: 2px dotted #c9c0ee; }
+.info-box { display: flex; gap: var(--s2); padding: var(--s3); border-radius: var(--r-md); background: #e3edff; box-shadow: inset 0 0 0 1px #c3d6fb; color: #1d3a86; }
+.info-box svg.ico { color: #2f62e8; }
+
+.danger-zone { background: linear-gradient(170deg, #ffeff2, #fde2e7); box-shadow: inset 0 0 0 1.2px #f0a0ae, var(--soft); color: #5c1020; }
+.danger-zone .card-title { color: #8a1024; }
+.danger-zone .muted { color: #87303f; }
+.danger-zone .btn.line { background: #fff; color: #b3142a; box-shadow: inset 0 0 0 1.2px #ea8596; }
+@media (min-width: 900px) {
+  body #view:is([data-route="sozlama"], [data-route="akkaunt"]) > :not(.sky), #view:is([data-route="sozlama"], [data-route="akkaunt"]) .page-sky > * { width: 100%; max-width: 640px; margin-inline: auto; }
+}

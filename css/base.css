@@ -1,8 +1,10 @@
 /* The page itself, the text, and the handful of layout helpers every screen uses. */
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
+/* Installed on an iPhone, the page runs under the clock, but 100% stays short by the clock's height; 100vh is the whole screen. */
+@media (display-mode: standalone) { html { height: 100vh; } }
 body {
-  background: var(--ground);
+  background: var(--ground) url("../img/waves.svg") center bottom / 100% 100% no-repeat;
   color: var(--ink);
   font-family: var(--font-text);
   font-size: var(--t-md);
@@ -36,6 +38,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   letter-spacing: 0;
 }
 .display { font-size: var(--d-lg); }
+.serif { font-family: var(--font-serif); font-weight: 600; font-size: 1.625rem; line-height: 1.15; }
 .display.md { font-size: var(--d-md); }
 .display em, .num em { font-style: normal; color: var(--ruby-display); }
 /* Names, lesson titles and anything a person typed: the text face. */
@@ -57,13 +60,38 @@ svg.ico { width: 24px; height: 24px; flex: none; display: block; fill: none; str
 svg.ico.sm { width: 18px; height: 18px; stroke-width: 2; }
 svg.ico.lg { width: 32px; height: 32px; stroke-width: 1.6; }
 
+/* A drawing in colours of its own, from img/. */
+.pic { display: block; flex: none; }
+
+/* The night sky at the head of a page, cut off below in a wave. What stands on
+   it is light; --cut is how far the last thing in it hangs over the wave. */
+.sky {
+  --ink: var(--on-night); --ink-2: var(--on-night-2);
+  position: relative; isolation: isolate; display: flex; flex-direction: column; gap: var(--s4);
+  margin: calc(-1 * var(--s1)) calc(-1 * var(--gutter)) 0; padding: var(--s3) var(--gutter) 0; color: var(--ink);
+}
+.sky::before {
+  content: ""; position: absolute; z-index: -1; inset: -2px 0 var(--cut, 0px); pointer-events: none;
+  background: linear-gradient(var(--night), rgb(2 4 75 / 0)) center top / 100% 130px no-repeat, url("../img/sky-bowl.webp") center bottom / 100% auto no-repeat, linear-gradient(var(--night), var(--night)) center top / 100% calc(100% - 20vw - 40px) no-repeat;
+}
+/* What follows lies over the wave. Not by a sky below zero: Safari then loses the moving parts that stand on it. */
+:where(.sky ~ *) { z-index: 1; }
+/* A page that opens with a title: the night reaches a little under its first card, however tall that is. */
+.page-sky { --night-height: 236px; gap: var(--s4); }
+.page-sky:has(.back) { --night-height: 274px; }
+.page-sky::before { bottom: auto; height: min(var(--night-height), 100% - 34px); }
+.page-head { align-items: center; min-height: 74px; }
+.page-title { position: relative; width: fit-content; margin-bottom: 7px; padding-bottom: 8px; font-size: 2.125rem; }
+.page-title::after { content: ""; position: absolute; left: 0; bottom: 0; width: 118%; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #ff7a3a 45%, transparent); box-shadow: 0 0 8px rgb(255 110 50 / 0.5); }
+/* White paper on the sky takes the day's ink back. */
+.sky :is(.paper, .card, .groups, .people, .handover) { --ink: #14104e; --ink-2: #5a5486; color: var(--ink); }
+
 /* Words a screen reader needs and the eye does not. */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @keyframes settle { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes nudge { 50% { transform: translateY(-4px); } }
-@keyframes weave { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

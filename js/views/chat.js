@@ -6,6 +6,7 @@ import { speak } from "../audio.js";
 import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { getState, space } from "../store.js";
+import { pageHead } from "./pagehead.js";
 
 const HISTORY_TURNS = 12;
 const KNOWN_WORDS_SENT = 60;
@@ -145,14 +146,14 @@ function myBubble(turn) {
 }
 
 function scenePicker(view) {
-  return h(
+  return pageHead({ title: "Suhbat" }, h(
     "section",
     { class: "card stack" },
-    h("h1", { class: "display" }, "Rus bilan suhbat"),
+    h("h2", { class: "title" }, "Rus bilan suhbat"),
     h("p", { class: "muted" }, "Vaziyatni tanla. Suhbatdosh sodda ruscha gapiradi, xatongni tuzatadi va nima deyishni bilmasang, tayyor javoblar beradi. Yozganlaring javob olish uchun Claude'ga yuboriladi."),
     h("div", { class: "chips" }, SCENES.map((scene) => h("button", { onclick: () => start(view, scene) }, scene.label))),
     chat.isAvailable === false ? h("div", { class: "banner" }, "Suhbat faqat Claude ilovasi ichida ishlaydi.") : null,
-  );
+  ));
 }
 
 function conversation(view) {

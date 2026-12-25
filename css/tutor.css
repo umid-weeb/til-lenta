@@ -1,56 +1,91 @@
-/* "Suhbat": choosing a teacher. The page is one screen high: three teachers
-   share the room that is left, and whatever takes more words comes up in a
-   sheet. */
-#view[data-route="suhbat"]:has(.teacher-picks) { gap: var(--s3); padding-bottom: var(--s3); }
-/* Three rows that share the height, never so low that the words are cut and never so high that they float. */
-.teacher-picks { flex: 0 1 540px; min-height: 270px; display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--s3); }
+/* "Suhbat": three teachers in three globes, like the rings of Amir Temur's
+   flag, standing where the night ends. The page is one screen high. */
+#view[data-route="suhbat"]:has(.trio) { gap: 0; padding-bottom: calc(var(--bar-room) + var(--s2)); }
+.talk-sky { --cut: 92px; --globe: min(28.5vw, 116px); flex: 1 1 400px; justify-content: space-between; gap: var(--s2); max-height: 560px; padding-top: clamp(8px, 4dvh, 40px); }
+.talk-title { position: relative; align-self: flex-start; padding-bottom: 9px; font-size: clamp(1.25rem, 7vw, 1.6875rem); white-space: nowrap; }
+.talk-title::after { content: ""; position: absolute; left: 4px; bottom: 0; width: 62%; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #ff7a3a 45%, transparent); box-shadow: 0 0 9px 1px rgb(255 110 50 / 0.6); }
+.trio { position: relative; height: calc(var(--globe) * 2.52); }
+
+.kind-talk { --talk-dye: var(--indigo); --talk-wash: var(--panel); --rim: #6f9bff; --glass: #1530c4; --glass-deep: #040c5c; }
+.strict-talk { --talk-dye: var(--ruby); --talk-wash: var(--ruby-wash); --rim: #ff6a5a; --glass: #a30d22; --glass-deep: #470315; }
+.joker-talk { --talk-dye: var(--saffron); --talk-wash: var(--saffron-wash); --rim: #ffc648; --glass: #8a6410; --glass-deep: #2c1d02; }
+
+/* Each stands at the foot of the row; the place moves it, so a change of places is one glide. */
 .teacher-pick {
-  display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: var(--s4); min-height: 0;
-  padding: var(--s2) var(--s4); border-radius: var(--r-lg); text-align: left;
-  background: var(--talk-wash); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--talk-dye) 26%, transparent);
-  transition: transform var(--quick) var(--swift);
+  position: absolute; left: 50%; bottom: 0; width: calc(var(--globe) * 1.12); height: calc(var(--globe) * 1.62); margin-left: calc(var(--globe) * -0.56);
+  text-align: center; transition: transform 520ms var(--swift);
 }
-.teacher-pick:active, .note-line:active { transform: var(--pressed); }
-.teacher-pick .teacher { height: 100%; max-height: 136px; }
-.teacher-pick .words { display: flex; flex-direction: column; gap: var(--s1); }
-.teacher-pick .about { font-size: var(--t-sm); line-height: 1.35; }
-.kind-talk { --talk-dye: var(--indigo); --talk-wash: var(--panel); }
-.strict-talk { --talk-dye: var(--ruby); --talk-wash: var(--ruby-wash); }
-.joker-talk { --talk-dye: var(--saffron); --talk-wash: var(--saffron-wash); }
+.teacher-pick[data-place="left"] { transform: translateX(calc(var(--globe) * -1.02)); }
+.teacher-pick[data-place="right"] { transform: translateX(calc(var(--globe) * 1.02)); }
+.teacher-pick[data-place="middle"] { z-index: 2; transform: translateY(calc(var(--globe) * -0.17)); }
+.globe {
+  position: absolute; left: 6%; bottom: calc(var(--globe) * 0.42); display: grid; place-items: center; width: var(--globe); height: var(--globe); border-radius: 50%; transform-origin: 50% 100%;
+  background: radial-gradient(circle at 50% 26%, color-mix(in srgb, var(--glass) 92%, #fff), var(--glass) 34%, var(--glass-deep) 96%);
+  box-shadow: inset 0 0 0 1.5px var(--rim), inset 0 0 20px color-mix(in srgb, var(--rim) 70%, transparent), 0 0 20px 1px color-mix(in srgb, var(--rim) 60%, transparent);
+  transition: transform 520ms var(--swift), box-shadow 520ms var(--ease);
+}
+/* The light on the glass, over whoever is inside. */
+.globe::after { content: ""; position: absolute; inset: 3%; border-radius: 50%; background: radial-gradient(58% 34% at 42% 10%, rgb(255 255 255 / 0.4), transparent), radial-gradient(60% 22% at 50% 97%, rgb(255 255 255 / 0.2), transparent); pointer-events: none; }
+.globe .teacher { width: 84%; height: 84%; }
+/* Dyes that stand out from the glass of the same colour. */
+.kind-talk .globe { --indigo: #4b82ff; }
+.strict-talk .globe { --ruby: #ec3b2c; --ruby-press: #c4261f; }
+[data-place="middle"].strict-talk .teacher:not([data-face="offended"], .asleep) { --fire: 0.95; }
+[data-place="middle"] .globe { transform: scale(1.13); box-shadow: inset 0 0 0 1.5px var(--rim), inset 0 0 26px color-mix(in srgb, var(--rim) 80%, transparent), 0 0 34px 5px color-mix(in srgb, var(--rim) 66%, transparent); }
+/* The chosen one calls: its light breathes. Only the opacity moves. */
+.globe::before { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 40px 12px var(--rim); opacity: 0; transition: opacity 520ms var(--ease); }
+[data-place="middle"]:not(:has(.asleep)) .globe::before { animation: call 2.4s ease-in-out infinite; }
+@keyframes call { 0%, 100% { opacity: 0.05; } 45% { opacity: 0.5; } }
+.pedestal { position: absolute; left: 0; bottom: calc(var(--globe) * 0.3); width: 100%; height: calc(var(--globe) * 0.31); border-radius: 50%; background: radial-gradient(closest-side, #cfc3f5 20%, #ece6fd 82%); box-shadow: 0 7px 0 -1px #d6caf7, 0 16px 18px -6px rgb(74 46 170 / 0.45), inset 0 2px 0 #fff; }
+.strict-talk .pedestal { background: radial-gradient(closest-side, #f3a9b4 10%, #ece2fb 84%); }
+.teacher-name { position: absolute; left: 0; right: 0; bottom: 0; font-size: 1.5rem; color: #14104e; }
+[data-place="middle"] .teacher-name { bottom: calc(var(--globe) * -0.01); }
+.teacher-name::after { content: ""; display: block; width: 46px; height: 2.5px; margin: 5px auto 0; border-radius: 2px; background: linear-gradient(90deg, transparent, #ff6a2a, transparent); opacity: 0; transition: opacity 320ms var(--ease); }
+[data-place="middle"] .teacher-name::after { opacity: 1; }
+.teacher-pick:active .globe { transform: scale(0.96); }
+.teacher-pick[data-place="middle"]:active .globe { transform: scale(1.08); }
+.teacher-pick:has(.asleep) .globe { filter: saturate(0.55) brightness(0.86); }
+.teacher-pick:focus-visible { outline: none; }
+.teacher-pick:focus-visible .globe { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* What the chosen one says, from the upper right of the globe. */
+.says-slot { position: absolute; z-index: 3; left: calc(50% + var(--globe) * 0.2); bottom: calc(var(--globe) * 1.7); pointer-events: none; }
+.says {
+  position: relative; width: max-content; max-width: min(152px, calc(50vw - var(--globe) * 0.2 - 12px)); padding: 9px 13px; border-radius: 13px; background: linear-gradient(160deg, #ffffff, #e9e4fb); box-shadow: 0 8px 20px -8px rgb(0 0 40 / 0.8);
+  color: #14104e; font-size: 0.9375rem; font-weight: 600; line-height: 1.25; transform-origin: 14% 100%; animation: say-pop 380ms var(--swift) 200ms backwards;
+}
+.says::after { content: ""; position: absolute; left: 15px; bottom: -8px; width: 18px; height: 12px; background: #e9e4fb; clip-path: polygon(0 0, 100% 0, 18% 100%); }
+@keyframes say-pop { from { transform: scale(0.6); opacity: 0; } }
+
+.chosen { flex: 1 1 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); max-height: 230px; padding-top: var(--s2); text-align: center; }
+.chosen::before { content: ""; width: 40px; height: 2.5px; border-radius: 2px; background: linear-gradient(90deg, transparent, #ffa53a, transparent); }
+.chosen-name { font-size: 2.5rem; }
+.chosen .about { max-width: 280px; color: #574aa8; font-weight: 500; text-wrap: balance; }
+.chosen .to-tasks { margin-top: var(--s1); }
+.rest-line { display: flex; gap: var(--s2); align-items: center; }
+.rest-line svg.ico { color: var(--saffron-text); }
+.trio-note { text-align: center; }
 @media (hover: hover) {
-  .teacher-pick:hover { box-shadow: inset 0 0 0 2.5px var(--talk-dye); }
-  .teacher-pick.strict-talk:hover .teacher:not([data-face="offended"]) { --fire: 1; --brow: 24deg; }
-  .teacher-pick.joker-talk:hover .teacher { --tilt: -16deg; --cap-y: -10px; }
-  .teacher-pick.kind-talk:hover .teacher .lid { transform: translateY(-9px) rotate(-4deg); }
+  .teacher-pick:not([data-place="middle"]):hover .globe { transform: scale(1.05); }
+  .strict-talk:hover .teacher:not([data-face="offended"]) { --fire: 1; --brow: 24deg; }
+  .joker-talk:hover .teacher { --tilt: -16deg; --cap-y: -10px; }
+  .kind-talk:hover .teacher .lid { transform: translateY(-9px) rotate(-4deg); }
 }
-.missed-words { display: flex; gap: var(--s2); align-items: center; overflow-wrap: anywhere; }
-.missed-words svg.ico { color: var(--ruby-text); }
-.note-lines { display: flex; flex-direction: column; margin-top: auto; }
-.note-line { display: flex; align-items: center; gap: var(--s2); min-height: 44px; color: var(--ink-2); text-align: left; border-top: 1px solid var(--line); transition: transform var(--quick) var(--swift); }
-@media (max-width: 359px) {
-  #view[data-route="suhbat"] h1 { font-size: 1.75rem; }
-  .teacher-pick { grid-template-columns: 84px minmax(0, 1fr); gap: var(--s3); padding-inline: var(--s3); }
-}
-@media (min-width: 640px) {
-  .teacher-picks { flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; }
-  .teacher-pick { grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; gap: var(--s2); padding: var(--s6) var(--s3) var(--s4); text-align: center; }
-.teacher-pick .teacher { height: 176px; max-height: none; }
-  .teacher-pick .words { align-items: center; }
-  .note-lines { margin-top: 0; }
-}
-/* A phone on its side has room for the faces and the names only. */
-@media (max-height: 480px) and (min-width: 640px) {
-  #view[data-route="suhbat"]:has(.teacher-picks) { gap: var(--s2); padding-bottom: 0; }
-  .teacher-picks { min-height: 0; }
-  .teacher-pick { padding-block: var(--s2); gap: 0; }
-  .teacher-pick .teacher { height: 84px; }
-  .teacher-pick .about { display: none; }
-}
+/* Low phones: the globes give way first, then the line under the title. */
+@media (max-height: 700px) { .talk-sky { --globe: min(27vw, 14.5dvh); --cut: 62px; flex-basis: 290px; padding-top: 0; } .chosen-name { font-size: 2rem; } .teacher-name { font-size: 1.25rem; } .chosen { gap: var(--s1); } }
+@media (min-width: 640px) and (min-height: 701px) { .talk-sky { --globe: 168px; --cut: 128px; } .talk-title { align-self: center; font-size: 2rem; } .says { max-width: 210px; font-size: var(--t-md); } }
+@media (max-height: 480px) and (min-width: 560px) { .talk-sky { --globe: 24dvh; } .chosen .about { max-width: none; } }
+
+/* Lines that open a sheet, in the settings. */
+.note-lines { display: flex; flex-direction: column; }
+.note-line { display: flex; align-items: center; gap: var(--s3); min-height: 48px; text-align: left; border-top: 1px solid var(--line); transition: transform var(--quick) var(--swift); }
+.note-line:first-child { border-top: 0; }
+.note-line:active { transform: var(--pressed); }
 
 /* A sheet: one question or one list, from the foot of the screen. */
 .sheet {
   position: fixed; inset: auto 0 0; width: 100%; max-width: 560px; max-height: 86dvh; margin: 0 auto; padding: 0; overflow-y: auto; overscroll-behavior: contain;
-  border: 0; border-radius: var(--r-bubble) var(--r-bubble) 0 0; background: var(--ground); color: var(--ink); box-shadow: inset 0 1.5px 0 var(--line-strong); animation: sheet-in 240ms var(--swift);
+  border: 0; border-radius: var(--r-bubble) var(--r-bubble) 0 0; background: var(--paper); color: var(--ink); box-shadow: inset 0 1.5px 0 var(--line-strong); animation: sheet-in 240ms var(--swift);
 }
 .sheet::backdrop { background: rgb(20 22 58 / 0.5); animation: dim-in 200ms linear; }
 .sheet-in { padding: var(--s4) var(--gutter) calc(var(--s5) + env(safe-area-inset-bottom, 0px)); }
@@ -58,3 +93,9 @@
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes dim-in { from { opacity: 0; } }
 @media (min-width: 640px) { .sheet { inset: 0; margin: auto; height: fit-content; border-radius: var(--r-bubble); box-shadow: inset 0 0 0 1.5px var(--line-strong); } }
+
+/* Safari before 16.2 cannot mix colours; without this the glass would be empty there. */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .globe { background: radial-gradient(circle at 50% 26%, var(--glass) 34%, var(--glass-deep) 96%); }
+  .globe, [data-place="middle"] .globe { box-shadow: inset 0 0 0 1.5px var(--rim), 0 0 20px 1px var(--rim); }
+}

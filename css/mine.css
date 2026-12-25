@@ -1,0 +1,59 @@
+/* The miner's tunnel. The way is the box between the first blow and the
+   diamond: the dug part is scaled along it, the miner is moved along it, both
+   by js/views/minescene.js, so that nothing is laid out anew while he digs. */
+.shaft {
+  position: relative; height: 106px; border-radius: 18px; overflow: hidden; background: #3a1c0b url("../img/soil.webp") center / cover;
+  box-shadow: 0 0 0 1.5px #7f74ff, 0 0 16px 2px rgb(110 90 255 / 0.55), 0 16px 26px -14px rgb(40 10 90 / 0.7);
+}
+.shaft::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 26px 8px rgb(14 4 0 / 0.75); }
+.mine-way { position: absolute; left: 34px; right: 64px; top: 50%; height: 5px; margin-top: 6px; }
+.mine-ahead { position: absolute; inset: 2px -14px 2px 0; background: repeating-linear-gradient(90deg, rgb(255 214 160 / 0.32) 0 3px, transparent 3px 8px); }
+/* The dug tunnel: five pixels high, lit from inside. */
+.mine-dug { position: absolute; left: -34px; right: 0; top: 0; bottom: 0; transform-origin: 0 50%; background: linear-gradient(180deg, #ffb24a, #ffe2a6 45%, #f08a24); box-shadow: 0 0 12px 3px rgb(255 140 30 / 0.6); }
+.mine-mover { position: absolute; inset: 0; }
+.mine-spot { position: absolute; left: 0; top: 50%; width: 0; height: 0; }
+/* The hollow he stands in, lit by his lamp. */
+.mine-cave {
+  position: absolute; left: -42px; top: -35px; width: 82px; height: 68px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(22 8 2 / 0.94) 38%, rgb(120 54 12 / 0.75) 66%, rgb(255 160 60 / 0.55) 84%, transparent);
+}
+.miner { position: absolute; left: -24px; top: -29px; width: 54px; height: auto; overflow: visible; }
+.miner-upper, .miner-head, .miner-arms { transform-box: view-box; }
+.miner-upper { transform-origin: 30px 58px; animation: miner-breathe 2.8s ease-in-out infinite; }
+.miner-arms { transform-origin: 30px 42px; }
+.miner-head { transform-origin: 30px 36px; animation: miner-look 6.4s ease-in-out infinite; }
+.miner-beam { opacity: 0.85; animation: lamp 3.6s ease-in-out infinite; }
+.digging .miner-upper { animation: miner-lean 430ms ease-in-out infinite; }
+.digging .miner-arms { animation: miner-swing 430ms cubic-bezier(0.5, 0, 0.3, 1) infinite; }
+.digging .miner-head { animation: none; }
+.digging .miner-legs { transform-box: view-box; transform-origin: 30px 72px; animation: miner-step 430ms ease-in-out infinite; }
+@keyframes miner-breathe { 50% { transform: translateY(0.8px) rotate(0.6deg); } }
+@keyframes miner-look { 0%, 62%, 100% { transform: none; } 70%, 84% { transform: rotate(-5deg); } }
+@keyframes lamp { 0%, 100% { opacity: 0.85; } 46% { opacity: 0.85; } 50% { opacity: 0.55; } 54% { opacity: 0.9; } }
+@keyframes miner-swing { 0% { transform: rotate(-46deg); } 46% { transform: rotate(-52deg); } 60% { transform: rotate(30deg); } 74% { transform: rotate(22deg); } 100% { transform: rotate(-46deg); } }
+@keyframes miner-lean { 0%, 46%, 100% { transform: rotate(-3deg); } 62% { transform: rotate(7deg); } }
+@keyframes miner-step { 0%, 55%, 100% { transform: none; } 78% { transform: skewX(-7deg); } }
+
+/* What the pickaxe breaks loose. */
+.mine-dust { position: absolute; left: 24px; top: -10px; width: 5px; height: 4px; border-radius: 2px; background: #a8683a; opacity: 0; }
+.mine-dust:nth-of-type(odd) { width: 3px; height: 3px; background: #d99a5c; }
+.digging .mine-dust { animation: crumble 430ms ease-in infinite; animation-delay: calc(250ms - 430ms); }
+.mine-dust:nth-of-type(2) { --x: -16px; --y: 26px; }
+.mine-dust:nth-of-type(3) { --x: -26px; --y: 18px; }
+.mine-dust:nth-of-type(4) { --x: 7px; --y: 25px; }
+.mine-dust:nth-of-type(5) { --x: -10px; --y: 34px; }
+.mine-dust:nth-of-type(6) { --x: -21px; --y: -9px; }
+.mine-dust:nth-of-type(7) { --x: 2px; --y: 33px; }
+.mine-dust:nth-of-type(8) { --x: -31px; --y: 28px; }
+@keyframes crumble { 0% { transform: none; opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x, -12px), var(--y, 22px)) rotate(140deg); opacity: 0; } }
+
+.mine-gem { position: absolute; right: 15px; top: 50%; width: 42px; margin-top: -12px; }
+/* Its light is a layer of its own: Safari does not draw a picture whose shadow is animated. */
+.mine-gem::before { content: ""; position: absolute; left: -17px; top: -18px; width: 76px; height: 76px; border-radius: 50%; background: radial-gradient(closest-side, rgb(228 233 255 / 0.75), rgb(210 218 255 / 0.28) 52%, transparent); opacity: 0.6; animation: gem-glow 3.2s ease-in-out infinite; }
+.mine-gem .pic { position: relative; width: 42px; animation: gem-float 3.2s ease-in-out infinite; }
+.mine-ray { position: absolute; right: 38px; top: 7px; width: 74px; height: 9px; background: linear-gradient(90deg, transparent, rgb(225 230 255 / 0.55)); clip-path: polygon(0 0, 100% 42%, 100% 78%, 0 14%); }
+@keyframes gem-float { 50% { transform: translateY(-2px); } }
+@keyframes gem-glow { 50% { opacity: 1; } }
+/* Taken: only the hollow it lay in is left. */
+.mine-gem.taken::before, .mine-gem.taken .pic, .mine-gem.taken .mine-ray { visibility: hidden; }
+#app[inert] :is(.miner-upper, .miner-head, .miner-beam, .mine-gem .pic, .flame-badge .pic, .flame-dot), #app[inert] .mine-gem::before { animation-play-state: paused; }

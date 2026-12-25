@@ -29,6 +29,11 @@
 .teacher .eye { transform-origin: 50% 50%; transform: scale(var(--wide)); transition: transform var(--calm) var(--ease); }
 .teacher.blinks .eye { transform: scale(var(--wide), 0.08); transition-duration: 60ms; }
 .teacher .glad { fill: none; stroke: #14163a; stroke-width: 5; stroke-linecap: round; opacity: 0; }
+/* Asleep: the arcs of joy turned over; the oven, which has none, shuts to a line. */
+.teacher.asleep:is(.kind, .joker) .eye, .strict.asleep .pupil { opacity: 0; }
+.teacher.asleep .glad { opacity: 1; transform-box: fill-box; transform-origin: 50% 50%; transform: scaleY(-1); }
+.strict.asleep .eye { transform: scaleY(0.14); }
+.strict.asleep .eye .white { fill: #14163a; }
 .teacher .cheek { fill: var(--ruby); opacity: 0.28; transition: opacity var(--calm); }
 .teacher .brow { transform-origin: 50% 50%; transition: transform var(--calm) var(--ease); }
 .teacher .brow path { fill: none; stroke: #14163a; stroke-linecap: round; }

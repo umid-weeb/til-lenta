@@ -1,17 +1,10 @@
-/* The home screen's opening, and the full-screen stage every activity runs on:
-   words, questions, lessons, dialogues. */
-
-/* Home */
-.hero { display: flex; flex-direction: column; gap: var(--s4); }
-.hero .band-cap { margin-top: -2px; }
-.hero .big { margin-top: var(--s2); }
-.hero > .muted { margin-top: calc(-1 * var(--s1)); }
-.hero .big { font-family: var(--font-display); font-weight: 800; font-size: var(--d-xl); line-height: 0.94; text-transform: uppercase; }
-.hero .big em { font-style: normal; color: var(--ruby-display); }
-.foot-note { text-align: center; }
+/* The full-screen stage every activity runs on: words, questions, lessons, dialogues. */
 
 /* Stage */
 #overlay { position: fixed; inset: 0; z-index: 20; display: flex; justify-content: center; background: var(--ground); color: var(--ink); }
+#overlay:not(.night) { background: var(--ground) url("../img/waves.svg") center bottom / 100% 100% no-repeat; }
+/* The strip behind the phone's clock and battery, which are white in the installed app. */
+#overlay::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--night); }
 .stage {
   width: 100%; max-width: 560px; height: 100%; display: flex; flex-direction: column; gap: var(--s4);
   padding: calc(var(--s3) + env(safe-area-inset-top, 0px)) var(--gutter) calc(var(--s4) + env(safe-area-inset-bottom, 0px));
@@ -20,10 +13,11 @@
 .stage:focus { outline: none; }
 .stage-top { display: flex; align-items: center; gap: var(--s3); }
 .x { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -10px; border-radius: var(--r-md); color: var(--ink-2); }
-.x:hover { background: var(--undyed); color: var(--ink); }
+.x:hover { background: var(--paper); color: var(--ink); }
 /* Progress is a thread being drawn through. */
-.bar { flex: 1; height: 6px; background: var(--undyed); overflow: hidden; }
-.bar > i { display: block; width: 100%; height: 100%; background: var(--ruby); transform: scaleX(0); transform-origin: left; transition: transform var(--calm) var(--ease); }
+.bar { flex: 1; height: 8px; border-radius: 4px; background: #dbd4f5; overflow: hidden; }
+.night .bar { background: var(--undyed); }
+.bar > i { display: block; width: 100%; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #7a4cf0, #e0408f 55%, #ff8a2a); transform: scaleX(0); transform-origin: left; transition: transform var(--calm) var(--ease); }
 .combo { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 48px; color: var(--saffron-text); font-family: var(--font-display); font-weight: 800; font-size: var(--d-sm); line-height: 1; }
 .combo svg.ico { width: 18px; height: 18px; stroke-width: 2; }
 .stage-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s4); }
@@ -41,20 +35,20 @@
 .stress { color: var(--ruby-text); }
 .meaning { font-size: var(--t-xl); font-weight: 600; line-height: 1.25; }
 .forms { font-size: var(--t-sm); color: var(--ink-2); }
-.example { display: flex; align-items: center; gap: var(--s3); width: 100%; padding: var(--s3) 14px; border-radius: var(--r-md); background: var(--panel); text-align: left; }
+.example { display: flex; align-items: center; gap: var(--s3); width: 100%; padding: var(--s3) 14px; border-radius: var(--r-md); background: var(--panel); box-shadow: var(--soft); text-align: left; }
 .example .ru { font-weight: 600; }
 .speak { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--r-md); background: var(--undyed); color: var(--ink); transition: background-color var(--quick) var(--ease), transform var(--quick) var(--ease); }
 .speak:hover { background: var(--line); }
 .speak:active { transform: var(--pressed); }
-.speak.big { width: 96px; height: 96px; background: var(--ruby); color: var(--on-ruby); }
-.speak.big:hover { background: var(--ruby-press); }
+.speak.big { width: 96px; height: 96px; border-radius: 50%; background: var(--deep); color: var(--on-indigo); box-shadow: var(--deep-glow); }
+.speak.big:hover { filter: brightness(1.08); }
 .speak.big svg.ico { width: 40px; height: 40px; stroke-width: 1.5; }
 
 /* Answers. Right and wrong differ by fill, by mark and by words, not by hue alone. */
 .options { display: grid; gap: var(--s2); }
 .opt {
   display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 54px; padding: 10px 14px;
-  border-radius: var(--r-md); background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  border-radius: var(--r-md); background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line-strong);
   font-weight: 600; font-size: 1.0625rem; text-align: left; overflow-wrap: anywhere;
   transition: background-color var(--quick) var(--ease), box-shadow var(--quick) var(--ease);
 }
@@ -83,7 +77,7 @@
 .loom.woven .piece { background: var(--emerald); color: var(--on-emerald); transition-delay: min(calc(var(--i) * 30ms), 270ms); }
 
 .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); animation: settle var(--calm) var(--ease); }
-.tile { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; min-height: 48px; padding: 8px 13px; border-radius: var(--r-md); background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--line-strong); font-weight: 700; font-size: 1.25rem; transition: transform var(--quick) var(--ease); }
+.tile { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; min-height: 48px; padding: 8px 13px; border-radius: var(--r-md); background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line-strong); font-weight: 700; font-size: 1.25rem; transition: transform var(--quick) var(--ease); }
 .tile:active { transform: var(--pressed); }
 .tile:disabled { cursor: default; }
 .tile.used, .tiles.spent { visibility: hidden; }
@@ -104,10 +98,9 @@
 .build-text { font-size: var(--t-lg); font-weight: 600; }
 /* Room for the word board's one line of notice, so that the loom does not jump when it appears. */
 .prompt > .build-note { min-height: 1.5em; color: var(--ink-2); }
-.speak.mid { width: 64px; height: 64px; background: var(--ruby); color: var(--on-ruby); }
-.speak.mid:hover { background: var(--ruby-press); }
+.speak.mid { width: 64px; height: 64px; border-radius: 50%; background: var(--deep); color: var(--on-indigo); box-shadow: var(--deep-glow); }
+.speak.mid:hover { filter: brightness(1.08); }
 .speak.mid svg.ico { width: 28px; height: 28px; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
 .pair.stack { grid-template-columns: 1fr; }
 /* A short phone: the build screens tighten so that the line, the tray and the foot fit without scrolling. */
 @media (max-height: 640px) {
@@ -126,8 +119,11 @@
 
 /* The end of a round. */
 .summary { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s4); }
-.summary .band { --band-h: 96px; }
-.summary .mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-sm); background: var(--emerald); color: var(--on-emerald); animation: settle var(--calm) var(--ease); }
+.small-tunnel { display: flex; align-items: center; gap: var(--s3); height: 62px; padding: 0 16px 0 0; border-radius: 16px; overflow: hidden; background: #3a1c0b url("../img/soil.webp") center / cover; box-shadow: 0 0 0 1.5px #7f74ff, 0 12px 22px -12px rgb(40 10 90 / 0.6), inset 0 0 18px 5px rgb(14 4 0 / 0.7); }
+.small-tunnel .pic { width: 32px; filter: drop-shadow(0 0 6px rgb(225 230 255 / 0.8)); }
+.small-way { flex: 1; height: 5px; background: rgb(20 6 0 / 0.55); }
+.small-way i { display: block; height: 100%; background: linear-gradient(180deg, #ffb24a, #ffe2a6 45%, #f08a24); box-shadow: 0 0 12px 3px rgb(255 140 30 / 0.6); }
+.summary .mark { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--emerald); color: var(--on-emerald); animation: settle var(--calm) var(--ease); }
 .summary .mark.night { background: var(--indigo); color: var(--on-indigo); }
 .summary .display { font-size: var(--d-lg); }
 
@@ -135,21 +131,21 @@
 .lesson p { max-width: 68ch; }
 /* A run of examples is a ruled list, not a pile of boxes. */
 .examples { display: grid; border-top: 1px solid var(--line); }
-.examples .example { padding: var(--s3) 0; border-radius: 0; background: none; border-bottom: 1px solid var(--line); }
+.examples .example { padding: var(--s3) 0; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid var(--line); }
 .forms-table { width: 100%; border-collapse: collapse; }
 .forms-table td { padding: var(--s2) var(--s1); border-bottom: 1px solid var(--line); vertical-align: top; }
 .forms-table td:first-child { font-weight: 700; }
 .forms-table tr:last-child td { border-bottom: 0; }
-.lesson .card { padding: var(--s1) var(--s4); border: 0; border-radius: var(--r-md); background: var(--panel); }
+.lesson .card { padding: var(--s1) var(--s4); }
 .chat-log { display: flex; flex-direction: column; gap: var(--s2); }
-.bubble { display: block; align-self: flex-start; max-width: 86%; padding: 10px 14px; border-radius: var(--r-bubble); border-bottom-left-radius: var(--r-sm); background: var(--undyed); text-align: left; }
-.bubble.me { align-self: flex-end; border-radius: var(--r-bubble); border-bottom-right-radius: var(--r-sm); background: var(--indigo); color: var(--on-indigo); }
+.bubble { display: block; align-self: flex-start; max-width: 86%; padding: 10px 14px; border-radius: var(--r-bubble); border-bottom-left-radius: 5px; background: var(--paper); box-shadow: var(--soft); text-align: left; }
+.bubble.me { align-self: flex-end; border-radius: var(--r-bubble); border-bottom-right-radius: 5px; background: var(--indigo); color: var(--on-indigo); }
 .bubble.me .muted { color: var(--on-indigo); opacity: 0.8; }
 .bubble > span:not(.sr-only) { display: block; }
 .bubble .ru { font-weight: 600; }
 .chat-form { display: flex; gap: var(--s2); }
 
-/* The replay before sleep wears the dark theme's dyes: see #overlay.night in tokens.css. */
+/* The replay before sleep is in the dark altogether: see #overlay.night in tokens.css. */
 
 @media (min-width: 900px) {
   .stage { padding-top: var(--s8); padding-bottom: var(--s8); }
