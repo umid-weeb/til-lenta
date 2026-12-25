@@ -11,7 +11,7 @@ import { icon } from "../lib/icons.js";
 import { micPermission } from "../lib/micpermission.js";
 import { askWhatTheyKnow, followTime, teachersKnow } from "../teachers-know.js";
 import { walletNow } from "../wallet.js";
-import { keepsNow, whenAgreed, whenTold } from "./consent.js";
+import { keepsNow, whenAgreed } from "./consent.js";
 import { livingDoor } from "./livingbook.js";
 import { spentText } from "./spent.js";
 import { openTalk } from "./talk.js";
@@ -59,7 +59,7 @@ function press(view, mode) {
     places = Object.freeze({ ...places, [chosen()]: places[mode], [mode]: MIDDLE });
     arrange(view);
   } else if (closedBy()) toast(`${TEACHER_NAMES[mode]} dam olyapti`);
-  else whenAgreed(mode, () => whenTold(() => enter(view, mode)));
+  else whenAgreed(mode, () => enter(view, mode));
 }
 
 function teacher(view, mode) {

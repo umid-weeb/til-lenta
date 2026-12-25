@@ -56,7 +56,7 @@ async function keepVoice(isOn, box) {
   box.disabled = true;
   try {
     await api("voice_keep", { id, on: isOn });
-    toast(isOn ? "Yoqildi. O'zi rozi bo'lsa, ovozi yozib olinadi" : "Ovozi endi yozilmaydi, borlari o'chirildi");
+    toast(isOn ? "Yoqildi. Keyingi suhbatdan ovozi ham yozib olinadi" : "Ovozi endi yozilmaydi, borlari o'chirildi");
     if (state.id === id) await load();
   } catch (error) {
     toast(textOfError(error));
@@ -154,7 +154,7 @@ function content() {
 
 function voiceSwitch() {
   if (!state.days) return null;
-  return h("label", { class: "toggle" }, h("span", { class: "grow" }, "Ovozini ham yozib olish", h("span", { class: "muted small log-hint" }, `Sinovchi uchun. Suhbat oldidan undan rozilik so'raladi, ikkala ovoz ${VOICE_DAYS} kun saqlanadi.`)), h("input", { type: "checkbox", role: "switch", checked: state.keepsVoice, onchange: ({ target }) => keepVoice(target.checked, target) }));
+  return h("label", { class: "toggle" }, h("span", { class: "grow" }, "Ovozini ham yozib olish", h("span", { class: "muted small log-hint" }, `Sinovchi uchun. Undan so'ralmaydi, buni o'zing aytib qo'y. Ikkala ovoz ${VOICE_DAYS} kun saqlanadi.`)), h("input", { type: "checkbox", role: "switch", checked: state.keepsVoice, onchange: ({ target }) => keepVoice(target.checked, target) }));
 }
 
 /**

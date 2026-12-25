@@ -1,10 +1,9 @@
-// What is asked before a talk, once for each account on a device: of everybody
-// who picks the strict teacher, whether they are a grown-up; of a tester,
-// whether their voice may be kept. Nothing else stands before a talk. How long
-// the words are kept is told in the settings.
+// The one question before a talk, put once for each account on a device: of
+// whoever picks the strict teacher, whether they are a grown-up. Nothing else
+// stands before a talk. What is kept of it is told in the settings.
 
 import { signedIn } from "../account.js";
-import { TOLD, isAsked, keepsAfter, readTold, toldAfter } from "../core/keeps.js";
+import { TOLD, keepsAfter, readTold, toldAfter } from "../core/keeps.js";
 import { TEXT_DAYS, VOICE_DAYS } from "../core/talklog.js";
 import { h, toast } from "../lib/dom.js";
 import { openSheet } from "../lib/sheet.js";
@@ -79,17 +78,11 @@ function voiceSheet(onAnswer) {
     onAnswer();
   };
   openSheet("Sen sinovchisan", (close) => [
-    h("p", null, `Ustoz seni aniqroq eshitishi uchun ovozing ham, uning ovozi ham ${VOICE_DAYS} kun saqlansa, maylimi? Ularni faqat ilova egasi eshitadi.`),
+    h("p", null, `Ustoz seni aniqroq eshitishi uchun ovozing ham, uning ovozi ham yozib olinadi va ${VOICE_DAYS} kun saqlanadi. Ularni faqat ilova egasi eshitadi.`),
     h("p", { class: "muted small" }, `${WORDS} ${SECRETS}`),
-    button("Mayli, ovozim ham yozilsin", answer(close, TOLD.voice)),
+    button("Mayli, yozilaversin", answer(close, TOLD.nothing)),
     button("Yo'q, faqat matn", answer(close, TOLD.words), "btn block line"),
   ]);
-}
-
-/** @param {() => void} onReady  called inside the same tap when there is nothing to ask */
-export function whenTold(onReady) {
-  if (isAsked(toldNow(), teachersKnow().keepsVoice)) voiceSheet(onReady);
-  else onReady();
 }
 
 /** A no to the voice also holds for what has been kept of it. */
