@@ -7,6 +7,7 @@ import { TEXT_DAYS, VOICE_DAYS, dayName, readDays, readLines } from "../core/tal
 import { dayNumber } from "../core/srs.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
+import { clearVoiceFile, voiceFile } from "../lib/voicefile.js";
 import { errorText, foldable } from "./forms.js";
 
 const WAV = "audio/wav";
@@ -73,28 +74,34 @@ function hush() {
   playing = null;
 }
 
-const urlOf = (data, type) => URL.createObjectURL(new Blob([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))], { type }));
+const player = (label, file) => h(
+  "div",
+  { class: "log-voice" },
+  h("span", { class: "small" }, label),
+  h("audio", { controls: true, preload: "metadata", "aria-label": label, src: URL.createObjectURL(file), onplay: ({ target }) => { if (playing !== target) hush(); playing = target; } }),
+);
+const none = (text) => h("p", { class: "muted small" }, text);
 
-const player = (label, data, type) => (data
-  ? h("div", { class: "log-voice" }, h("span", { class: "small" }, label), h("audio", { controls: true, preload: "metadata", src: urlOf(data, type), onplay: ({ target }) => { if (playing !== target) hush(); playing = target; } }))
-  : h("p", { class: "muted small" }, `${label}: yo'q`));
-
-/** Fetched only when asked for: they are large. */
+/** Fetched only when asked for: they are large. Each voice then stands under its own words. */
 function voices(line) {
-  const place = h("div", { class: "log-voices" });
-  const button = h("button", { class: "btn sm ghost", type: "button", onclick: open }, icon("play", { size: "sm" }), "Ovozlarni ochish");
+  const learner = h("div", { class: "log-voices of-learner" });
+  const teacher = h("div", { class: "log-voices" });
+  const button = h("button", { class: "btn sm ghost", type: "button", onclick: open }, icon("play", { size: "sm" }), line.heard || line.instead ? "Ikkala ovozni ochish" : "Ovozini ochish");
   async function open() {
     button.disabled = true;
     try {
       const sent = await api("talk_voice", { line: line.id });
-      mount(place, player("O'quvchi", sent.heard, sent.heard_type), player("Ustoz", sent.said, WAV));
+      const heard = sent.heard ? player("O'quvchi ovozi", await clearVoiceFile(sent.heard, sent.heard_type)) : null;
+      // In a greeting the teacher speaks alone: there is nothing to miss.
+      mount(learner, heard ?? (line.heard && !line.isTyped ? none("O'quvchi ovozi saqlanmagan") : null));
+      mount(teacher, sent.said ? player("Ustoz ovozi", voiceFile(sent.said, WAV)) : none("Ustoz ovozi saqlanmagan"));
     } catch (error) {
       toast(error?.code === "not_found" ? `Ovozi o'chib ketgan: ${VOICE_DAYS} kun saqlanadi` : textOfError(error));
       button.disabled = false;
     }
   }
-  mount(place, button);
-  return place;
+  mount(teacher, button);
+  return { learner, teacher };
 }
 
 /* ---- the lines ---- */
@@ -118,14 +125,16 @@ const teacherWords = ({ say, teacher, fix, phrase, time, move, isDeep }) => h(
 );
 
 function lineNode(line) {
+  const heardAloud = line.hasVoice ? voices(line) : null;
   return h(
     "li",
     null,
     line.heard ? learnerBubble(line) : null,
     line.instead ? h("p", { class: "log-instead muted small" }, [line.time, line.instead].filter(Boolean).join(" · ")) : null,
+    heardAloud?.learner,
     line.say ? teacherWords(line) : null,
+    heardAloud?.teacher,
     line.notes.length > 0 ? h("details", { class: "log-notes" }, h("summary", { class: "small" }, "Tekshirish uchun"), h("ul", { class: "small" }, line.notes.map((note) => h("li", null, note)))) : null,
-    line.hasVoice ? voices(line) : null,
   );
 }
 

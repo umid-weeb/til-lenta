@@ -19,5 +19,7 @@
 .log-notes > summary { display: flex; align-items: center; min-height: 44px; color: var(--indigo); font-weight: 600; }
 .log-notes ul { display: grid; gap: var(--s1); margin: 0; padding-left: 1.1em; overflow-wrap: anywhere; }
 .log-voices { display: grid; gap: var(--s2); justify-items: start; }
+.log-voices.of-learner { justify-items: end; }
+.log-voices:empty { display: none; }
 .log-voice { display: grid; gap: var(--s1); width: min(100%, 340px); }
 .log-voice audio { width: 100%; height: 44px; }
