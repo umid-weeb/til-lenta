@@ -163,7 +163,7 @@ function content() {
 
 function voiceSwitch() {
   if (!state.days) return null;
-  return h("label", { class: "toggle" }, h("span", { class: "grow" }, "Ovozini ham yozib olish", h("span", { class: "muted small log-hint" }, `Sinovchi uchun. Undan so'ralmaydi, buni o'zing aytib qo'y. Ikkala ovoz ${VOICE_DAYS} kun saqlanadi.`)), h("input", { type: "checkbox", role: "switch", checked: state.keepsVoice, onchange: ({ target }) => keepVoice(target.checked, target) }));
+  return h("label", { class: "toggle" }, h("span", { class: "grow" }, "Ovozini ham yozib olish", h("span", { class: "muted small log-hint" }, `Sinovchi uchun. Ilova undan so'ramaydi, suhbatda ham bildirmaydi: yoqishdan oldin roziligini o'zing ol. Ikkala ovoz ${VOICE_DAYS} kun saqlanadi.`)), h("input", { type: "checkbox", role: "switch", checked: state.keepsVoice, onchange: ({ target }) => keepVoice(target.checked, target) }));
 }
 
 /**

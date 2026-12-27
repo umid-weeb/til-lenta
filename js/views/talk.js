@@ -6,7 +6,6 @@ import { createListener } from "../core/listening.js";
 import { RETRY, problemOf } from "../core/problems.js";
 import { PHASE, endOf, goalShare } from "../core/talk.js";
 import { runningOut } from "../core/talktime.js";
-import { h } from "../lib/dom.js";
 import { micPermission } from "../lib/micpermission.js";
 import { createMicrophone } from "../lib/microphone.js";
 import { RecordError, canRecord, openMicrophone, startRecording } from "../lib/recorder.js";
@@ -116,9 +115,6 @@ function watchDevice({ turns, listener, microphone, screen }) {
   };
 }
 
-/** Beside the clock of a tester, whose voice is being kept. */
-const keptMark = () => h("span", { class: "talk-kept", role: "img", "aria-label": "Suhbat yozib olinyapti" }, h("i"), "REC");
-
 /** The teacher's first words, once the browser has had its answer about the microphone. @returns {() => boolean} false when the talk is under way */
 function greeter({ turns, sound, isOpen }) {
   return () => {
@@ -174,7 +170,7 @@ export function openTalk(mode, { keeps, time, wallet, onLeave }) {
   const stopWatching = watchDevice({ turns, listener, microphone, screen });
   const stage = openStage({
     name: "talk-stage",
-    aside: keeps === "voice" ? [keptMark(), clock.node] : clock.node,
+    aside: clock.node,
     onClose() {
       stopWatching();
       turns.leave();

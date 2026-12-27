@@ -1,6 +1,6 @@
 // What is kept of a talk: the words of everybody, and a tester's voice as well.
-// Nobody is asked about it before a talk. The settings tell of it, and there a
-// tester can say no; while a voice is being kept, the talk says "REC".
+// Nobody is asked about it before a talk, and the talk itself shows no sign of
+// it. The settings tell of it, and there a tester can say no.
 
 /** What a tester has said on this device. words: they would rather not have their voice kept. */
 export const TOLD = Object.freeze({ nothing: "", words: "words" });
