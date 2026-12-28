@@ -14,6 +14,7 @@ export const PROBLEMS = Object.freeze({
   no_diamonds: { text: "Olmoslaring tugadi. Bugungi vazifalarni tugat, yana olmos olasan.", retry: null },
   full_today: { text: "Bugun ustoz hammaga ulgurmadi. Ertaga yana gaplashamiz.", retry: null },
   busy: { text: "Ustoz hozir band. Bir daqiqadan keyin qayta urin.", retry: RETRY.send },
+  other_course: { text: "Tiling o'zgargan. Suhbatdan chiqsang, yangi darslar ochiladi.", retry: null },
   not_ready: { text: "Ustoz hali ulanmagan. Birozdan keyin kirib ko'r.", retry: null },
   offline: { text: "Internet uzildi. Kelishi bilan gapingni o'zim yuboraman.", retry: RETRY.send },
   timeout: { text: "Javob kelmadi. Gaping saqlangan, qayta yubor.", retry: RETRY.send },

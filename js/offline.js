@@ -44,6 +44,16 @@ function checkWhenShown(registration) {
   });
 }
 
+/** Have the lessons of a course kept for the times without a network. @param {string} courseId */
+export async function keepCourse(courseId) {
+  if (!isStandalone() || !("serviceWorker" in navigator)) return;
+  try {
+    (await navigator.serviceWorker.ready).active?.postMessage({ keepCourse: courseId });
+  } catch {
+    // No worker here: see prepareOffline.
+  }
+}
+
 /** @param {() => void} onUpdateReady  called when a new release is ready to be loaded */
 export async function prepareOffline(onUpdateReady) {
   if (!isStandalone() || !("serviceWorker" in navigator)) return;

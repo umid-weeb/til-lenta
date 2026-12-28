@@ -1,6 +1,8 @@
 // The live talk with one of the three teachers: hold the microphone, speak, and
 // the teacher answers aloud.
 
+import { refreshAccount } from "../account.js";
+import { courseNow } from "../app.js";
 import { speak } from "../audio.js";
 import { createListener } from "../core/listening.js";
 import { RETRY, problemOf } from "../core/problems.js";
@@ -57,7 +59,7 @@ function talkActions({ turns, sound, listener, microphone, leave, greet }) {
       turns.interrupt();
       if (phase() === PHASE.speaking) turns.settle(); // a problem waiting for its answer stays
       microphone.release();
-      speak(phrase.ru, { lang: "ru" });
+      speak(phrase.ru, { lang: courseNow().lang });
     },
     level: () => listener.current()?.level() ?? sound.player?.level() ?? 0,
   };
@@ -155,6 +157,8 @@ export function openTalk(mode, { keeps, time, wallet, onLeave }) {
     onFail(error) {
       if (error?.code === "unauthorized") stage.close(); // signed out meanwhile: the sign-in form is behind
       else turns.fail(askProblem(error));
+      // The lessons follow the account's language once the talk is closed.
+      if (error?.code === "other_course") refreshAccount().catch(() => {}); // it is asked again when the app is opened
     },
   });
   const greet = greeter({ turns, sound, isOpen: () => stage.isOpen() });

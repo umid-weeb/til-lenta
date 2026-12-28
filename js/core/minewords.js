@@ -22,10 +22,10 @@ export function digWords({ from, to, tasks }) {
 
 export const foundWords = (reward) => `Topdi! ${reward} olmos = ${reward} daqiqa suhbat`;
 
-/** The explanation behind the picture, step by step. @param {{ reward: number, tomorrow: number }} today */
-export const helpSteps = ({ reward, tomorrow }) => [
+/** The explanation behind the picture, step by step. @param {{ reward: number, tomorrow: number }} today @param {string} adverb  "ruscha": in the language learned */
+export const helpSteps = ({ reward, tomorrow }, adverb) => [
   { title: "Sen vazifani bajarasan", detail: "So'z, grammatika, dialog: bugungi rejadagi har biri hisobga o'tadi." },
   { title: "Konchi qaziydi", detail: "Har bir tugagan vazifa uni olmosga bir qadam yaqinlashtiradi." },
   { title: `Bugun ${reward} olmos topasan`, detail: `Hamma vazifa tugagach olinadi. Ertaga ham bajarsang, ${tomorrow} olmos. Bir kun qolib ketsa, yana 5 tadan boshlanadi.` },
-  { title: "Olmosga suhbat vaqti olasan", detail: "1 olmos = 1 daqiqa AI ustoz bilan ruscha suhbat." },
+  { title: "Olmosga suhbat vaqti olasan", detail: `1 olmos = 1 daqiqa AI ustoz bilan ${adverb} suhbat.` },
 ];

@@ -40,6 +40,8 @@
   --line-2: #cfc6f0;
   --ink: #14104e;
   --ink-2: #5a5486;
+  /* English in a line of Uzbek. */
+  --foreign: #3d34c4;
 
   /* A dye used as text, and as a wash behind text. Saffron is never text in its fill colour. */
   --ruby-text: #c01a2c;
@@ -123,6 +125,7 @@
   --line-2: #4a45a4;
   --ink: #f4f1ff;
   --ink-2: #c9c5f3;
+  --foreign: #b9b2ff;
   --ruby-text: #ff8c92;
   --ruby-display: #ff6b5e;
   --ruby-wash: #3d1440;

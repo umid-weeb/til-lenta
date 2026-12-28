@@ -1,5 +1,6 @@
 // How a student and their day are shown in the teacher's lists.
 
+import { DEFAULT_COURSE, courseById } from "../core/courses.js";
 import { weekRibbon } from "../core/ribbon.js";
 import { TODAY } from "../core/summary.js";
 import { h } from "../lib/dom.js";
@@ -49,8 +50,13 @@ export function dayBar(totals) {
   );
 }
 
-/** @param student  a student with `report` (see readRoster) */
-export function studentRow(student) {
+/** @param {object[]} roster  students, each with a `report` (see readRoster); once one of them learns another language than Russian, each row says which */
+export function studentRows(roster) {
+  const isMixed = roster.some(({ course }) => courseById(course) !== DEFAULT_COURSE);
+  return roster.map((student) => studentRow(student, isMixed));
+}
+
+function studentRow(student, showsCourse) {
   const { report } = student;
   const tone = stateTone(report);
   const progress = report.total > 0 ? `${report.learned}/${report.total} so'z` : "natija yo'q";
@@ -61,7 +67,7 @@ export function studentRow(student) {
     h(
       "span",
       { class: "grow" },
-      h("span", { class: "name" }, displayName(student), student.disabled ? h("span", { class: "tag" }, "bloklangan") : null),
+      h("span", { class: "name" }, displayName(student), showsCourse ? h("span", { class: "tag" }, courseById(student.course).name) : null, student.disabled ? h("span", { class: "tag" }, "bloklangan") : null),
       h("span", { class: "facts small" }, h("span", { class: `state ${tone}` }, tone === TONE.warn ? icon("alert", { size: "sm" }) : null, stateText(report)), h("span", { class: "muted" }, progress)),
     ),
     report.streak > 0

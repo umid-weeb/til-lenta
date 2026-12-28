@@ -2,7 +2,8 @@
 // remember, how long one may still talk at a sitting, the lines left today.
 // The talk page and the settings both show parts of it.
 
-import { api, signedIn } from "./account.js";
+import { api, refreshAccount, signedIn } from "./account.js";
+import { courseById } from "./core/courses.js";
 import { readTime, timeAt } from "./core/talktime.js";
 import { followWallet } from "./wallet.js";
 
@@ -52,10 +53,12 @@ export async function askWhatTheyKnow({ isForced = false } = {}) {
   const askedAt = Date.now();
   card = { ...card, askedAt, accountId };
   try {
-    const { memory, time, left, wallet, keeps_voice: keepsVoice } = await api("tutor_open");
+    const { memory, time, left, wallet, keeps_voice: keepsVoice, course } = await api("tutor_open");
     if (signedIn()?.id !== accountId) return false; // somebody else has signed in meanwhile
     card = { facts: factsOf(memory), level: memory?.level ?? 0, time: readTime(time, askedAt), turns: left ?? null, keepsVoice: keepsVoice === true, askedAt, accountId };
     followWallet(wallet);
+    // Somebody was given another language while the app was open: the page follows once the account says so.
+    if (courseById(course) !== courseById(signedIn().course)) await refreshAccount();
     tellListeners();
     return true;
   } catch {

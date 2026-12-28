@@ -2,7 +2,7 @@
 
 import { currentDay, currentDeck, todayTasks } from "./app.js";
 import { isDayComplete } from "./core/dayplan.js";
-import { BUILTIN_DECK_ID, bucketOf } from "./core/decks.js";
+import { bucketOf } from "./core/decks.js";
 import { LIVE_BUCKET, cardAfter, cardIdOf, isLiveCard } from "./core/live.js";
 import { MISS_TRACK } from "./core/merge.js";
 import { RESULT } from "./core/session.js";
@@ -49,7 +49,7 @@ export function countAnswer(correct, combo, deck = currentDeck()) {
 
 /** Remember that a word was answered wrong today: the AI teacher brings it up in the talk. The teacher knows the course only, so a list of the learner's own is not noted. */
 export function noteMiss(id, deck = currentDeck()) {
-  if (deck.id !== BUILTIN_DECK_ID) return;
+  if (!deck.builtin) return;
   const { today } = currentDay(new Date(), deck);
   if (space(deck.id).tracks[MISS_TRACK]?.[id] !== today) saveTrack(deck.id, MISS_TRACK, id, today);
 }

@@ -2,6 +2,7 @@
 // bubble under the drawing, the learner's in a small one above the microphone
 // with the mistake behind a press, and a card with the phrase to say or the task.
 
+import { courseNow } from "../app.js";
 import { TEACHER_NAMES } from "../core/cast.js";
 import { RETRY, problemOf } from "../core/problems.js";
 import { SPENT, TIME_UP, correctionOf, isAttempt, isRight } from "../core/talk.js";
@@ -90,12 +91,12 @@ function correctionPanel({ said, ru, uz, why }, onListen) {
   return h(
     "div",
     { class: "correction", role: "group", "aria-label": "Xato va to'g'risi" },
-    h("div", { class: "as-said" }, icon("close", { size: "sm" }), h("p", { lang: "ru" }, h("span", { class: "sr-only", lang: "uz" }, "Sen aytding: "), wordsMarked(first, "s"))),
+    h("div", { class: "as-said" }, icon("close", { size: "sm" }), h("p", { lang: courseNow().lang }, h("span", { class: "sr-only", lang: "uz" }, "Sen aytding: "), wordsMarked(first, "s"))),
     h(
       "div",
       { class: "as-right" },
       icon("check", { size: "sm" }),
-      h("div", { class: "grow" }, h("p", { lang: "ru" }, h("span", { class: "sr-only", lang: "uz" }, "To'g'risi: "), wordsMarked(right, "b")), uz ? h("p", { class: "muted small" }, uz) : null),
+      h("div", { class: "grow" }, h("p", { lang: courseNow().lang }, h("span", { class: "sr-only", lang: "uz" }, "To'g'risi: "), wordsMarked(right, "b")), uz ? h("p", { class: "muted small" }, uz) : null),
       h("button", { class: "speak", type: "button", "aria-label": "To'g'risini tinglash", onclick: () => onListen({ ru }) }, icon("speaker")),
     ),
     why ? h("p", { class: "why small" }, why) : null,

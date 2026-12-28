@@ -2,7 +2,7 @@
 // two-minute replay of today's words before sleep.
 
 import { finishActivity } from "../actions.js";
-import { course, currentDay, currentDeck, todayTasks } from "../app.js";
+import { course, courseNow, currentDay, currentDeck, todayTasks } from "../app.js";
 import { speak } from "../audio.js";
 import { nightWords } from "../core/day.js";
 import { TASK } from "../core/dayplan.js";
@@ -21,8 +21,8 @@ function mediaCard({ mark, dye, kind }, entry) {
   return h(
     "section",
     { class: "card stack" },
-    cardHead({ mark, dye, title: kind, note: entry.a ? h("span", { lang: "ru" }, entry.a) : "" }),
-    h("h3", { class: "title", lang: "ru" }, entry.t),
+    cardHead({ mark, dye, title: kind, note: entry.a ? h("span", { lang: courseNow().lang }, entry.a) : "" }),
+    h("h3", { class: "title", lang: courseNow().lang }, entry.t),
     h("p", { class: "small" }, entry.why),
     searchLink(entry.q, "YouTube'dan topish"),
   );
@@ -35,7 +35,7 @@ export function openMedia(mediaNumber) {
   stage.setProgress(1);
   stage.show(
     [
-      stageHead({ kicker: `${entry.n}-kun mukofoti`, title: "Endi dam ol: ruscha", note: "Vazifa bitta: tinglayotib kamida 3 ta tanish so'zni ilg'ab ol. Hammasini tushunish shart emas." }),
+      stageHead({ kicker: `${entry.n}-kun mukofoti`, title: `Endi dam ol: ${courseNow().adverb}`, note: "Vazifa bitta: tinglayotib kamida 3 ta tanish so'zni ilg'ab ol. Hammasini tushunish shart emas." }),
       mediaCard({ mark: "music", dye: "pink", kind: "Qo'shiq" }, entry.song),
       mediaCard({ mark: "play", dye: "red", kind: "Video" }, entry.video),
     ],

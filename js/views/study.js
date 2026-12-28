@@ -4,13 +4,14 @@ import { applyResult, countAnswer, noteMiss, startDay } from "../actions.js";
 import { currentDay, currentDeck } from "../app.js";
 import { speak, voiceFailed } from "../audio.js";
 import { canBuildSentence, decoysForStage } from "../core/build.js";
+import { adverbOf, capital } from "../core/courses.js";
 import { ROUND_NEW, ROUND_REVIEWS } from "../core/day.js";
 import { PHRASE_BUCKET } from "../core/decks.js";
 import { RESULT, advance, learnQueue, pickOptions, reviewQueue, stepToShow, stepsLeft } from "../core/session.js";
 import { h } from "../lib/dom.js";
 import { getState, space } from "../store.js";
 import { showSentenceBuild, showWordBuild } from "./build.js";
-import { button, exampleBox, grammarTag, markOptions, nextButton, optionButtons, speakButton, stressed, verdict, wordClass } from "./parts.js";
+import { button, exampleBox, grammarTag, markOptions, mixedText, nextButton, optionButtons, soundLine, speakButton, stressed, verdict, wordClass } from "./parts.js";
 import { openStage } from "./stage.js";
 import { renderSummary } from "./summary.js";
 
@@ -63,7 +64,7 @@ function poolFor(item) {
 }
 
 /**
- * Wrong answers shown in Russian come from words the learner has met, when
+ * Wrong answers shown in the language learned come from words the learner has met, when
  * there are enough of them: an unknown word would give the answer away.
  */
 function familiarPool(item) {
@@ -132,9 +133,10 @@ function renderIntro(item) {
     { class: "prompt" },
     item.em ? h("div", { class: "emoji" }, item.em) : null,
     h("div", { class: wordClass(item.ru), lang }, stressed(item.st ?? item.ru)),
+    soundLine(item),
     h("div", { class: "row wrap" }, speakButton(item.ru, lang), h("span", { class: "tag new" }, "yangi so'z"), grammarTag(item)),
     h("div", { class: "meaning" }, item.uz),
-    item.alt ? h("div", { class: "muted small" }, item.alt) : null,
+    item.alt ? h("div", { class: "muted small" }, mixedText(item.alt)) : null,
     item.f ? h("div", { class: "forms", lang }, item.f) : null,
     item.note ? h("div", { class: "muted small" }, item.note) : null,
   );
@@ -163,6 +165,7 @@ function renderRead(item) {
     [
       h("p", { class: "ask" }, "Ma'nosi qaysi?"),
       h("div", { class: wordClass(item.ru), lang }, stressed(item.st ?? item.ru)),
+      soundLine(item),
       speakButton(item.ru, lang),
     ],
     { toRussian: false, sayAnswer: false },
@@ -175,7 +178,7 @@ function renderProduce(item) {
     item,
     [
       item.em ? h("div", { class: "emoji" }, item.em) : null,
-      h("p", { class: "ask" }, "Ruschasi qaysi?"),
+      h("p", { class: "ask" }, `${capital(adverbOf(round.lang))}si qaysi?`),
       h("div", { class: "meaning" }, item.uz),
     ],
     { toRussian: true, sayAnswer: true },

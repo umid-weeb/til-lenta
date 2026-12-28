@@ -2,8 +2,9 @@
 // rings of Amir Temur's flag. A tap brings one to the middle; a tap on the one
 // in the middle begins the talk, and with it the minutes begin to run.
 
-import { hasCourse } from "../app.js";
-import { FIRST_FACES, TEACHER_NAME, TEACHER_NAMES } from "../core/cast.js";
+import { courseNow, hasCourse } from "../app.js";
+import { FIRST_FACES, TEACHER_NAMES } from "../core/cast.js";
+import { capital } from "../core/courses.js";
 import { problemOf } from "../core/problems.js";
 import { isUp } from "../core/talktime.js";
 import { h, mount, toast } from "../lib/dom.js";
@@ -82,7 +83,7 @@ function lineFor(view, mode) {
     case "spent": return [h("p", { class: "about" }, spentText()), h("a", { class: "btn sm to-tasks", href: "#bugun" }, "Vazifalarga", icon("arrowRight", { size: "sm" }))];
     case "day": return h("p", { class: "about" }, problemOf("day_limit").text);
     case "rest": return restLine(teachersKnow().time, () => draw(view));
-    default: return h("p", { class: "about" }, isOffended(mode) ? "Sendan xafa. Ruscha kechirim so'ramaguningcha gaplashmaydi." : [h("b", null, TEACHER_NAME), ` ${TEACHERS[mode].about}`]);
+    default: return h("p", { class: "about" }, isOffended(mode) ? `Sendan xafa. ${capital(courseNow().adverb)} kechirim so'ramaguningcha gaplashmaydi.` : [h("b", null, courseNow().teacher), ` ${TEACHERS[mode].about}`]);
   }
 }
 
@@ -95,7 +96,7 @@ function arrange(view) {
     pick.setAttribute("aria-pressed", String(mode === front));
     pick.querySelector(".teacher-hint").textContent = mode !== front ? ": tanlash" : closedBy() ? ": dam olyapti" : ": suhbatni boshlash";
   }
-  const words = closedBy() ? null : h("p", { class: "says" }, isOffended(front) ? "«Извини» de!" : TEACHERS[front].says);
+  const words = closedBy() ? null : h("p", { class: "says" }, isOffended(front) ? `«${courseNow().sorry}» de!` : TEACHERS[front].says);
   mount(view.querySelector(".says-slot"), words);
   mount(view.querySelector(".chosen"), h("h2", { class: "display chosen-name" }, TEACHER_NAMES[front]), lineFor(view, front));
 }
@@ -114,7 +115,7 @@ function draw(view) {
     ),
     h("section", { class: "chosen", "aria-live": "polite" }),
     livingDoor(),
-    hasCourse() ? null : h("p", { class: "muted small trio-note" }, "Suhbat rus tili kursi bo'yicha bo'ladi, hozirgi ro'yxating o'zgarmaydi."),
+    hasCourse() ? null : h("p", { class: "muted small trio-note" }, `Suhbat ${courseNow().name.toLowerCase()} kursi bo'yicha bo'ladi, hozirgi ro'yxating o'zgarmaydi.`),
   );
   arrange(view);
   if (held) view.querySelector(`[data-mode="${held}"]`)?.focus({ preventScroll: true });

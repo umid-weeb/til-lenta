@@ -13,7 +13,7 @@ import { addStudent, renderGroup } from "./group.js";
 import { handoverCard } from "./handover.js";
 import { ownRow } from "./ownrow.js";
 import { pageHead } from "./pagehead.js";
-import { dayBar, studentRow } from "./roster.js";
+import { dayBar, studentRows } from "./roster.js";
 import { renderStudent } from "./student.js";
 
 const OWN = "";
@@ -94,9 +94,9 @@ function looseStudents(students, today, redraw) {
     { class: "stack" },
     h("h2", { class: "card-title" }, "Guruhsiz o'quvchilar"),
     students.length > 0
-      ? h("div", { class: "people" }, readRoster(students, today).map(studentRow))
+      ? h("div", { class: "people" }, studentRows(readRoster(students, today)))
       : h("p", { class: "muted small" }, "Guruhga qo'shilmagan o'quvchi yo'q."),
-    addStudent(null, redraw),
+    addStudent(null, students, redraw),
   );
 }
 

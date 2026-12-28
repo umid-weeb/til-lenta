@@ -25,7 +25,11 @@ export function sentenceWords(text) {
     .filter(Boolean);
 }
 
+/** "I", "I'm", "I'll": written with a capital wherever they stand. */
+const ALWAYS_CAPITAL = /^I(?:'|$)/;
+
 function lowerFirst(word) {
+  if (ALWAYS_CAPITAL.test(word)) return word;
   const [first, ...rest] = [...word];
   return first.toLowerCase() + rest.join("");
 }

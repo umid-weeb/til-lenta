@@ -1,7 +1,7 @@
 // What the miner is about, for whoever taps on him: how a task becomes a
 // diamond and a diamond a minute of talk, and where today stands.
 
-import { currentDay } from "../app.js";
+import { courseNow, currentDay } from "../app.js";
 import { TASK_NAMES } from "../core/dayplan.js";
 import { helpSteps } from "../core/minewords.js";
 import { h } from "../lib/dom.js";
@@ -23,7 +23,7 @@ function nextButton(tasks, close) {
 export function openMineHelp(today) {
   const { tasks } = today;
   openSheet("Konchi nima qilyapti?", (close) => [
-    h("ol", { class: "steps mine-steps" }, helpSteps(today).map(({ title, detail }) => h("li", null, h("b", null, title), h("span", { class: "muted small" }, detail)))),
+    h("ol", { class: "steps mine-steps" }, helpSteps(today, courseNow().adverb).map(({ title, detail }) => h("li", null, h("b", null, title), h("span", { class: "muted small" }, detail)))),
     tasks.length > 0 ? h("div", { class: "mine-today" }, h("h3", { class: "small" }, "Bugungi vazifalar"), h("ul", null, tasks.map(taskLine))) : null,
     nextButton(tasks, close),
   ]);

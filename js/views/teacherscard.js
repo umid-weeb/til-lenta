@@ -1,6 +1,7 @@
 // Settings block about the three AI teachers: what they remember of the
 // learner, with a way to have it forgotten.
 
+import { courseNow } from "../app.js";
 import { TEACHER_NAMES } from "../core/cast.js";
 import { TEXT_DAYS } from "../core/talklog.js";
 import { h, toast } from "../lib/dom.js";
@@ -25,7 +26,7 @@ function missedWords() {
   const { today, yesterday } = lessonNow().progress.slipped;
   const words = today.length > 0 ? today : yesterday;
   if (words.length === 0) return null;
-  const list = words.flatMap((word, at) => [at > 0 ? ", " : "", h("b", { lang: "ru" }, word)]);
+  const list = words.flatMap((word, at) => [at > 0 ? ", " : "", h("b", { lang: courseNow().lang }, word)]);
   return h("p", null, today.length > 0 ? "Bugun adashganing: " : "Kecha adashganing: ", list);
 }
 

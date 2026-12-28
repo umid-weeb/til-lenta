@@ -1,40 +1,66 @@
 // The running app: loaded course content plus the helpers every screen uses
 // to read "which deck, which day".
 
-import { BUILTIN_DECK_ID, builtinDeck, customDeck } from "./core/decks.js";
+import { signedIn } from "./account.js";
+import { courseById, isCourseId } from "./core/courses.js";
+import { builtinDeck, customDeck } from "./core/decks.js";
 import { buildDay } from "./core/day.js";
 import { dayTasks } from "./core/dayplan.js";
 import { getState, space } from "./store.js";
 
-let content = null;
-let builtin = null;
+/** The files of each course; those of the other one are not fetched. The addresses are written out whole, as whatever packs the page has to find them. */
+const FILES = Object.freeze({
+  ru: Object.freeze({
+    lessons: () => Promise.all([import("../data/words.js"), import("../data/grammar.js"), import("../data/dialogs.js"), import("../data/media.js")]),
+    living: () => import("../data/live.js"),
+  }),
+  en: Object.freeze({
+    lessons: () => Promise.all([import("../data/en/words.js"), import("../data/en/grammar.js"), import("../data/en/dialogs.js"), import("../data/en/media.js")]),
+    living: () => import("../data/en/live.js"),
+  }),
+});
+
+/** What has been read, by course: { content, deck }. A teacher's panel may need both. */
+const loaded = new Map();
 const customCache = new Map();
+/** The course on the screens. It changes only between two activities (js/main.js), whatever the account says meanwhile. */
+let inUse = null;
 
+/** The course the signed-in account learns; Russian where nobody signs in. */
+export const wantedCourse = () => courseById(signedIn()?.course);
+
+/** The course on the screens now. @returns {import("./core/courses.js").Course} */
+export const courseNow = () => inUse ?? wantedCourse();
+
+/** Read a course without putting it on the screens. @param {string} courseId */
+export async function readCourse(courseId) {
+  const course = courseById(courseId);
+  if (loaded.has(course.id)) return;
+  const [words, grammar, dialogs, media] = (await FILES[course.id].lessons()).map((file) => file.default);
+  loaded.set(course.id, { content: { grammar, dialogs, media }, deck: builtinDeck(words, dialogs, course) });
+}
+
+/** Put the account's course on the screens. */
 export async function loadContent() {
-  const [words, grammar, dialogs, media] = await Promise.all([
-    import("../data/words.js"),
-    import("../data/grammar.js"),
-    import("../data/dialogs.js"),
-    import("../data/media.js"),
-  ]);
-  content = { grammar: grammar.default, dialogs: dialogs.default, media: media.default };
-  builtin = builtinDeck(words.default, dialogs.default);
+  inUse = wantedCourse();
+  await readCourse(inUse.id);
 }
 
-let living = null;
 /** The living phrases of the talks, read only when somebody is about to talk. */
-export async function livingPhrases() {
-  living ??= (await import("../data/live.js")).default;
-  return living;
-}
+export const livingPhrases = async () => (await FILES[courseNow().id].living()).default;
+
+const current = () => loaded.get(courseNow().id) ?? null;
 
 export function isReady() {
-  return content !== null;
+  return current() !== null;
 }
 
 export function course() {
-  return content;
+  return current()?.content ?? null;
 }
+
+/** The word list of the course on the screens, whatever list is being studied. */
+export const courseDeck = () => current()?.deck ?? null;
 
 function custom(deckId) {
   const { decks, deckItems } = getState();
@@ -48,21 +74,22 @@ function custom(deckId) {
   return deck;
 }
 
-/** Any deck by its id; null while a custom deck's words are not loaded. */
+/** Any deck by its id; null while its words are not loaded. */
 export function deckById(deckId) {
-  return deckId === BUILTIN_DECK_ID ? builtin : custom(deckId);
+  return isCourseId(deckId) ? loaded.get(deckId)?.deck ?? null : custom(deckId);
 }
 
-/** The deck being studied; falls back to Russian if a custom deck is not loaded yet. */
+/** The deck being studied. The id of either course means "the course": a list of the learner's own that is not loaded yet falls back to it too. */
 export function currentDeck() {
   const wanted = getState().prefs.deck;
-  return (wanted !== BUILTIN_DECK_ID && custom(wanted)) || builtin;
+  return (!isCourseId(wanted) && custom(wanted)) || courseDeck();
 }
 
 export function deckChoices() {
   const { decks } = getState();
+  const { id: courseId, name: courseName, words } = courseDeck();
   return [
-    { id: BUILTIN_DECK_ID, name: builtin.name, count: builtin.words.length },
+    { id: courseId, name: courseName, count: words.length },
     ...Object.entries(decks).map(([id, meta]) => ({ id, name: meta.name, count: meta.count ?? 0 })),
   ];
 }
@@ -74,10 +101,10 @@ export function currentDay(now = new Date(), deck = currentDeck()) {
 /** What was done on each day in the word list being studied. */
 export const currentDays = () => space(currentDeck().id).days;
 
-/** Lessons, dialogues and media belong to the Russian course only. */
+/** Lessons, dialogues and media belong to a course, not to a list of the learner's own. */
 export function hasCourse() {
   return currentDeck().builtin;
 }
 
 /** What has to be done today for the white diamond. @param day  result of currentDay */
-export const todayTasks = (day = currentDay()) => dayTasks(day, hasCourse() ? content : null);
+export const todayTasks = (day = currentDay()) => dayTasks(day, hasCourse() ? course() : null);

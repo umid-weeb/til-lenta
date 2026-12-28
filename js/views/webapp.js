@@ -56,9 +56,13 @@ function legacyOffer(redraw) {
   if (getState().status !== "synced") return null;
   const cards = legacyCards();
   if (cards === 0) return null;
-  const adopt = () => {
-    const added = adoptLegacy();
-    toast(`${added} ta so'z natijasi akkauntingga qo'shildi`);
+  const adopt = async () => {
+    try {
+      const added = await adoptLegacy();
+      toast(`${added} ta so'z natijasi akkauntingga qo'shildi`);
+    } catch {
+      toast("Hozir qo'shib bo'lmadi. Internetni tekshirib, qayta bos.");
+    }
     redraw();
   };
   const skip = () => {

@@ -98,6 +98,7 @@
 .find > .grow { grid-area: 2 / 1 / 3 / 3; }
 .find:last-child { border-bottom: 0; }
 .find .ru { font-weight: 700; }
+.find .sound { font-weight: 400; }
 @media (min-width: 900px) {
   .results { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--s4); }
   .tomorrow { grid-column: 1 / -1; }

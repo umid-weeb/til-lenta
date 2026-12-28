@@ -1,8 +1,9 @@
-// Decks: the built-in Russian course and any list the learner pastes in.
+// Decks: the course the account learns and any list the learner pastes in.
 // A deck item always has `ru` (the word being learned) and `uz` (its meaning),
 // whatever the two languages really are. Pure functions.
 
-export const BUILTIN_DECK_ID = "ru";
+import { DEFAULT_COURSE } from "./courses.js";
+
 export const PHRASE_BUCKET = "ph";
 export const MAX_CUSTOM_ITEMS = 2000;
 const CUSTOM_BUCKET_SIZE = 60;
@@ -27,12 +28,13 @@ export function phraseItems(dialogs) {
   );
 }
 
-export function builtinDeck(wordData, dialogs) {
+/** @param {import("./courses.js").Course} [course]  the one the words and dialogues are of */
+export function builtinDeck(wordData, dialogs, course = DEFAULT_COURSE) {
   const extras = phraseItems(dialogs);
   return {
-    id: BUILTIN_DECK_ID,
-    name: "Rus tili",
-    lang: "ru",
+    id: course.id,
+    name: course.name,
+    lang: course.lang,
     builtin: true,
     units: wordData.units,
     words: wordData.words,

@@ -1,13 +1,15 @@
 // The teacher's panel, one student: how far they are, day by day, and their account.
 
-import { deckById, isReady } from "../app.js";
+import { deckById, readCourse } from "../app.js";
+import { courseById, isCourseId } from "../core/courses.js";
 import { buildDay } from "../core/day.js";
-import { BUILTIN_DECK_ID, customDeck } from "../core/decks.js";
+import { customDeck } from "../core/decks.js";
 import { stateFromDocs } from "../core/docs.js";
 import { dayNumber } from "../core/srs.js";
 import { TODAY, percentText, readSummary } from "../core/summary.js";
 import { h, mount } from "../lib/dom.js";
 import { change, findStudent, loadStudent, staffState } from "../staff.js";
+import { coursePicker } from "./coursepicker.js";
 import { dayCalendar } from "./daycalendar.js";
 import { diamondGift } from "./diamondgift.js";
 import { attempt, backLink, displayName, errorText } from "./forms.js";
@@ -25,6 +27,7 @@ const MAX_NAME = 60;
 const MAX_WORD_CHARS = 80;
 const UNREADABLE = "?";
 const NO_GROUP = "";
+const ROUTE = "guruhlar";
 const emptySpace = () => ({ cards: {}, days: {}, tracks: {} });
 
 /** The wash of the note that opens a student's page, by how their day stands. */
@@ -54,15 +57,15 @@ function overview(report, diamonds) {
 }
 
 /**
- * The deck a student studies, from their own documents: the Russian course
- * unless they study a list of their own. Their device wrote these documents,
- * so nothing in them is taken on trust.
+ * The deck a student studies, from their own documents: the course of their
+ * account unless they study a list of their own. Their device wrote these
+ * documents, so nothing in them is taken on trust.
  */
-function deckOf(saved) {
+function deckOf(saved, courseId) {
   const wanted = saved.prefs.deck;
   const meta = saved.decks[wanted];
   const items = saved.deckItems[wanted];
-  if (wanted === BUILTIN_DECK_ID || typeof wanted !== "string" || !meta || !Array.isArray(items)) return deckById(BUILTIN_DECK_ID);
+  if (isCourseId(wanted) || typeof wanted !== "string" || !meta || !Array.isArray(items)) return deckById(courseId);
   const text = (value) => (typeof value === "string" ? value : UNREADABLE);
   const pairs = items.map((item) => (Array.isArray(item) ? [text(item[0]), text(item[1])] : [UNREADABLE, UNREADABLE]));
   return customDeck(wanted, { name: text(meta.name).slice(0, MAX_NAME), lang: text(meta.lang) }, pairs);
@@ -83,18 +86,18 @@ function hardest(deck, cards) {
 }
 
 /** The detailed view of the documents last looked at: building it from a large account takes a while. */
-let studied = { docs: null, view: null };
+let studied = { docs: null, courseId: "", view: null };
 
-function studyOnce(docs) {
-  if (studied.docs !== docs) studied = { docs, view: study(docs) };
+function studyOnce(docs, courseId) {
+  if (studied.docs !== docs || studied.courseId !== courseId) studied = { docs, courseId, view: study(docs, courseId) };
   return studied.view;
 }
 
 /** The calendar, the words' way and the hardest words, from the student's saved documents. */
-function study(docs) {
+function study(docs, courseId) {
   try {
     const saved = stateFromDocs(docs);
-    const deck = deckOf(saved);
+    const deck = deckOf(saved, courseId);
     const space = { ...emptySpace(), ...saved.spaces[deck.id] };
     const day = buildDay(deck, space, saved.prefs.pace);
     return [
@@ -109,15 +112,34 @@ function study(docs) {
   }
 }
 
-function detail(studentId) {
+/** The language whose words could not be read: asked for again on the next visit to a student. */
+let unreadable = "";
+
+/** The words of the student's language, which need not be the teacher's own. */
+async function readTheirCourse(courseId, redraw) {
+  try {
+    await readCourse(courseId);
+  } catch {
+    unreadable = courseId;
+  }
+  redraw();
+}
+
+function detail({ id: studentId, course }, redraw) {
   const { detail: loaded } = staffState();
   if (loaded?.id !== studentId) {
+    unreadable = "";
     loadStudent(studentId);
     return h("p", { class: "muted" }, "Batafsil natija yuklanmoqda…");
   }
   if (loaded.error) return h("div", { class: "banner bad", role: "alert" }, `Batafsil natija yuklanmadi: ${errorText(loaded.error)}`);
-  if (!loaded.docs || !isReady()) return h("p", { class: "muted" }, "Batafsil natija yuklanmoqda…");
-  return studyOnce(loaded.docs);
+  const waiting = h("p", { class: "muted" }, "Batafsil natija yuklanmoqda…");
+  if (!loaded.docs) return waiting;
+  const courseId = courseById(course).id;
+  if (deckById(courseId)) return studyOnce(loaded.docs, courseId);
+  if (unreadable === courseId) return h("div", { class: "banner bad", role: "alert" }, `Batafsil natija yuklanmadi: ${errorText("unavailable")}`);
+  readTheirCourse(courseId, redraw);
+  return waiting;
 }
 
 function groupPicker(student, groups, status, redraw) {
@@ -148,6 +170,10 @@ export function renderStudent(view, studentId) {
     return;
   }
   const { student, group } = found;
+  // The words may come after the teacher has gone on to another page.
+  const redrawIfHere = () => {
+    if (view.dataset.route === ROUTE && location.hash.endsWith(studentId)) redraw();
+  };
   const report = readSummary(student.summary, dayNumber(), student.summaryAt);
   const back = group ? `guruhlar/g/${group.id}` : "guruhlar";
   mount(
@@ -157,20 +183,20 @@ export function renderStudent(view, studentId) {
         title: displayName(student),
         isName: true,
         back: backLink(group ? group.name : "Guruhlar", back),
-        note: `@${student.username}${student.disabled ? " · bloklangan" : ""}${report.deck ? ` · ${report.deck}` : ""}`,
+        note: `@${student.username}${student.disabled ? " · bloklangan" : ""} · ${report.deck || courseById(student.course).name}`,
       },
       handoverCard(redraw),
       h("section", { class: "card stack standing" }, overview(report, student.diamonds)),
     ),
     talkLog(student),
-    h("div", { class: "detail" }, detail(studentId)),
+    h("div", { class: "detail" }, detail(student, redrawIfHere)),
     diamondGift(student, redraw),
     talkLimitFor(student, redraw),
     manageAccount(student, {
       redraw,
       afterDelete: back,
       deleteNote: "O'quvchining barcha natijasi ham o'chadi. Buni qaytarib bo'lmaydi.",
-      extra: (status) => groupPicker(student, staffState().overview.groups, status, redraw),
+      extra: (status) => [groupPicker(student, staffState().overview.groups, status, redraw), coursePicker(student, status, redraw)],
     }),
   );
 }

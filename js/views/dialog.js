@@ -2,8 +2,9 @@
 // then keep its key phrases for spaced review.
 
 import { addPhrases, countAnswer, finishActivity } from "../actions.js";
-import { course } from "../app.js";
+import { course, courseNow } from "../app.js";
 import { speak, stopSpeaking } from "../audio.js";
+import { capital } from "../core/courses.js";
 import { shuffle } from "../core/session.js";
 import { h } from "../lib/dom.js";
 import { button, doneBlock, markOptions, nextButton, optionButtons, speakButton, stageHead, verdict } from "./parts.js";
@@ -11,14 +12,13 @@ import { openStage } from "./stage.js";
 
 const LEARNER = "B";
 const DISTRACTORS = 2;
-const LANG = "ru";
 
 function bubble(line, { showMeaning = true } = {}) {
   return h(
     "button",
-    { class: line.who === LEARNER ? "bubble me" : "bubble", onclick: () => speak(line.ru, { lang: LANG }) },
+    { class: line.who === LEARNER ? "bubble me" : "bubble", onclick: () => speak(line.ru, { lang: courseNow().lang }) },
     h("span", { class: "sr-only" }, "Tinglash: "),
-    h("span", { class: "ru", lang: LANG }, line.ru),
+    h("span", { class: "ru", lang: courseNow().lang }, line.ru),
     showMeaning ? h("span", { class: "muted small" }, line.uz) : null,
   );
 }
@@ -50,7 +50,7 @@ export function openDialog(dialogNumber) {
     const mine = playCount;
     for (const line of dialog.lines) {
       if (!stage.isOpen() || mine !== playCount) return;
-      await speak(line.ru, { lang: LANG });
+      await speak(line.ru, { lang: courseNow().lang });
     }
   };
 
@@ -72,7 +72,7 @@ export function openDialog(dialogNumber) {
     }
     const log = h("div", { class: "chat-log" }, said.map((earlier) => bubble(earlier, { showMeaning: false })));
     if (line.who !== LEARNER) {
-      speak(line.ru, { lang: LANG });
+      speak(line.ru, { lang: courseNow().lang });
       rolePlay(position + 1, [...said, line]);
       return;
     }
@@ -81,14 +81,14 @@ export function openDialog(dialogNumber) {
       const isRight = options[pickedAt].ru === line.ru;
       countAnswer(isRight, 0);
       markOptions(buttons, options.findIndex((option) => option.ru === line.ru), pickedAt);
-      speak(line.ru, { lang: LANG });
+      speak(line.ru, { lang: courseNow().lang });
       stage.setFoot(
         verdict(isRight, isRight ? "To'g'ri!" : line.ru, line.uz),
         nextButton("Davom", () => rolePlay(position + 1, [...said, line])),
       );
     };
-    const buttons = optionButtons(options.map((option) => option.ru), pick, { lang: LANG, isRussian: true });
-    const question = h("div", { class: "banner" }, h("p", { class: "small muted" }, "Sening gaping. Ruschasini tanla:"), h("div", { class: "meaning" }, line.uz));
+    const buttons = optionButtons(options.map((option) => option.ru), pick, { lang: courseNow().lang, isRussian: true });
+    const question = h("div", { class: "banner" }, h("p", { class: "small muted" }, `Sening gaping. ${capital(courseNow().adverb)}sini tanla:`), h("div", { class: "meaning" }, line.uz));
     stage.show([header(), log, question], [h("div", { class: "options" }, buttons)]);
     question.scrollIntoView({ block: "nearest" }); // a longer talk pushes it out of sight
   };
@@ -102,7 +102,7 @@ export function openDialog(dialogNumber) {
       [
         doneBlock({ picture: "task-dialog", title: "Dialog tugadi", text: "Bu iboralar takrorlashga qo'shildi: ertaga, keyin 3, 7 va 14 kundan so'ng so'raladi." }),
         dialog.key.map((phrase) =>
-          h("div", { class: "example" }, h("div", { class: "grow" }, h("div", { class: "ru", lang: LANG }, phrase.ru), h("div", { class: "muted small" }, phrase.uz)), speakButton(phrase.ru, LANG)),
+          h("div", { class: "example" }, h("div", { class: "grow" }, h("div", { class: "ru", lang: courseNow().lang }, phrase.ru), h("div", { class: "muted small" }, phrase.uz)), speakButton(phrase.ru, courseNow().lang)),
         ),
       ],
       [button("Tayyor", stage.close)],

@@ -1,7 +1,7 @@
 // "Sozlama": pace, voice, reminders, word lists, sync state, reset.
 
 import { signedIn, usesAccounts } from "../account.js";
-import { currentDay, currentDeck, currentDays } from "../app.js";
+import { courseNow, currentDay, currentDeck, currentDays } from "../app.js";
 import { audioStatus, speak } from "../audio.js";
 import { isStandalone } from "../host.js";
 import { h, mount, toast } from "../lib/dom.js";
@@ -12,6 +12,7 @@ import { backupCard } from "./backupcard.js";
 import { cardHead } from "./cardhead.js";
 import { deckCard } from "./deckcard.js";
 import { pageHead } from "./pagehead.js";
+import { segments } from "./parts.js";
 import { remindersCard } from "./reminders.js";
 import { teachersCard } from "./teacherscard.js";
 
@@ -35,7 +36,6 @@ const VOICE_ERRORS = Object.freeze({
   not_granted: "Claude ovozi o'chirib qo'yilgan.",
 });
 const VOICE_NAMES = Object.freeze({ device: "qurilma ovozi", claude: "Claude ovozi" });
-const TEST_PHRASE = "Привет! Как дела?";
 const CLAUDE_VOICE = "claude";
 // Why the last attempt to save to the account failed, in words; other codes are shown as they are.
 const SYNC_ERROR_TEXT = Object.freeze({
@@ -58,10 +58,6 @@ function sayTried(text) {
 /** Whether the reset button has been pressed once and waits for confirmation. */
 let isResetArmed = false;
 
-function segments(name, options, active, onPick) {
-  return h("div", { class: "segments", role: "group", "aria-label": name }, options.map((option) => h("button", { type: "button", "aria-pressed": String(option.id === active), onclick: () => onPick(option.id) }, option.label)));
-}
-
 /** A switch: the words on the left, the switch at the right. */
 function toggle(text, key, prefs) {
   return h("label", { class: "toggle" }, h("span", { class: "grow" }, text), h("input", { type: "checkbox", role: "switch", checked: prefs[key], onchange: (event) => savePrefs({ [key]: event.target.checked }) }));
@@ -82,7 +78,7 @@ function paceCard(prefs) {
 function voiceCard(prefs) {
   const test = async () => {
     sayTried("Tinglab ko'r…");
-    const spoken = await speak(TEST_PHRASE, { lang: "ru" });
+    const spoken = await speak(courseNow().hello, { lang: courseNow().lang });
     const status = audioStatus();
     sayTried(spoken
       ? `Ishladi: ${VOICE_NAMES[status.working] ?? "ovoz"}. Eshitilmagan bo'lsa, telefonning ovozsiz rejimini tekshir${isStandalone() ? "" : " yoki «Claude ovozi»ni tanla"}.`
@@ -94,7 +90,7 @@ function voiceCard(prefs) {
     cardHead({ mark: "speaker", dye: "pink", title: "Ovoz" }),
     segments("Ovoz", isStandalone() ? VOICES.filter((voice) => voice.id !== CLAUDE_VOICE) : VOICES, prefs.voice, (id) => savePrefs({ voice: id })),
     h("div", null, toggle("So'z chiqqanda avtomatik o'qisin", "autoSpeak", prefs), toggle("So'z va gap yig'ishda tovush chiqsin", "sounds", prefs)),
-    h("button", { class: "btn block deep", type: "button", onclick: test }, icon("speaker"), h("span", null, "Sinash: ", h("span", { lang: "ru" }, TEST_PHRASE))),
+    h("button", { class: "btn block deep", type: "button", onclick: test }, icon("speaker"), h("span", null, "Sinash: ", h("span", { lang: courseNow().lang }, courseNow().hello))),
     h("p", { class: "muted small", id: VOICE_LINE_ID, role: "status" }, triedVoice),
   );
 }

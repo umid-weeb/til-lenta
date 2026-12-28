@@ -2,7 +2,7 @@
 // changed, and once more when the app is put away.
 
 import { ROLE, api, signedIn } from "./account.js";
-import { currentDeck, isReady } from "./app.js";
+import { courseNow, currentDeck, isReady } from "./app.js";
 import { buildSummary } from "./core/summary.js";
 import { getState, space, subscribe } from "./store.js";
 
@@ -34,11 +34,12 @@ async function send() {
   // Before the first answer from the server this device may be behind another one.
   if (!account || !isReady() || getState().status !== "synced" || isSending) return;
   const deck = currentDeck();
-  const text = JSON.stringify(buildSummary(deck, space(deck.id)));
+  const report = { data: buildSummary(deck, space(deck.id)), course: courseNow().id };
+  const text = JSON.stringify(report);
   if (text === lastSent(account.id)) return;
   isSending = true;
   try {
-    await api("summary_put", { data: JSON.parse(text) });
+    await api("summary_put", report);
     remember(account.id, text);
   } catch {
     // Offline or refused: the next change, or the next start, sends it.

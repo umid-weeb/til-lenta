@@ -2,12 +2,11 @@
 // answer is shown and played as it arrives.
 
 import { countAnswer, noteLiving, noteMiss, noteTalk } from "../actions.js";
-import { course as courseContent, currentDeck, deckById, livingPhrases } from "../app.js";
+import { course as courseContent, courseDeck, courseNow, currentDeck, livingPhrases } from "../app.js";
 import { speak, stopSpeaking } from "../audio.js";
 import { FIRST_FACES } from "../core/cast.js";
 import { buildDay } from "../core/day.js";
 import { dayTasks } from "../core/dayplan.js";
-import { BUILTIN_DECK_ID } from "../core/decks.js";
 import { createRecheck, liveNow } from "../core/live.js";
 import { shuffle } from "../core/session.js";
 import { dayNumber } from "../core/srs.js";
@@ -19,12 +18,9 @@ import { getState, space } from "../store.js";
 import { askTutor } from "../tutor-api.js";
 import { followWallet } from "../wallet.js";
 
-/** The Russian course is what the teachers teach, whatever list is being studied. */
-const course = () => deckById(BUILTIN_DECK_ID);
-
-/** Where the learner stands in the course, and what to practise in a talk. */
+/** Where the learner stands in the course, which is what the teachers teach whatever list is being studied, and what to practise in a talk. */
 export function lessonNow() {
-  const deck = course();
+  const deck = courseDeck();
   const saved = space(deck.id);
   const day = buildDay(deck, saved, getState().prefs.pace);
   const { grammar } = courseContent();
@@ -38,7 +34,7 @@ const LIST_MS = 1_500;
 async function livingNow(isDueInTalk) {
   const late = new Promise((resolve) => { setTimeout(resolve, LIST_MS, []); });
   const entries = await Promise.race([livingPhrases().catch(() => []), late]);
-  return liveNow(entries, space(BUILTIN_DECK_ID).cards, { today: dayNumber(), isDueInTalk, shuffle });
+  return liveNow(entries, space(courseDeck().id).cards, { today: dayNumber(), isDueInTalk, shuffle });
 }
 
 /** Everything heard in a talk. To be made inside a tap: a phone keeps a page silent otherwise. */
@@ -98,7 +94,7 @@ export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail }
 
   /** An attempt at a phrase is an answer of the day like any other, and its word is missed like any other. @param {string} tried  the phrase, which need not be the one asked for */
   function countAttempt(tried) {
-    const deck = course();
+    const deck = courseDeck();
     countAnswer(isRight(talk), 0, deck);
     noteTalk(deck);
     if (currentDeck().id !== deck.id) noteTalk(currentDeck()); // the way to its red diamond asks for extras too
@@ -112,7 +108,7 @@ export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail }
     if (event.type !== "reply") return;
     followWallet(event.wallet);
     recheck.follow(event.live);
-    noteLiving(event.live, course());
+    noteLiving(event.live, courseDeck());
     const left = withoutPassed(phrases, event.passed);
     phrases = left.length > 0 ? left : lessonNow().phrases; // a long talk goes round again
     if (isAttempt(talk)) countAttempt(event.judged);
@@ -124,7 +120,7 @@ export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail }
       await sound.player.finished();
     } else if (talk.phrase && isHeard()) {
       toPhaseNow(PHASE.speaking);
-      await speak(talk.phrase.ru, { lang: "ru" });
+      await speak(talk.phrase.ru, { lang: courseNow().lang });
     }
   }
 
@@ -147,7 +143,7 @@ export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail }
       const { progress, topic } = lessonNow();
       const live = await livingNow(recheck.isDue);
       if (!isCurrent()) return;
-      await askTutor({ mode, ...(keeps ? { keeps } : {}), phrases, ...asked, progress, topic, live, ...said }, (event) => {
+      await askTutor({ course: courseNow().id, mode, ...(keeps ? { keeps } : {}), phrases, ...asked, progress, topic, live, ...said }, (event) => {
         if (!isCurrent()) return;
         hasReply ||= event.type === "reply";
         hasVoice ||= event.type === "audio";

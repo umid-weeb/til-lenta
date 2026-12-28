@@ -1,10 +1,11 @@
 // Backup file in and out. When the app runs on its own, outside Claude, this
 // is the only way progress leaves the device.
 
-import { deckById } from "./app.js";
+import { deckById, readCourse } from "./app.js";
 import { APP_NAME } from "./config.js";
 import { MAX_BACKUP_CHARS, buildBackup, readBackup } from "./core/backup.js";
-import { BUILTIN_DECK_ID, bucketOf } from "./core/decks.js";
+import { isCourseId } from "./core/courses.js";
+import { bucketOf } from "./core/decks.js";
 import { LIVE_BUCKET, isLiveCard } from "./core/live.js";
 import { getState, mergeSpace, saveDeck, saveLocalNow, savePrefs } from "./store.js";
 
@@ -87,7 +88,7 @@ function restoreSpace(deckId, incoming) {
   const cardIds = Object.keys(incoming.c);
   const deck = deckById(deckId);
   if (!deck) return { changed: 0, homeless: cardIds.length };
-  const isLiving = (cardId) => deckId === BUILTIN_DECK_ID && isLiveCard(cardId); // a phrase from the talks, which is no word of the course
+  const isLiving = (cardId) => isCourseId(deckId) && isLiveCard(cardId); // a phrase from the talks, which is no word of the course
   const cardBucket = (cardId) => (isLiving(cardId) ? LIVE_BUCKET : deck.byId.has(cardId) ? bucketOf(deck.byId.get(cardId)) : null);
   return {
     changed: mergeSpace(deckId, incoming, cardBucket),
@@ -96,10 +97,13 @@ function restoreSpace(deckId, incoming) {
 }
 
 /**
- * Fold a checked backup into the progress this device shows; nothing here is lost.
- * @returns {{cards: number, decks: number, homeless: number}}
+ * Fold a checked backup into the progress this device shows; nothing here is lost. It may hold
+ * progress in a language that is not learned now, so its lessons are read first.
+ * @returns {Promise<{cards: number, decks: number, homeless: number}>}
+ * @throws when those lessons cannot be read: then nothing was changed
  */
-export function foldBackup(backup) {
+export async function foldBackup(backup) {
+  await Promise.all(Object.keys(backup.spaces).filter(isCourseId).map(readCourse));
   const wasEmpty = progressCount() === 0;
   const newDecks = Object.entries(backup.decks).filter(([deckId]) => !getState().decks[deckId]);
   for (const [deckId, meta] of newDecks) saveDeck(deckId, meta, backup.deckItems[deckId]);
@@ -120,6 +124,6 @@ export async function restoreBackup(file, now = Date.now()) {
   if (file.size > MAX_FILE_BYTES) return { ok: false, reason: "too_big" };
   const result = readBackup(await file.text(), now);
   if (!result.ok) return result;
-  const { cards, decks, homeless } = foldBackup(result.backup);
+  const { cards, decks, homeless } = await foldBackup(result.backup);
   return { ok: true, cards, decks, skipped: result.skipped + homeless };
 }

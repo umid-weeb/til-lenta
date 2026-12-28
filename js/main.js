@@ -2,17 +2,18 @@
 
 import { MODE, ROLE, api, chooseMode, currentMode, localKey, refreshAccount, signedIn, usesAccounts } from "./account.js";
 import { refreshStatus } from "./actions.js";
-import { currentDay, isReady, loadContent } from "./app.js";
+import { courseNow, currentDay, isReady, loadContent, wantedCourse } from "./app.js";
 import { setVoiceMode, warmUp } from "./audio.js";
+import { isCourseId } from "./core/courses.js";
 import { refreshReminders, startReminders } from "./desktop.js";
 import { isStandalone } from "./host.js";
 import { h, mount } from "./lib/dom.js";
-import { applyUpdate, hasUpdateReady, prepareOffline } from "./offline.js";
+import { applyUpdate, hasUpdateReady, keepCourse, prepareOffline } from "./offline.js";
 import { remoteCollection } from "./remote.js";
 import { startReports } from "./report.js";
 import { forgetStudent, loadOverview, onStaffChange, refreshIfStale } from "./staff.js";
 import { onTeachersKnow } from "./teachers-know.js";
-import { flushNow, getState, init, saveLocalNow, subscribe } from "./store.js";
+import { flushNow, getState, init, saveLocalNow, savePrefs, subscribe } from "./store.js";
 import { renderAccount } from "./views/accountcard.js";
 import { forgetConfirmations } from "./views/forms.js";
 import { forgetCredentials } from "./views/handover.js";
@@ -55,12 +56,15 @@ const SUPERADMIN_ONLY_ROUTES = Object.freeze(["ustozlar"]);
 const TEACHER_ROUTES = Object.freeze(Object.fromEntries(Object.entries(STAFF_ROUTES).filter(([name]) => !SUPERADMIN_ONLY_ROUTES.includes(name))));
 /** Which part of the app is on screen: the sign-in form, the mode chooser, the panel, or the lessons. */
 const GATE = Object.freeze({ login: "login", pick: "pick", staff: "staff", learner: "learner" });
+const ACCOUNT_ASKED_EVERY_MS = 60_000;
 const TYPING_TAGS = Object.freeze(["INPUT", "TEXTAREA", "SELECT"]);
 
 let loadError = "";
+let contentLoad = null; // the course that is being read or was read last, and when it is there
 let isRenderQueued = false;
 let storeStart = null; // the one start of the store: whoever needs it waits for the same one
 let areLessonsStarted = false;
+let accountAskedAt = 0;
 /** The part of the app and the address the view was last drawn for. */
 let shownGate = "";
 let shownHash = "";
@@ -164,9 +168,34 @@ function render() {
     applyUpdate();
     return;
   }
+  // A teacher has changed the language of this account: the lessons follow, between two activities as well.
+  if (contentLoad && where !== GATE.login && wantedCourse() !== courseNow()) followCourse();
   shownGate = where;
   shownHash = location.hash;
   renderView();
+}
+
+/** Another language was chosen: its course is opened, also for somebody who was studying a list of their own. */
+async function openCourse() {
+  await storeStart;
+  if (!isCourseId(getState().prefs.deck)) savePrefs({ deck: courseNow().id });
+}
+
+/** Read the lessons of the language the account learns; the screens show them once they are there. */
+function followCourse() {
+  const isChange = contentLoad !== null && storeStart !== null;
+  loadError = "";
+  const mine = loadContent().then(
+    () => {
+      keepCourse(courseNow().id);
+      return isChange ? openCourse() : undefined;
+    },
+    (error) => {
+      if (contentLoad === mine) loadError = error instanceof Error ? error.message : "noma'lum xato";
+    },
+  ).then(requestRender);
+  contentLoad = mine;
+  return mine;
 }
 
 function requestRender() {
@@ -233,21 +262,30 @@ async function startLessons() {
   startReminders(reminderSnapshot).catch(() => {});
 }
 
+/**
+ * A teacher may have renamed the account, moved it to another group or changed its language. Asked again
+ * whenever the app comes back to the screen: an installed one can stay open for days.
+ */
+function askForAccount() {
+  if (!signedIn() || Date.now() - accountAskedAt < ACCOUNT_ASKED_EVERY_MS) return;
+  accountAskedAt = Date.now();
+  refreshAccount().then(requestRender, () => {
+    // Offline: what this device remembers is shown. A session that has ended reloads the page by itself.
+  });
+}
+
 /** Go on from whatever is known now: nobody signed in, a mode to choose, the panel, or the lessons. */
 async function enter() {
   render();
   const where = gate();
   if (where === GATE.login) return;
+  // Before anybody has signed in it is not known which lessons to read.
+  if (!contentLoad || wantedCourse() !== courseNow()) followCourse();
   if (where === GATE.pick) {
     await startStore();
     return;
   }
-  if (signedIn()) {
-    // A teacher may have renamed the account or moved it to another group.
-    refreshAccount().then(requestRender, () => {
-      // Offline: what this device remembers is shown. A session that has ended reloads the page by itself.
-    });
-  }
+  askForAccount();
   if (where === GATE.staff) await Promise.all([startStore(), loadOverview()]);
   else await startLessons();
 }
@@ -276,6 +314,7 @@ async function boot() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       if (gate() === GATE.staff) refreshIfStale();
+      askForAccount();
       requestRender();
       return;
     }
@@ -288,10 +327,8 @@ async function boot() {
   });
   warmUp();
   render();
-  const content = loadContent().catch((error) => {
-    loadError = error instanceof Error ? error.message : "noma'lum xato";
-  });
-  await Promise.all([content, enter()]);
+  await enter();
+  await contentLoad;
   render();
 }
 

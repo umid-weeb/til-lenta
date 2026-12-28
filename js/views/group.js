@@ -1,6 +1,7 @@
 // The teacher's panel, inside one group: who studied today, and adding students.
 
 import { ROLE, signedIn } from "../account.js";
+import { DEFAULT_COURSE, courseById } from "../core/courses.js";
 import { groupTotals, percentText, readRoster } from "../core/summary.js";
 import { dayNumber } from "../core/srs.js";
 import { TEXT_DAYS } from "../core/talklog.js";
@@ -9,21 +10,22 @@ import { icon } from "../lib/icons.js";
 import { change, findGroup, staffState } from "../staff.js";
 import { START_DIAMONDS, startDiamonds } from "./diamondgift.js";
 import { cardHead } from "./cardhead.js";
+import { courseField } from "./coursepicker.js";
 import { attempt, backLink, dangerButton, displayName, field, foldable, givenPasswordField, makePassword, statusLine } from "./forms.js";
 import { handoverCard, showCredentials } from "./handover.js";
 import { pageHead } from "./pagehead.js";
-import { dayBar, studentRow } from "./roster.js";
+import { dayBar, studentRows } from "./roster.js";
 
 const LOOSE = "loose";
-const emptyDraft = (place = "") => ({ place, isAdding: false, name: "", username: "", password: "", diamonds: START_DIAMONDS });
+const emptyDraft = (place = "", course = DEFAULT_COURSE.id) => ({ place, isAdding: false, name: "", username: "", password: "", diamonds: START_DIAMONDS, course });
 
 /** The "add a student" form: for which group it is, whether it is open, what was typed. */
 let draft = emptyDraft();
 /** The group name being edited, and for which group. */
 let renaming = { id: "", name: "" };
 
-function draftFor(place) {
-  if (draft.place !== place) draft = emptyDraft(place);
+function draftFor(place, course) {
+  if (draft.place !== place) draft = emptyDraft(place, course);
   return draft;
 }
 
@@ -35,21 +37,23 @@ function renamingOf(group) {
 /**
  * The "add a student" block: a button, then a form. Also used for students in no group.
  * @param {string | null} groupId
+ * @param {object[]} classmates  who is there already: a new one most likely learns the language of the last
  */
-export function addStudent(groupId, redraw) {
+export function addStudent(groupId, classmates, redraw) {
   const place = groupId ?? LOOSE;
-  const current = draftFor(place);
+  const usual = courseById(classmates.at(-1)?.course).id;
+  const current = draftFor(place, usual);
   if (!current.isAdding) {
-    return h("button", { class: "btn block ghost", onclick: () => { draft = { ...current, isAdding: true, password: makePassword(ROLE.student) }; redraw(); } }, icon("plus"), "O'quvchi qo'shish");
+    return h("button", { class: "btn block ghost", onclick: () => { draft = { ...current, isAdding: true, password: makePassword(ROLE.student), course: usual }; redraw(); } }, icon("plus"), "O'quvchi qo'shish");
   }
   const status = statusLine();
   const submit = async (event) => {
     event.preventDefault();
     const account = { role: ROLE.student, name: current.name.trim(), username: current.username.trim().toLowerCase(), password: current.password };
-    const isDone = await attempt(status, () => change("account_create", { ...account, diamonds: current.diamonds, group_id: groupId }));
+    const isDone = await attempt(status, () => change("account_create", { ...account, diamonds: current.diamonds, course: current.course, group_id: groupId }));
     if (!isDone) return;
     showCredentials(account);
-    draft = emptyDraft(place);
+    draft = emptyDraft(place, current.course);
     redraw();
   };
   return h(
@@ -59,6 +63,7 @@ export function addStudent(groupId, redraw) {
     field(current, { label: "Ismi", key: "name", placeholder: "Ali Valiyev" }),
     field(current, { label: "Username", key: "username", placeholder: "ali.valiyev", hint: "Shu bilan kiradi: lotin harflari, raqam, nuqta." }),
     givenPasswordField(current, "password", ROLE.student, redraw),
+    courseField(current, redraw),
     startDiamonds(current),
     h("p", { class: "muted small" }, `Suhbatda o'quvchining ovozi Google Gemini xizmatiga boradi. Suhbat matni ${TEXT_DAYS} kun saqlanadi, uni ilova egasi o'qiydi. Yosh o'quvchining ota-onasiga aytib qo'y.`),
     status,
@@ -129,9 +134,9 @@ export function renderGroup(view, groupId) {
       totals.count > 0 ? today(totals) : null,
     ),
     roster.length > 0
-      ? h("section", { class: "people", "aria-label": "O'quvchilar" }, roster.map(studentRow))
+      ? h("section", { class: "people", "aria-label": "O'quvchilar" }, studentRows(roster))
       : h("div", { class: "empty" }, h("p", { class: "title sm" }, "Bu guruhda hali o'quvchi yo'q"), h("p", { class: "muted" }, "Pastdagi tugma bilan qo'sh: har biriga username va parol beriladi.")),
-    addStudent(group.id, redraw),
+    addStudent(group.id, group.students, redraw),
     settings(group, redraw),
   );
 }

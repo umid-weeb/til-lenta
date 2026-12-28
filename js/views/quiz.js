@@ -5,13 +5,13 @@ import { countAnswer } from "../actions.js";
 import { speak } from "../audio.js";
 import { h } from "../lib/dom.js";
 import { getState } from "../store.js";
-import { markOptions, nextButton, optionButtons, verdict } from "./parts.js";
+import { markOptions, mixedText, nextButton, optionButtons, verdict } from "./parts.js";
 
 const ADVANCE_DELAY_MS = 1500;
 const BLANK = "___";
-const CYRILLIC = /[а-яё]/i;
+const CYRILLIC = /\p{Script=Cyrillic}/u;
 
-/** The full sentence of a fill-in question, if it is a Russian one. */
+/** The full sentence of a fill-in question: `say`, or in the Russian course the question itself when it is a Russian one. */
 function sentenceOf(question) {
   if (question.say) return question.say;
   if (!question.q.includes(BLANK)) return "";
@@ -59,7 +59,7 @@ export function runQuiz(stage, questions, { lead = "", lang = "ru", onDone }) {
     const sentence = sentenceOf(question);
     if (sentence && getState().prefs.autoSpeak) speak(sentence, { lang });
     const title = isRight ? "To'g'ri!" : `To'g'risi: ${question.opts[question.a]}`;
-    stage.setFoot(verdict(isRight, title, question.why), nextButton("Davom", next));
+    stage.setFoot(verdict(isRight, title, mixedText(question.why)), nextButton("Davom", next));
     if (isRight) advanceTimer = setTimeout(next, ADVANCE_DELAY_MS);
   };
 

@@ -39,10 +39,14 @@ export function legacyCards(now = Date.now()) {
   return found ? countCards(found) : 0;
 }
 
-/** Add the old progress to the signed-in account and remove the old copy. */
-export function adoptLegacy() {
+/**
+ * Add the old progress to the signed-in account and remove the old copy.
+ * @returns {Promise<number>} how many words changed
+ * @throws when the lessons it belongs to cannot be read: the old copy stays
+ */
+export async function adoptLegacy() {
   if (!found) return 0;
-  const { cards } = foldBackup(found);
+  const { cards } = await foldBackup(found);
   found = null;
   try {
     localStorage.removeItem(DEVICE_KEY);

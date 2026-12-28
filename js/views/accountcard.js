@@ -9,6 +9,7 @@ import { pendingCount } from "../store.js";
 import { diamondGift } from "./diamondgift.js";
 import { attempt, displayName, field, foldable, passwordRule, say, statusLine } from "./forms.js";
 import { cardHead } from "./cardhead.js";
+import { ownCourse } from "./coursepicker.js";
 import { keysCard } from "./keyscard.js";
 import { ownLine } from "./ownrow.js";
 import { pageHead } from "./pagehead.js";
@@ -110,5 +111,5 @@ export function accountCard(redraw) {
 /** The panel's "Akkaunt" tab. */
 export function renderAccount(view) {
   const redraw = () => renderAccount(view);
-  mount(view, pageHead({ title: "Akkaunt" }, accountCard(redraw)), keysCard(), talkLog(signedIn()), talkLimitForAll(redraw), diamondGift(signedIn(), redraw));
+  mount(view, pageHead({ title: "Akkaunt" }, accountCard(redraw)), ownCourse(redraw), keysCard(), talkLog(signedIn()), talkLimitForAll(redraw), diamondGift(signedIn(), redraw));
 }

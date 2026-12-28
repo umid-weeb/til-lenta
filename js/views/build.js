@@ -3,6 +3,7 @@
 
 import { speak } from "../audio.js";
 import { sentencePasses, sentenceTiles, stressedPieces } from "../core/build.js";
+import { adverbOf, capital } from "../core/courses.js";
 import { makeTiles } from "../core/session.js";
 import { h } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
@@ -32,7 +33,7 @@ export function showWordBuild(stage, { item, lang, others, onDone }) {
         "div",
         { class: "prompt" },
         item.em ? h("div", { class: "emoji" }, item.em) : null,
-        h("p", { class: "ask" }, "Ruschasini yig'"),
+        h("p", { class: "ask" }, `${capital(adverbOf(lang))}sini yig'`),
         h("div", { class: "meaning" }, item.uz),
         board.loom,
         board.note,

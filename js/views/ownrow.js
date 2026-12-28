@@ -3,8 +3,7 @@
 // other people's numbers and takes their own results for lost.
 
 import { MODE } from "../account.js";
-import { currentDay, currentDeck, deckById, isReady } from "../app.js";
-import { BUILTIN_DECK_ID } from "../core/decks.js";
+import { courseDeck, currentDay, currentDeck, isReady } from "../app.js";
 import { isSwitching, switchMode } from "../leaving.js";
 import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
@@ -16,7 +15,7 @@ import { icon } from "../lib/icons.js";
  */
 export function ownLine() {
   if (!isReady()) return "";
-  const studied = [currentDeck(), deckById(BUILTIN_DECK_ID)].map((deck) => currentDay(new Date(), deck)).find((day) => day.learnedCount > 0);
+  const studied = [currentDeck(), courseDeck()].map((deck) => currentDay(new Date(), deck)).find((day) => day.learnedCount > 0);
   if (!studied) return "";
   const { learnedCount, streak } = studied;
   return `${learnedCount} so'z o'rganilgan${streak.streak > 0 ? `, ${streak.streak} kun ketma-ket` : ""}`;

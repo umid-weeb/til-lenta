@@ -10,6 +10,8 @@
 .word.long { font-size: 1.75rem; }
 .stress { color: var(--ruby-text); }
 .meaning { font-size: var(--t-xl); font-weight: 600; line-height: 1.25; }
+/* How an English word is said. */
+.sound { display: block; font-size: var(--t-sm); letter-spacing: 0.02em; }
 .forms { font-size: var(--t-sm); color: var(--ink-2); }
 .example { display: flex; align-items: center; gap: var(--s3); width: 100%; padding: var(--s3) 14px; border-radius: var(--r-md); background: var(--panel); box-shadow: var(--soft); text-align: left; }
 .example .ru { font-weight: 600; }
@@ -88,7 +90,7 @@
   .speak.mid svg.ico { width: 24px; height: 24px; }
 }
 .verdict { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) 14px; border-radius: var(--r-md); font-weight: 700; }
-.verdict .detail { margin-top: 3px; font-size: var(--t-sm); font-weight: 500; color: var(--ink); }
+.verdict .detail { display: block; margin-top: 3px; font-size: var(--t-sm); font-weight: 500; color: var(--ink); }
 .verdict.ok { background: var(--emerald-wash); color: var(--emerald-text); }
 .verdict.no { background: var(--ruby-wash); color: var(--ruby-text); }
 
@@ -109,6 +111,9 @@
 .lesson { display: grid; gap: var(--s4); }
 .lesson p { max-width: 68ch; }
 .rule p { line-height: 1.55; }
+/* A word of the language being learned in a line of Uzbek: views/parts.js, mixedText. */
+.foreign { font-weight: 700; }
+.rule .foreign { color: var(--foreign); }
 /* A run of examples is a ruled list, not a pile of boxes. */
 .examples { display: grid; }
 .examples .example:last-child { border-bottom: 0; }

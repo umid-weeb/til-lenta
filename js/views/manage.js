@@ -17,7 +17,7 @@ function draftFor(account) {
 
 /**
  * @param account  {id, username, name, role, disabled}
- * @param {{redraw: () => void, afterDelete: string, deleteNote: string, extra?: (status: HTMLElement) => Node | null}} options
+ * @param {{redraw: () => void, afterDelete: string, deleteNote: string, extra?: (status: HTMLElement) => Node | Node[] | null}} options
  *   afterDelete: the screen to go to once the account is gone;
  *   extra: more controls for this kind of account, placed before the buttons
  */

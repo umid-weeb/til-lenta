@@ -50,7 +50,7 @@ export function usesAccounts() {
   return isStandalone() && hasBackend();
 }
 
-/** The signed-in account ({id, username, name, role, groupId}), or null. */
+/** The signed-in account ({id, username, name, role, groupId, course}), or null. */
 export function signedIn() {
   return current?.account ?? null;
 }
@@ -140,6 +140,12 @@ export function signOut() {
 export async function refreshAccount() {
   const { account, group } = await api("me");
   if (current) keep({ ...current, account, group: group ?? "" });
+}
+
+/** Learn another language: teachers and the superadmin choose their own. @param {string} course @throws {ApiError} */
+export async function chooseCourse(course) {
+  await api("course_own", { course });
+  if (current) keep({ ...current, account: { ...current.account, course } });
 }
 
 /** @throws {ApiError} */

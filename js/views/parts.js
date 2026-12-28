@@ -1,5 +1,6 @@
 // Small pieces several screens share.
 
+import { courseNow } from "../app.js";
 import { speak } from "../audio.js";
 import { h } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
@@ -8,6 +9,17 @@ const LONG_WORD_LETTERS = 12;
 const POS_LABELS = Object.freeze({ v: "fe'l", n: "ot", adj: "sifat", adv: "ravish", phr: "ibora", fn: "kerakli so'z" });
 const GENDER_LABELS = Object.freeze({ m: "он", f: "она", n: "оно", pl: "они" });
 const ASPECT_LABELS = Object.freeze({ i: "jarayon", p: "natija" });
+
+/**
+ * A few choices side by side, one of them taken.
+ * @param {string} name  what is chosen, for a screen reader
+ * @param {{ id: string, label: string }[]} options
+ * @param {string} active  the id of the one that is taken
+ * @param {(id: string) => void} onPick
+ */
+export function segments(name, options, active, onPick) {
+  return h("div", { class: "segments", role: "group", "aria-label": name }, options.map((option) => h("button", { type: "button", "aria-pressed": String(option.id === active), onclick: () => onPick(option.id) }, option.label)));
+}
 
 export function speakButton(text, lang, { big = false, label = "Tinglash" } = {}) {
   return h("button", { class: big ? "speak big" : "speak", "aria-label": label, onclick: () => speak(text, { lang }) }, icon("speaker"));
@@ -22,6 +34,11 @@ export function stressed(text) {
     if (letter === ACCENT) return [];
     return letters[position + 1] === ACCENT ? [h("span", { class: "stress" }, letter)] : [letter];
   });
+}
+
+/** How a word is said, where its spelling does not tell: "/ˈwɔtər/". Not read out: the voice says the word itself. */
+export function soundLine(item) {
+  return item.tr ? h("span", { class: "sound muted", "aria-hidden": "true" }, `/${item.tr}/`) : null;
 }
 
 export function wordClass(text) {
@@ -115,6 +132,20 @@ export function searchLink(query, label) {
  */
 export function stageHead({ kicker = "", title, note = "" }) {
   return h("header", { class: "stage-head" }, kicker ? h("p", { class: "stage-kicker" }, kicker) : null, h("h2", { class: "title" }, title), note ? h("p", { class: "muted" }, note) : null);
+}
+
+/** A line without marks, and with every second piece a marked one. */
+const MARKED = /«([^«»]+)»/;
+
+/**
+ * A line of Uzbek with words of the language being learned in it. English has the letters of Uzbek, so the
+ * course marks its words «so»; here they stand out by their weight, and are read aloud as English.
+ * @param {string} text
+ * @returns {string | (string | Node)[]}
+ */
+export function mixedText(text) {
+  const { isMarked, lang } = courseNow();
+  return isMarked ? text.split(MARKED).map((piece, at) => (at % 2 === 1 ? h("b", { class: "foreign", lang }, piece) : piece)) : text;
 }
 
 /**
