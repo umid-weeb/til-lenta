@@ -5,9 +5,9 @@ import { chooseCourse, isStaff, signedIn } from "../account.js";
 import { COURSES, courseById } from "../core/courses.js";
 import { h, toast } from "../lib/dom.js";
 import { change } from "../staff.js";
-import { cardHead } from "./cardhead.js";
 import { attempt, statusLine } from "./forms.js";
 import { segments } from "./parts.js";
+import { foldRow } from "./setlist.js";
 
 const NAME = "O'rganadigan tili";
 const CHOICES = Object.freeze(Object.values(COURSES).map(({ id, name }) => Object.freeze({ id, label: name })));
@@ -48,5 +48,5 @@ export function ownCourse(redraw) {
     toast(`Endi ${courseById(id).name.toLowerCase()}ni o'rganasan`);
     redraw();
   };
-  return h("section", { class: "card stack" }, cardHead({ mark: "book", dye: "violet", title: "Mening tilim", note: "Talaba holatida o'zing qaysi tilni o'rganasan" }), segments(NAME, CHOICES, active, pick), status, h("p", { class: "muted small" }, KEPT));
+  return foldRow("own-course", { mark: "flag", title: "Mening tilim", value: courseById(active).name }, segments(NAME, CHOICES, active, pick), status, h("p", { class: "muted small" }, KEPT));
 }

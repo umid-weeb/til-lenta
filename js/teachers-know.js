@@ -31,7 +31,7 @@ const factsOf = (memory) => (Array.isArray(memory?.facts) ? memory.facts : [])
   .filter((fact) => typeof fact?.t === "string" && fact.t !== "")
   .map(({ k, t }) => `${FACT_LABELS[k] ?? ""}${t}`);
 
-/** @returns {{ facts: string[], level: number, time: ReturnType<typeof readTime>, turns: number | null, keepsVoice: boolean | null }}  keepsVoice: a tester, whose voice is kept if they agree; null while the server has not said */
+/** @returns {{ facts: string[], level: number, time: ReturnType<typeof readTime>, turns: number | null, keepsVoice: boolean | null }}  keepsVoice: a tester, whose voice is kept as well; null while the server has not said */
 export function teachersKnow() {
   if (card.accountId !== signedIn().id) card = unknown(signedIn().id);
   card = { ...card, time: timeAt(card.time, Date.now()) };
@@ -65,9 +65,6 @@ export async function askWhatTheyKnow({ isForced = false } = {}) {
     return false; // offline: the teachers can still be chosen, and the talk itself says what is wrong
   }
 }
-
-/** Have the kept voices of a tester deleted. @throws {Error} when the server was not reached */
-export const forgetVoices = () => api("voices_forget");
 
 /** Have everything forgotten. @throws {Error} when the server was not reached */
 export async function forgetEverything() {

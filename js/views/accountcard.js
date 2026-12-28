@@ -1,23 +1,21 @@
-// "Who am I signed in as": change the password, switch between the panel and
-// studying, sign out. Shown in the learner's settings and as the panel's own tab.
+// The rows about the account itself: switch between the panel and studying,
+// change the password, sign out. In the learner's settings and on the panel's own tab.
 
-import { MODE, ROLE, changePassword, currentMode, groupName, isStaff, signOut, signedIn } from "../account.js";
+import { MODE, ROLE, changePassword, currentMode, isStaff, signOut, signedIn } from "../account.js";
 import { isSwitching, sendLastAnswers, switchMode } from "../leaving.js";
 import { h, mount, toast } from "../lib/dom.js";
-import { icon } from "../lib/icons.js";
 import { pendingCount } from "../store.js";
 import { diamondGift } from "./diamondgift.js";
-import { attempt, displayName, field, foldable, passwordRule, say, statusLine } from "./forms.js";
-import { cardHead } from "./cardhead.js";
+import { attempt, field, passwordRule, say, statusLine } from "./forms.js";
 import { ownCourse } from "./coursepicker.js";
-import { keysCard } from "./keyscard.js";
+import { keysRow } from "./keyscard.js";
 import { ownLine } from "./ownrow.js";
 import { pageHead } from "./pagehead.js";
+import { profileCard } from "./profilecard.js";
+import { foldRow, linkRow, rowGroup } from "./setlist.js";
 import { talkLimitForAll } from "./talklimit.js";
 import { talkLog } from "./talklog.js";
 
-const ROLE_TEXT = Object.freeze({ [ROLE.superadmin]: "Superadmin", [ROLE.teacher]: "Ustoz", [ROLE.student]: "O'quvchi" });
-const ROLE_MARKS = Object.freeze({ [ROLE.superadmin]: "shield", [ROLE.teacher]: "cap", [ROLE.student]: "user" });
 const emptyDraft = () => ({ old: "", next: "", again: "" });
 
 /** What is being typed into the password form. */
@@ -26,6 +24,7 @@ let draft = emptyDraft();
 let isLeaveWarned = false;
 /** True while the last answers are being sent before signing out. */
 let isLeaving = false;
+
 /** Sign out; answers that could not be sent first are pointed out before a second press does it anyway. */
 async function leave(redraw) {
   if (isLeaving) return;
@@ -43,19 +42,21 @@ async function leave(redraw) {
   location.reload();
 }
 
-function leaveBlock(redraw) {
+/** Under its row and not on it: a finger that slips in a list must not end the session. */
+function leaveRow(redraw) {
   const isHeldBack = isLeaveWarned && pendingCount() > 0;
-  return [
+  return foldRow(
+    "leave",
+    { mark: "logout", title: "Akkauntdan chiqish" },
     isHeldBack
       ? h("div", { class: "banner" }, "Oxirgi javoblaring hali akkauntga yetib bormadi (internet yo'q shekilli). Hozir chiqsang, ular shu qurilmada qoladi va shu qurilmada qayta kirganingda yuboriladi.")
-      : null,
-    h("button", { class: "btn block deep", type: "button", disabled: isLeaving, onclick: () => leave(redraw) }, icon("logout"), isLeaving ? "Chiqilmoqda…" : isHeldBack ? "Baribir chiqish" : "Chiqish"),
-    isHeldBack ? null : h("p", { class: "muted small" }, "Chiqsang ham natijalaring akkauntingda qoladi: qayta kirganingda joyida bo'ladi."),
-  ];
+      : h("p", { class: "small" }, "Natijalaring akkauntingda qoladi. Qayta kirish uchun username va parol kerak bo'ladi."),
+    h("button", { class: "btn block deep", type: "button", disabled: isLeaving, onclick: () => leave(redraw) }, isLeaving ? "Chiqilmoqda…" : isHeldBack ? "Baribir chiqish" : "Chiqish"),
+  );
 }
 
-function passwordForm(account, redraw) {
-  const status = statusLine();
+function passwordRow(account, redraw) {
+  const status = statusLine("own-password");
   const submit = async (event) => {
     event.preventDefault();
     if (draft.next !== draft.again) {
@@ -67,49 +68,52 @@ function passwordForm(account, redraw) {
     toast("Parol o'zgardi. Boshqa qurilmalarda qayta kirish kerak bo'ladi.");
     redraw();
   };
-  return foldable(
+  return foldRow(
     "own-password",
-    "Parolni o'zgartirish",
+    { mark: "lock", title: "Parolni o'zgartirish" },
     h(
       "form",
-      { class: "stack spaced", onsubmit: submit, novalidate: true },
+      { class: "stack", onsubmit: submit, novalidate: true },
       field(draft, { label: "Hozirgi parol", key: "old", isSecret: true, autocomplete: "current-password" }),
       field(draft, { label: "Yangi parol", key: "next", isSecret: true, autocomplete: "new-password", hint: passwordRule(account.role) }),
       field(draft, { label: "Yangi parolni takrorla", key: "again", isSecret: true, autocomplete: "new-password" }),
       status,
-      h("button", { class: "btn block line", type: "submit" }, "Parolni saqlash"),
+      h("button", { class: "btn block deep", type: "submit" }, "Parolni saqlash"),
     ),
-    { className: "inset" },
   );
 }
 
-/** @param {() => void} redraw  redraws the screen the card is on */
-export function accountCard(redraw) {
+/** Between the panel and one's own study; nothing for a student. */
+function modeRow(redraw) {
+  if (!isStaff()) return null;
+  const isPanel = currentMode() === MODE.staff;
+  const go = () => {
+    switchMode(isPanel ? MODE.learner : MODE.staff);
+    redraw();
+  };
+  const to = isPanel ? { mark: "book", title: "Talaba holatiga o'tish", note: ownLine() } : { mark: "shield", title: "Boshqaruv paneliga o'tish" };
+  return linkRow({ ...to, isBusy: isSwitching(), onclick: go });
+}
+
+/**
+ * @param {() => void} redraw  redraws the screen the rows are on
+ * @param {{ title?: string, course?: Node | null }} [look]  course: the row that says which language is learned, where it can be chosen
+ * @returns {HTMLElement | null}  null in an app without accounts
+ */
+export function accountGroup(redraw, { title = "", course = null } = {}) {
   const account = signedIn();
   if (!account) return null;
-  const group = groupName();
-  const isPanel = currentMode() === MODE.staff;
-  const ownNote = isPanel ? ownLine() : "";
-  return h(
-    "section",
-    { class: "card stack paper account" },
-    cardHead({
-      mark: ROLE_MARKS[account.role],
-      dye: "blue",
-      title: "Akkaunt",
-      note: [h("b", { class: "account-name" }, displayName(account)), `@${account.username} · ${ROLE_TEXT[account.role]}${group ? ` · ${group}` : ""}`],
-      badge: account.role === ROLE.student ? null : h("span", { class: "pill role-pill" }, icon("crown"), ROLE_TEXT[account.role]),
-    }),
-    isStaff()
-      ? h("button", { class: "row-button", type: "button", disabled: isSwitching(), onclick: () => { switchMode(isPanel ? MODE.learner : MODE.staff); redraw(); } }, icon(isPanel ? "book" : "shield"), h("span", { class: "grow" }, isPanel ? "Talaba holatiga o'tish" : "Boshqaruv paneliga o'tish", ownNote ? h("span", { class: "muted small" }, ownNote) : null), icon("chevronRight", { size: "sm" }))
-      : null,
-    passwordForm(account, redraw),
-    leaveBlock(redraw),
-  );
+  return rowGroup({ title, dye: "blue" }, [modeRow(redraw), course, passwordRow(account, redraw), leaveRow(redraw)]);
+}
+
+/** The superadmin's own: how the AI teacher does, and how much of it there is. */
+function tutorGroup(redraw) {
+  if (signedIn().role !== ROLE.superadmin) return null;
+  return rowGroup({ title: "AI ustoz", dye: "orange" }, [keysRow(), talkLimitForAll(redraw), talkLog(signedIn()), diamondGift(signedIn(), redraw)]);
 }
 
 /** The panel's "Akkaunt" tab. */
 export function renderAccount(view) {
   const redraw = () => renderAccount(view);
-  mount(view, pageHead({ title: "Akkaunt" }, accountCard(redraw)), ownCourse(redraw), keysCard(), talkLog(signedIn()), talkLimitForAll(redraw), diamondGift(signedIn(), redraw));
+  mount(view, pageHead({ title: "Akkaunt" }, profileCard({ isLearner: false }), accountGroup(redraw, { course: ownCourse(redraw) })), tutorGroup(redraw));
 }

@@ -72,7 +72,7 @@ svg.ico.lg { width: 32px; height: 32px; stroke-width: 1.6; }
 }
 .sky::before {
   content: ""; position: absolute; z-index: -1; inset: -2px 0 var(--cut, 0px); pointer-events: none;
-  background: linear-gradient(var(--night), rgb(2 4 75 / 0)) center top / 100% 130px no-repeat, url("../img/sky-bowl.webp") center bottom / 100% auto no-repeat, linear-gradient(var(--night), var(--night)) center top / 100% calc(100% - 20vw - 40px) no-repeat;
+  background: linear-gradient(var(--night), rgb(2 4 75 / 0)) center top / 100% var(--dusk, 130px) no-repeat, url("../img/sky-bowl.webp") center bottom / 100% auto no-repeat, linear-gradient(var(--night), var(--night)) center top / 100% calc(100% - 20vw - 40px) no-repeat;
 }
 /* What follows lies over the wave. Not by a sky below zero: Safari then loses the moving parts that stand on it. */
 :where(.sky ~ *) { z-index: 1; }

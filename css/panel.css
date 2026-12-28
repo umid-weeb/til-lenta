@@ -81,7 +81,8 @@
   /* Forms and notes keep a width a line of text can be read at, however wide the screen. */
   body[data-gate="staff"] #view > form.card, body[data-gate="staff"] #view > details.card, body[data-gate="staff"] #view > .banner,
   body[data-gate="staff"] #view > .brief, body[data-gate="staff"] #view .btn.block, body[data-gate="staff"] #view > .empty,
-  body[data-gate="staff"] #view details:not(.card) { max-width: 560px; }
+  body[data-gate="staff"] #view details:not(.card, .set-row, .set-rows *) { max-width: 560px; }
+  body[data-gate="staff"] #view .set-rows .btn.block { max-width: none; }
 }
 
 /* Two columns of people only where each still has room for a name, a state and a week. */
@@ -104,5 +105,4 @@
 .key-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .key-actions .btn { width: auto; min-height: 44px; padding: 0 14px; font-size: var(--t-sm); }
 .key-actions > .row { width: 100%; }
-.keys-card .steps b { display: inline; }
-.keys-card .steps a { font-weight: 700; overflow-wrap: anywhere; }
+.key-list ~ .steps b, .inset .steps b { display: inline; }

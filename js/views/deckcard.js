@@ -1,11 +1,12 @@
-// Settings block: switch between word lists and add a new one (any language).
+// The settings' row on word lists: switch between them and add a new one (any language).
 
 import { currentDeck, deckChoices } from "../app.js";
 import { MAX_CUSTOM_ITEMS, parseDeckText } from "../core/decks.js";
 import { h, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { getState, saveDeck, savePrefs } from "../store.js";
-import { cardHead, fold } from "./cardhead.js";
+import { fold } from "./cardhead.js";
+import { foldRow } from "./setlist.js";
 
 const LANGUAGES = Object.freeze([
   ["en", "Ingliz"], ["ru", "Rus"], ["tr", "Turk"], ["de", "Nemis"], ["fr", "Fransuz"], ["es", "Ispan"], ["ar", "Arab"], ["ko", "Koreys"], ["zh", "Xitoy"],
@@ -37,7 +38,7 @@ function corrections(deck) {
   if (fixed.length === 0) return null;
   return fold(
     "corrections",
-    { mark: "check", title: `Ro'yxatdagi ${fixed.length} ta tuzatilgan so'z` },
+    { mark: "check", title: `Imlosi tuzatilgan ${fixed.length} ta so'z` },
     h("div", { class: "list" }, fixed.map((word) => h("div", { class: "item" }, h("span", { class: "ru", lang: deck.lang }, word.ru), h("span", { class: "grow small" }, `${word.uz} · ${word.fix}`)))),
   );
 }
@@ -47,24 +48,23 @@ function deckRow({ id, name, count }, isActive) {
     "button",
     { class: "row-button deck-row", type: "button", "aria-pressed": String(isActive), onclick: () => savePrefs({ deck: id }) },
     h("span", { class: "deck-tick" }, isActive ? icon("check") : null),
-    h("span", { class: "grow" }, h("b", null, name), ` · ${count}`),
-    icon("chevronRight", { size: "sm" }),
+    h("span", { class: "grow" }, name),
+    h("span", { class: "muted small" }, `${count} so'z`),
   );
 }
 
-export function deckCard() {
+export function deckRowFold() {
   const current = getState().prefs.deck;
   const choices = deckChoices();
   const active = choices.some((choice) => choice.id === current) ? current : choices[0].id;
-  return h(
-    "section",
-    { class: "card stack" },
-    cardHead({ mark: "book", dye: "violet", title: "So'z ro'yxatlari", note: "Har bir til alohida ro'yxat", badge: h("span", { class: "pill" }, `${choices.length} ta ro'yxat`) }),
-    h("p", { class: "muted small" }, "Xuddi shu tizim istalgan til uchun ishlaydi. Har ro'yxatning o'z takrorlash jadvali va ketma-ketligi bor."),
-    choices.map((choice) => deckRow(choice, choice.id === active)),
+  return foldRow(
+    "decks",
+    { mark: "book", title: "So'z ro'yxati", value: choices.find((choice) => choice.id === active).name },
+    h("div", { class: "deck-rows", role: "group", "aria-label": "So'z ro'yxatlari" }, choices.map((choice) => deckRow(choice, choice.id === active))),
+    h("p", { class: "muted small" }, "Har ro'yxatning natijasi alohida yuradi."),
     fold(
       "new-deck",
-      { mark: "plus", title: "Yangi ro'yxat qo'shish" },
+      { mark: "plus", title: "O'z ro'yxatingni qo'shish" },
       h("div", { class: "field" }, h("label", { for: "deck-name" }, "Nomi"), h("input", { class: "input", id: "deck-name", maxLength: MAX_NAME_LENGTH, placeholder: "Masalan: English A2", value: draft.name, oninput: (event) => { draft = { ...draft, name: event.target.value }; } })),
       h(
         "div",

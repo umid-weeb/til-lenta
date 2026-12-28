@@ -126,9 +126,18 @@ export async function attempt(status, task, role = ROLE.student, textOf = errorT
   }
 }
 
-/** The line under a form that says what went wrong, or that something is under way. */
-export function statusLine() {
-  return h("p", { class: "form-status small", role: "alert" });
+/** The status lines that outlive a redraw, by key. */
+const keptLines = new Map();
+
+/**
+ * The line under a form that says what went wrong, or that something is under way.
+ * @param {string} [key]  for a form on a page that is redrawn on its own (results being saved): the same line
+ *   is handed out again, so what it says stays, and an answer that comes after the redraw is still seen
+ */
+export function statusLine(key = "") {
+  const line = keptLines.get(key) ?? h("p", { class: "form-status small", role: "alert" });
+  if (key) keptLines.set(key, line);
+  return line;
 }
 
 /** Put a message into a form's status line: an error unless it only reports progress. */
@@ -142,9 +151,10 @@ export function say(status, text, { isProgress = false } = {}) {
 /** Keys of the destructive buttons that were pressed once and wait for a second press. */
 const armed = new Set();
 
-/** Leaving a screen takes back every "are you sure?" that was left open on it. */
+/** Leaving a screen takes back every "are you sure?" that was left open on it, and what its forms said. */
 export function forgetConfirmations() {
   armed.clear();
+  keptLines.clear();
 }
 
 /**
@@ -182,14 +192,19 @@ const unfolded = new Set();
 /**
  * A block that opens on a tap and stays as it was when the screen is redrawn.
  * @param {string} key  unique per block
- * @param {{ className?: string, mark?: string, dye?: string }} look  mark: an icon in a round of the colour `dye`, for a block that is a card of its own
+ * @param {{ className?: string, mark?: string, dye?: string, value?: string | Node }} look  mark: an icon in a round of the colour `dye`, for a block that is a card or a row of its own; value: how it stands now, at the right
  */
-export function foldable(key, title, body, { className = "card", mark = "", dye = "" } = {}) {
+export function foldable(key, title, body, { className = "card", mark = "", dye = "", value = "" } = {}) {
   const remember = (event) => {
     if (event.target.open) unfolded.add(key);
     else unfolded.delete(key);
   };
-  return h("details", { class: className, open: unfolded.has(key), ontoggle: remember }, h("summary", { class: "summary-line" }, mark ? h("span", { class: `badge-ico ${dye}` }, icon(mark)) : null, h("span", { class: "grow" }, title)), body);
+  return h(
+    "details",
+    { class: className, open: unfolded.has(key), ontoggle: remember },
+    h("summary", { class: "summary-line" }, mark ? h("span", { class: `badge-ico ${dye}` }, icon(mark)) : null, h("span", { class: "grow" }, title), value ? h("span", { class: "set-value" }, value) : null),
+    body,
+  );
 }
 
 /** A link-like button that goes to another screen of the app. */

@@ -90,12 +90,6 @@
 .living-line .ru { font-size: var(--t-lg); font-weight: 700; line-height: 1.25; }
 .living-line .kept { color: var(--emerald-text); font-weight: 600; }
 
-/* Lines that open a sheet, in the settings. */
-.note-lines { display: flex; flex-direction: column; }
-.note-line { display: flex; align-items: center; gap: var(--s3); min-height: 48px; text-align: left; border-top: 1px solid var(--line); transition: transform var(--quick) var(--swift); }
-.note-line:first-child { border-top: 0; }
-.note-line:active { transform: var(--pressed); }
-
 /* A sheet: one question or one list, from the foot of the screen. */
 .sheet {
   position: fixed; inset: auto 0 0; width: 100%; max-width: 560px; max-height: 86dvh; margin: 0 auto; padding: 0; overflow-y: auto; overscroll-behavior: contain;
@@ -103,7 +97,6 @@
 }
 .sheet::backdrop { background: rgb(20 22 58 / 0.5); animation: dim-in 200ms linear; }
 .sheet-in { padding: var(--s4) var(--gutter) calc(var(--s5) + env(safe-area-inset-bottom, 0px)); }
-.sheet .remembered { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: var(--s1); }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes dim-in { from { opacity: 0; } }
 @media (min-width: 640px) { .sheet { inset: 0; margin: auto; height: fit-content; border-radius: var(--r-bubble); box-shadow: inset 0 0 0 1.5px var(--line-strong); } }

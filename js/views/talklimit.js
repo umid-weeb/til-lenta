@@ -6,8 +6,8 @@
 import { DEFAULT_REST, NO_LIMIT, REST_CHOICES, TALK_CHOICES, choicesWith, minutesText, readRule, ruleText } from "../core/talktime.js";
 import { h, toast } from "../lib/dom.js";
 import { change, staffState } from "../staff.js";
-import { cardHead } from "./cardhead.js";
 import { attempt, foldable, statusLine } from "./forms.js";
+import { foldRow } from "./setlist.js";
 
 const EVERYBODY = "everybody";
 const isSame = (one, other) => one.talk === other.talk && one.rest === other.rest;
@@ -79,11 +79,11 @@ export function talkLimitForAll(redraw) {
   const sent = staffState().overview?.talk;
   if (!sent) return null;
   const rule = readRule(sent) ?? NO_LIMIT;
-  return h(
-    "section",
-    { class: "card stack" },
-    cardHead({ mark: "mic", dye: "orange", title: "Suhbat vaqti", note: `Hozir: ${ruleText(rule)}` }),
-    h("p", { class: "muted small" }, "Suhbatni olmoslar cheklaydi: 1 olmos = 1 daqiqa. Xohlasang, bir o'tirishda gaplashadigan vaqtga ham chek qo'yasan. Bu hamma uchun bir xil; kimgadir boshqacha kerak bo'lsa, o'sha odamning sahifasida berasan."),
+  return foldRow(
+    "talk-limit",
+    { mark: "clock", title: "Suhbat vaqti", value: optionText(rule.talk) },
+    h("p", { class: "small" }, `Hozir hammaga: ${ruleText(rule)}.`),
+    h("p", { class: "muted small" }, "1 olmos = 1 daqiqa suhbat. Bu yerda bir o'tirishga ham chek qo'yasan. Bitta odamga boshqacha vaqt uning o'z sahifasida beriladi."),
     limitForm({ key: EVERYBODY, rule, choices: [0, ...TALK_CHOICES], target: {}, saved: "Hamma uchun saqlandi", redraw }),
   );
 }

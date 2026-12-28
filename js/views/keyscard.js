@@ -1,4 +1,4 @@
-// The superadmin's card about the AI teacher's keys to Google's Gemini: whether
+// The superadmin's row about the AI teacher's keys to Google's Gemini: whether
 // the teacher is well, what each key is doing, and a way to add another when
 // one stops. A key goes to the server once, is tried there, and never comes back.
 
@@ -7,8 +7,8 @@ import { SECRET_ID, TONE_OF, agoText, nameOfKey, readKeys, stateOfAll, stateOfKe
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { askAboutKeys } from "../tutor-api.js";
-import { cardHead } from "./cardhead.js";
 import { attempt, dangerButton, errorText, field, foldable, statusLine } from "./forms.js";
+import { foldRow } from "./setlist.js";
 
 const FRESH_MS = 30_000;
 const WHERE_TO_GET = "https://aistudio.google.com/apikey";
@@ -139,7 +139,6 @@ function answersToday({ answers, limit }) {
 function overview({ list, error }) {
   const all = list && stateOfAll(list);
   return [
-    cardHead({ mark: "key", dye: "violet", title: "AI ustoz holati", note: "Gemini kalitlari", badge: all ? h("span", { class: `pill key-state ${all.tone}` }, icon(MARKS[all.tone]), all.text) : null }),
     error ? h("div", { class: "banner bad", role: "alert" }, refusalText(error)) : null,
     !list && !error ? h("p", { class: "muted small", role: "status" }, "Yuklanmoqda…") : null,
     all?.advice ? h("div", { class: all.tone === TONE_OF.bad ? "banner bad" : "banner plain" }, all.advice) : null,
@@ -151,8 +150,17 @@ function overview({ list, error }) {
 const refreshButton = ({ isLoading }) =>
   h("button", { class: "btn sm ghost", type: "button", disabled: isLoading, onclick: load }, icon("refresh", { size: "sm" }), isLoading ? "Yangilanmoqda" : "Yangilash");
 
+/** How the teacher does, at a glance: on the row itself, also while it is closed. */
+function health({ list, error }) {
+  if (error) return h("span", { class: "pill key-state bad" }, icon(MARKS[TONE_OF.bad]), "Xato");
+  if (!list) return null;
+  const { tone, text } = stateOfAll(list);
+  return h("span", { class: `pill key-state ${tone}` }, icon(MARKS[tone]), text);
+}
+
 /** Draw everything but the form anew; the form only when there is none in its place. */
-function paint({ top, middle, foot }) {
+function paint({ value, top, middle, foot }) {
+  mount(value, health(state));
   mount(top, overview(state));
   mount(foot, refreshButton(state));
   if (!state.list) return;
@@ -161,11 +169,11 @@ function paint({ top, middle, foot }) {
 }
 
 /** Nothing for anybody but the superadmin; the server refuses the others anyway. */
-export function keysCard() {
+export function keysRow() {
   if (signedIn()?.role !== ROLE.superadmin) return null;
-  const [top, middle, foot] = Array.from({ length: 3 }, () => h("div", { class: "own-place" }));
-  repaint = () => paint({ top, middle, foot });
+  const [value, top, middle, foot] = Array.from({ length: 4 }, () => h("div", { class: "own-place" }));
+  repaint = () => paint({ value, top, middle, foot });
   repaint();
   if (!state.isLoading && Date.now() - state.loadedAt > FRESH_MS) queueMicrotask(load);
-  return h("section", { class: "card stack keys-card" }, top, middle, foot);
+  return foldRow("gemini-keys", { mark: "key", title: "AI ustoz holati", value }, top, middle, foot);
 }

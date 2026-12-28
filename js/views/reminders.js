@@ -1,4 +1,4 @@
-// Settings block: how the app reminds the learner, on the Mac and the iPhone.
+// The settings' row on reminders: how the phone or the Mac calls the learner back.
 
 import { usesAccounts } from "../account.js";
 import { APP_NAME, APP_URL } from "../config.js";
@@ -7,10 +7,16 @@ import { isStandalone } from "../host.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { getState, savePrefs } from "../store.js";
-import { cardHead, fold } from "./cardhead.js";
+import { segments } from "./parts.js";
+import { foldRow } from "./setlist.js";
 
 const HOUR_CHOICES = Object.freeze([8, 9, 11, 13, 15, 17, 19, 21, 22, 23]);
 const MIN_HOURS = 1;
+const PHONE = "phone";
+const DEVICES = Object.freeze([{ id: PHONE, label: "iPhone" }, { id: "mac", label: "Mac" }]);
+
+/** Which device the steps are shown for. */
+let device = PHONE;
 
 function hourChips() {
   const { nagHours } = getState().prefs;
@@ -70,52 +76,52 @@ function phoneBlock() {
 }
 
 const step = (title, note) => h("li", null, h("b", null, title), note ? h("span", { class: "muted small" }, note) : null);
-const infoBox = (text) => h("p", { class: "info-box small" }, icon("info", { size: "sm" }), h("span", null, text));
 
 function onPhone() {
-  return fold(
-    "phone-reminders",
-    { mark: "phone", title: "iPhone'da", note: "Shortcuts orqali 2 daqiqada sozlash", isOpen: true },
-    h("p", { class: "small" }, "Ilova o'zi bildirishnoma yubora olmaydi, shuning uchun eslatishni telefonning o'ziga topshir (bir marta, 2 daqiqa):"),
+  return [
+    h("p", { class: "small" }, "Ilova o'zi bildirishnoma yubora olmaydi. Eslatishni telefonning o'ziga topshir: bir marta, 2 daqiqa."),
     h(
       "ol",
-      { class: "steps linked" },
-      step("Shortcuts Automation Time of Day", "Shortcuts (Команды) ilovasini oching → Automation → «+» → Time of Day."),
-      step("Vaqtni tanla 19:00 Daily Run Immediately", "Vaqt sifatida 19:00 ni tanlang, «Daily» va «Run Immediately» yoqilgan bo'lsin."),
-      step(`Show Notification ${APP_NAME} bugungi so'zlar kutyapti`, `«Show Notification» amali, bildirishnoma matni: «${APP_NAME}: bugungi so'zlar kutyapti».`),
-      step("Xuddi shuni 13:00 va 22:00 uchun takrorla", "Yana ikkita avtomatlashtirish qo'shing: 13:00 va 22:00."),
+      { class: "steps small" },
+      step("Shortcuts ilovasini och", "Ruscha telefonda «Команды». Automation → «+» → Time of Day."),
+      step("Vaqtni tanla", "19:00, «Daily» va «Run Immediately»."),
+      step("«Show Notification» amalini qo'sh", `Matni: «${APP_NAME}: bugungi so'zlar kutyapti».`),
+      step("13:00 va 22:00 uchun takrorla"),
     ),
-    h("p", { class: "muted small" }, `Bildirishnoma kelganda bosh ekrandagi ${APP_NAME} belgisini bos. ${usesAccounts() ? "Har doim shu belgidan kir." : "Har doim shu belgidan kir: Safari'da ochilgan sahifa natijalarni alohida saqlaydi."}`),
-  );
+    h("p", { class: "muted small" }, `Bildirishnoma kelganda bosh ekrandagi ${APP_NAME} belgisini bos.${usesAccounts() ? "" : " Har doim shu belgidan kir: Safari'da ochilgan sahifa natijalarni alohida saqlaydi."}`),
+  ];
 }
 
 function onMac() {
-  return fold(
-    "mac-reminders",
-    { mark: "laptop", title: "Mac'da", note: "Safari'dan Dock'ga qo'shish" },
-    h("p", { class: "small" }, "Shu manzilni Mac'dagi Safari'da och va ", h("b", null, "File > Add to Dock"), " ni tanla: Dock'da alohida ilova bo'ladi."),
-    h("ol", { class: "steps" }, step("Mac'da Safari ilovasini oching"), step("Ushbu sahifani Safari'da oching"), step("Menyudan File > Add to Dock ni tanlang")),
+  return [
+    h("p", { class: "small" }, "Safari'da shu sahifani och va menyudan ", h("b", null, "File → Add to Dock"), " ni tanla: Dock'da alohida ilova bo'ladi."),
     // With an account the results are the same everywhere; without one each device keeps its own.
-    infoBox(usesAccounts() ? "Mac'da ham shu username bilan kir: natijalaring iPhone'dagi bilan bir xil bo'ladi." : "Mac va iPhone natijalari alohida turadi. Zaxira nusxa orqali tenglashtirasan."),
-  );
+    h("p", { class: "muted small" }, usesAccounts() ? "Mac'da ham shu username bilan kir: natijalaring telefondagi bilan bir xil bo'ladi." : "Mac va iPhone natijalari alohida turadi. Zaxira nusxa orqali tenglashtirasan."),
+  ];
 }
 
-/** The standalone app cannot notify by itself, so the phone is asked to. */
-function standaloneCard() {
-  return h("section", { class: "card stack" }, cardHead({ mark: "bell", dye: "yellow", title: "Eslatmalar", note: "Kunlik eslatmalarni sozlang" }), onPhone(), onMac());
-}
-
-export function remindersCard() {
-  if (isStandalone()) return standaloneCard();
+/** Inside Claude the Mac app can remind by itself; what it says of that comes a moment later. */
+function insideClaude() {
   const mac = h("div", { class: "stack" }, h("p", { class: "muted small" }, "Tekshirilmoqda…"));
   const refresh = () => desktopStatus().then((status) => mount(mac, macBlock(status, refresh))).catch(() => mount(mac, macBlock({ kind: "none" }, refresh)));
   refresh();
-  return h(
-    "section",
-    { class: "card stack" },
-    cardHead({ mark: "bell", dye: "yellow", title: "Eslatmalar", note: "Kunlik eslatmalarni sozlang" }),
-    h("div", { class: "field" }, h("label", null, "Qaysi soatlarda eslatsin"), hourChips()),
-    fold("mac-reminders", { mark: "laptop", title: "Mac'da", isOpen: true }, mac),
-    fold("phone-reminders", { mark: "phone", title: "iPhone'da" }, phoneBlock()),
+  return mac;
+}
+
+const stepsFor = (id) => {
+  if (id === PHONE) return isStandalone() ? onPhone() : phoneBlock();
+  return isStandalone() ? onMac() : insideClaude();
+};
+
+/** @param {() => void} redraw */
+export function reminderRow(redraw) {
+  const pick = (id) => { device = id; redraw(); };
+  return foldRow(
+    "reminders",
+    { mark: "bell", title: "Eslatmalar" },
+    // The standalone app cannot notify by itself, so there are no hours for it to keep.
+    isStandalone() ? null : h("div", { class: "field" }, h("span", { class: "label" }, "Qaysi soatlarda eslatsin"), hourChips()),
+    segments("Qurilma", DEVICES, device, pick),
+    stepsFor(device),
   );
 }

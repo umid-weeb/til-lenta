@@ -5,6 +5,7 @@
 import { courseNow, hasCourse } from "../app.js";
 import { FIRST_FACES, TEACHER_NAMES } from "../core/cast.js";
 import { capital } from "../core/courses.js";
+import { keepsOf } from "../core/keeps.js";
 import { problemOf } from "../core/problems.js";
 import { isUp } from "../core/talktime.js";
 import { h, mount, toast } from "../lib/dom.js";
@@ -12,7 +13,7 @@ import { icon } from "../lib/icons.js";
 import { micPermission } from "../lib/micpermission.js";
 import { askWhatTheyKnow, followTime, teachersKnow } from "../teachers-know.js";
 import { walletNow } from "../wallet.js";
-import { keepsNow, whenAgreed } from "./consent.js";
+import { whenAgreed } from "./consent.js";
 import { livingDoor } from "./livingbook.js";
 import { spentText } from "./spent.js";
 import { openTalk } from "./talk.js";
@@ -44,7 +45,7 @@ const isOffended = (mode) => mode === "strict" && teachersKnow().level === OFFEN
 
 function enter(view, mode) {
   openTalk(mode, {
-    keeps: keepsNow(),
+    keeps: keepsOf(teachersKnow().keepsVoice),
     time: teachersKnow().time,
     wallet: { seconds: walletNow().seconds, at: Date.now() },
     onLeave(told) {

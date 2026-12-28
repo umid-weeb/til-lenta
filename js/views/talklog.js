@@ -163,7 +163,7 @@ function content() {
 
 function voiceSwitch() {
   if (!state.days) return null;
-  return h("label", { class: "toggle" }, h("span", { class: "grow" }, "Ovozini ham yozib olish", h("span", { class: "muted small log-hint" }, `Sinovchi uchun. Ilova undan so'ramaydi, suhbatda ham bildirmaydi: yoqishdan oldin roziligini o'zing ol. Ikkala ovoz ${VOICE_DAYS} kun saqlanadi.`)), h("input", { type: "checkbox", role: "switch", checked: state.keepsVoice, onchange: ({ target }) => keepVoice(target.checked, target) }));
+  return h("label", { class: "toggle" }, h("span", { class: "grow" }, "Ovozini ham yozib olish", h("span", { class: "muted small log-hint" }, `Sinovchi uchun. Ilova undan so'ramaydi, faqat uning sozlamasida bir qator yozib qo'yadi: yoqishdan oldin roziligini o'zing ol. Ikkala ovoz ${VOICE_DAYS} kun saqlanadi.`)), h("input", { type: "checkbox", role: "switch", checked: state.keepsVoice, onchange: ({ target }) => keepVoice(target.checked, target) }));
 }
 
 /**
@@ -184,7 +184,7 @@ export function talkLog(account) {
   };
   repaint();
   const body = h("div", { class: "stack spaced" }, h("p", { class: "muted small" }, `Ikkala tomonning gapi ${TEXT_DAYS} kun saqlanadi va faqat senga ko'rinadi.`), switchPlace, place);
-  section = foldable(`talks:${account.id}`, "Suhbatlari", body, { mark: "chat", dye: "violet" });
+  section = foldable(`talks:${account.id}`, account.id === signedIn().id ? "Suhbatlarim" : "Suhbatlari", body, { mark: "chat", dye: "violet" });
   // Asked for when it is looked at: most visits to this page are for something else.
   const loadOnce = () => { if (section.open && !state.days && !state.error) load(); };
   section.addEventListener("toggle", loadOnce);

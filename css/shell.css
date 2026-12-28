@@ -81,6 +81,13 @@
   body:is([data-gate="learner"], [data-gate="staff"]) #view { --gutter: max(var(--s8), calc((100vw - 912px) / 2)); grid-column: 2; padding-bottom: var(--s10); }
   body[data-gate="staff"] #view { --gutter: var(--s8); }
   body[data-gate="staff"] #view > :not(.sky) { width: 100%; max-width: 1120px; }
+  /* The wave is higher at the sides here: a longer shade would run out over the pale page. */
+  .sky { --dusk: 64px; }
+  /* The panel's titles stand at the far left, where the picture's wave is highest: its night ends in a flat curve instead. */
+  body[data-gate="staff"] .page-sky::before {
+    height: min(var(--night-height) + 24px, 100% - 14px); border-radius: 0 0 50% 50% / 0 0 36px 36px;
+    background: linear-gradient(var(--night), #110d70 72px); box-shadow: 0 9px 0 #d8caf8;
+  }
   #toast { bottom: var(--s8); }
 }
 
