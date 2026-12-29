@@ -24,7 +24,7 @@ const ROUTE = "suhbat";
 const OFFENDED = 3;
 const MIDDLE = "middle";
 const TEACHERS = Object.freeze({
-  kind: { about: "iliq va sabrli, yutug'ingga quvonadi.", says: "Keling, sekin boshlaymiz" },
+  kind: { about: "opangdek iliq va sho'x, ba'zan arazlaydi ham.", says: "Kel, bir gaplashaylik!" },
   strict: { about: "urishadi, lekin gapirtiradi.", says: "Gapir, qo'rqma!" },
   joker: { about: "xatoni kuldirib tuzatadi.", says: "Xato qil, birga kulamiz!" },
 });

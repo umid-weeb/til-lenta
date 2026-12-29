@@ -7,6 +7,7 @@
 import { PHASE } from "../core/talk.js";
 import { createEnvelope, loudness } from "../core/wave.js";
 import { reducedMotion } from "../lib/motion.js";
+import { livingOf } from "./tutorface.js";
 
 const LONGEST_FRAME_MS = 100;
 const RING_SWELL = 0.16;
@@ -35,15 +36,18 @@ function mouthOf(face) {
 export function voiceMotion({ face, ring, wave, level }) {
   const isStill = reducedMotion();
   const smooth = createEnvelope();
-  const moveMouth = mouthOf(face);
+  const living = livingOf(face);
+  const moveMouth = living ? living.utter : mouthOf(face);
   let phase = "";
   let frame = 0;
   let last = 0;
 
   function draw(value, ms) {
     const isMoving = wave.move(value, ms);
-    if (phase === PHASE.listening) ring.style.transform = `scale(${(1 + value * RING_SWELL).toFixed(3)})`;
-    moveMouth(phase === PHASE.speaking ? value : 0);
+    if (phase === PHASE.listening) {
+      ring.style.transform = `scale(${(1 + value * RING_SWELL).toFixed(3)})`;
+      living?.hear(value);
+    } else moveMouth(phase === PHASE.speaking ? value : 0);
     return isMoving;
   }
 

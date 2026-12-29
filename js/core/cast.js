@@ -9,4 +9,5 @@ export const REACTIONS = Object.freeze({
   smirk: "kinoya qilyapti", cross: "qovog'ini soldi", furious: "jahli chiqdi", offended: "arazladi", pleased: "tan oldi",
   smile: "jilmaydi", grin: "ko'z qisdi", proud: "quvonib ketdi", caring: "seni tushunyapti",
   laugh: "kulib yubordi", serious: "jiddiy tortdi", surprised: "hayron qoldi",
+  pout: "arazladi", coy: "noz qildi",
 });

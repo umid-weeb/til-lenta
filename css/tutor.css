@@ -69,7 +69,6 @@
   .teacher-pick:not([data-place="middle"]):hover .globe { transform: scale(1.05); }
   .strict-talk:hover .teacher:not([data-face="offended"]) { --fire: 1; --brow: 24deg; }
   .joker-talk:hover .teacher { --tilt: -16deg; --cap-y: -10px; }
-  .kind-talk:hover .teacher .lid { transform: translateY(-9px) rotate(-4deg); }
 }
 /* Low phones: the globes give way first, then the line under the title. */
 @media (max-height: 700px) { .talk-sky { --globe: min(27vw, 14.5dvh); --cut: 62px; flex-basis: 290px; padding-top: 0; } .chosen-name { font-size: 2rem; } .teacher-name { font-size: 1.25rem; } .chosen { flex-basis: 96px; gap: var(--s1); } }

@@ -1,4 +1,5 @@
-// The three teachers, drawn: things every Uzbek home knows, each with a face.
+// The three teachers: Mehribon, a woman made of pictures (mascots/mehribon.js),
+// and two drawn things that every Uzbek home knows, each with a face.
 //
 // A drawing never changes; `data-face` and `data-phase` on it choose the
 // expression and the state (idle, listening, thinking, reacting, speaking),
@@ -9,12 +10,14 @@
 import { h } from "../lib/dom.js";
 import { reducedMotion } from "../lib/motion.js";
 import { s } from "../lib/svg.js";
-import { choynak } from "./mascots/choynak.js";
 import { doira } from "./mascots/doira.js";
+import { mehribon } from "./mascots/mehribon.js";
 import { tandir } from "./mascots/tandir.js";
 
 const SIZE = 240;
-const DRAWINGS = Object.freeze({ strict: tandir, kind: choynak, joker: doira });
+const DRAWINGS = Object.freeze({ strict: tandir, joker: doira });
+/** Mehribon chooses her poses by the talk itself, not by a style sheet: whoever paints the talk tells her of it. */
+const living = new WeakMap();
 /** Eyes close for a moment, never in a steady rhythm. */
 const BLINK_MS = 130;
 const OPEN_MS = Object.freeze({ least: 2_400, more: 3_200 });
@@ -27,13 +30,26 @@ const sheet = (...parts) => s("svg", { viewBox: `0 0 ${SIZE} ${SIZE}` }, parts);
  * @returns {HTMLElement}
  */
 export function tutorFace(mode, face) {
+  const teacher = (...parts) => h("span", { class: `teacher ${mode}`, "data-face": face, "data-phase": "idle", "aria-hidden": "true" }, parts);
+  if (mode === "kind") {
+    const she = mehribon();
+    const face = teacher(h("span", { class: "pose" }, she.node));
+    living.set(face, she);
+    return face;
+  }
   const [ground, ...parts] = DRAWINGS[mode]();
-  return h("span", { class: `teacher ${mode}`, "data-face": face, "data-phase": "idle", "aria-hidden": "true" }, sheet(ground), h("span", { class: "pose" }, sheet(...parts)));
+  return teacher(sheet(ground), h("span", { class: "pose" }, sheet(...parts)));
 }
+
+/**
+ * @param {HTMLElement} face  made by tutorFace
+ * @returns {ReturnType<typeof mehribon> | null} the one to be told of the talk and the voice; null for a teacher that css moves
+ */
+export const livingOf = (face) => living.get(face) ?? null;
 
 /** Blink from time to time, for as long as the drawing is on the page: between two blinks nothing is computed. */
 export function blinking(face) {
-  if (reducedMotion()) return;
+  if (reducedMotion() || livingOf(face)) return; // she blinks by herself
   const wait = () => setTimeout(blink, OPEN_MS.least + Math.random() * OPEN_MS.more);
   const blink = () => {
     if (!face.isConnected) return;

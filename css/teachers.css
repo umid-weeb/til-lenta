@@ -30,7 +30,7 @@
 .teacher.blinks .eye { transform: scale(var(--wide), 0.08); transition-duration: 60ms; }
 .teacher .glad { fill: none; stroke: #14163a; stroke-width: 5; stroke-linecap: round; opacity: 0; }
 /* Asleep: the arcs of joy turned over; the oven, which has none, shuts to a line. */
-.teacher.asleep:is(.kind, .joker) .eye, .strict.asleep .pupil { opacity: 0; }
+.joker.asleep .eye, .strict.asleep .pupil { opacity: 0; }
 .teacher.asleep .glad { opacity: 1; transform-box: fill-box; transform-origin: 50% 50%; transform: scaleY(-1); }
 .strict.asleep .eye { transform: scaleY(0.14); }
 .strict.asleep .eye .white { fill: #14163a; }
@@ -55,20 +55,6 @@
 .strict .brow path { stroke-width: 11; }
 .strict .fire { transform: scaleY(var(--fire)); transition: transform 380ms var(--ease); }
 .strict .lid { transform: translateY(-120px); opacity: 0; transition: transform 320ms var(--ease), opacity 120ms; }
-
-/* ---- Mehribon, the choynak ---- */
-.kind { --brow: -5deg; }
-.kind .china { fill: var(--indigo); }
-.kind .handle { fill: none; stroke: var(--indigo); stroke-width: 15; stroke-linecap: round; }
-.kind .gold, .kind .saffron, .kind .heart { fill: var(--saffron); }
-.kind .ruby { fill: var(--ruby); }
-.kind .lash { fill: none; stroke: #14163a; stroke-width: 2.6; stroke-linecap: round; }
-.kind .brow path { stroke-width: 3; }
-.kind .mouth :is(.rest, .flat) { stroke-width: 4.5; }
-.kind .steam path { fill: none; stroke: var(--line-strong); stroke-width: 5; stroke-linecap: round; opacity: 0.45; }
-@keyframes rise { 0% { opacity: 0; transform: translateY(10px) scaleY(0.7); } 40% { opacity: 0.75; } 100% { opacity: 0; transform: translateY(-14px) scaleY(1.1); } }
-.kind .petal { opacity: 0; }
-.kind .lid { transition: transform 300ms var(--ease); }
 
 /* ---- Hazilkash, the doira ---- */
 .joker { --brow: -6deg; --smile: 0.5; --tilt: -9deg; --cap-y: 0px; }

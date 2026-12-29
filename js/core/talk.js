@@ -84,8 +84,8 @@ export function onEvent(talk, event) {
   }
 }
 
-/** A laugh or a start is over with the words it came with; anger, or a worry for the learner, stays. */
-const PASSING = Object.freeze(["laugh", "surprised"]);
+/** A laugh, a start or a tease is over with the words it came with; anger, sulking, or a worry for the learner, stays. */
+const PASSING = Object.freeze(["laugh", "surprised", "coy"]);
 const TEACHER_BUSY = Object.freeze([PHASE.thinking, PHASE.reacting, PHASE.speaking]);
 const calmed = ({ mode, face }) => (PASSING.includes(face) ? FIRST_FACES[mode] : face);
 

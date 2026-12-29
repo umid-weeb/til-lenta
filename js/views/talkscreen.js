@@ -8,7 +8,7 @@ import { h } from "../lib/dom.js";
 import { holdButton } from "./holdbutton.js";
 import { silkWave } from "./silkwave.js";
 import { helpCard, learnerWords, teacherBubble, topicLine } from "./talkwords.js";
-import { blinking, tutorFace } from "./tutorface.js";
+import { blinking, livingOf, tutorFace } from "./tutorface.js";
 import { voiceMotion } from "./voicemotion.js";
 
 const ENTRANCE_MS = 1_800;
@@ -77,6 +77,7 @@ export function talkScreen(mode, { onRepeat, onSend, onListenAgain, onLeave, lev
     paint(talk) {
       face.setAttribute("data-face", talk.face);
       face.setAttribute("data-phase", talk.phase);
+      livingOf(face)?.follow(talk);
       dock.dataset.phase = talk.isOver ? "over" : talk.phase;
       // Not "disabled": the keyboard would lose its place on the page with every turn.
       mic.node.setAttribute("aria-disabled", String(talk.isOver || talk.phase === PHASE.thinking));
