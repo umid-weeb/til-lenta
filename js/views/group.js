@@ -8,6 +8,7 @@ import { TEXT_DAYS } from "../core/talklog.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { change, findGroup, staffState } from "../staff.js";
+import { ageField, ageTold } from "./agechoice.js";
 import { START_DIAMONDS, startDiamonds } from "./diamondgift.js";
 import { cardHead } from "./cardhead.js";
 import { courseField } from "./coursepicker.js";
@@ -17,7 +18,7 @@ import { pageHead } from "./pagehead.js";
 import { dayBar, studentRows } from "./roster.js";
 
 const LOOSE = "loose";
-const emptyDraft = (place = "", course = DEFAULT_COURSE.id) => ({ place, isAdding: false, name: "", username: "", password: "", diamonds: START_DIAMONDS, course });
+const emptyDraft = (place = "", course = DEFAULT_COURSE.id) => ({ place, isAdding: false, name: "", username: "", password: "", diamonds: START_DIAMONDS, course, isAdult: false });
 
 /** The "add a student" form: for which group it is, whether it is open, what was typed. */
 let draft = emptyDraft();
@@ -50,7 +51,7 @@ export function addStudent(groupId, classmates, redraw) {
   const submit = async (event) => {
     event.preventDefault();
     const account = { role: ROLE.student, name: current.name.trim(), username: current.username.trim().toLowerCase(), password: current.password };
-    const isDone = await attempt(status, () => change("account_create", { ...account, diamonds: current.diamonds, course: current.course, group_id: groupId }));
+    const isDone = await attempt(status, () => change("account_create", { ...account, diamonds: current.diamonds, course: current.course, group_id: groupId, ...ageTold(current) }));
     if (!isDone) return;
     showCredentials(account);
     draft = emptyDraft(place, current.course);
@@ -64,6 +65,7 @@ export function addStudent(groupId, classmates, redraw) {
     field(current, { label: "Username", key: "username", placeholder: "ali.valiyev", hint: "Shu bilan kiradi: lotin harflari, raqam, nuqta." }),
     givenPasswordField(current, "password", ROLE.student, redraw),
     courseField(current, redraw),
+    ageField(current, redraw),
     startDiamonds(current),
     h("p", { class: "muted small" }, `Suhbatda o'quvchining ovozi Google Gemini xizmatiga boradi. Suhbat matni ${TEXT_DAYS} kun saqlanadi, uni ilova egasi o'qiydi. Yosh o'quvchining ota-onasiga aytib qo'y.`),
     status,
@@ -71,7 +73,7 @@ export function addStudent(groupId, classmates, redraw) {
       "div",
       { class: "row" },
       h("button", { class: "btn grow", type: "submit" }, "Qo'shish"),
-      h("button", { class: "btn grow ghost", type: "button", onclick: () => { current.isAdding = false; redraw(); } }, "Bekor"),
+      h("button", { class: "btn grow ghost", type: "button", onclick: () => { Object.assign(current, { isAdding: false, isAdult: false }); redraw(); } }, "Bekor"),
     ),
   );
 }

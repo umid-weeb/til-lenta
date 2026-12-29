@@ -9,6 +9,7 @@ import { dayNumber } from "../core/srs.js";
 import { TODAY, percentText, readStudent } from "../core/summary.js";
 import { h, mount } from "../lib/dom.js";
 import { change, findStudent, loadStudent, staffState } from "../staff.js";
+import { agePicker } from "./agechoice.js";
 import { coursePicker } from "./coursepicker.js";
 import { dayCalendar } from "./daycalendar.js";
 import { diamondGift } from "./diamondgift.js";
@@ -196,7 +197,7 @@ export function renderStudent(view, studentId) {
       redraw,
       afterDelete: back,
       deleteNote: "O'quvchining barcha natijasi ham o'chadi. Buni qaytarib bo'lmaydi.",
-      extra: (status) => [groupPicker(student, staffState().overview.groups, status, redraw), coursePicker(student, status, redraw)],
+      extra: (status) => [groupPicker(student, staffState().overview.groups, status, redraw), coursePicker(student, status, redraw), agePicker(student, status, redraw)],
     }),
   );
 }

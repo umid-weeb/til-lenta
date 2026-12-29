@@ -4,6 +4,7 @@ import { ROLE } from "../account.js";
 import { h, mount } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { change, findTeacher, staffState } from "../staff.js";
+import { ageField, agePicker, ageTold } from "./agechoice.js";
 import { START_DIAMONDS, diamondGift, startDiamonds } from "./diamondgift.js";
 import { cardHead } from "./cardhead.js";
 import { attempt, avatar, backLink, displayName, errorText, field, givenPasswordField, makePassword, statusLine } from "./forms.js";
@@ -14,7 +15,7 @@ import { listSkeleton } from "./panel.js";
 import { talkLimitFor } from "./talklimit.js";
 import { talkLog } from "./talklog.js";
 
-const emptyDraft = () => ({ isOpen: false, name: "", username: "", password: "", diamonds: START_DIAMONDS });
+const emptyDraft = () => ({ isOpen: false, name: "", username: "", password: "", diamonds: START_DIAMONDS, isAdult: false });
 
 /** The "new teacher" form: whether it is open and what was typed. */
 let draft = emptyDraft();
@@ -43,7 +44,7 @@ function newTeacher(isFirst, redraw) {
   const submit = async (event) => {
     event.preventDefault();
     const account = { role: ROLE.teacher, name: draft.name.trim(), username: draft.username.trim().toLowerCase(), password: draft.password };
-    if (!(await attempt(status, () => change("account_create", { ...account, diamonds: draft.diamonds }), ROLE.teacher))) return;
+    if (!(await attempt(status, () => change("account_create", { ...account, diamonds: draft.diamonds, ...ageTold(draft) }), ROLE.teacher))) return;
     showCredentials(account);
     draft = emptyDraft();
     redraw();
@@ -55,13 +56,14 @@ function newTeacher(isFirst, redraw) {
     field(draft, { label: "Ismi", key: "name", placeholder: "Dilnoza Karimova" }),
     field(draft, { label: "Username", key: "username", placeholder: "dilnoza", hint: "Shu bilan kiradi: lotin harflari, raqam, nuqta." }),
     givenPasswordField(draft, "password", ROLE.teacher, redraw),
+    ageField(draft, redraw),
     startDiamonds(draft),
     status,
     h(
       "div",
       { class: "row" },
       h("button", { class: "btn grow", type: "submit" }, "Qo'shish"),
-      h("button", { class: "btn grow ghost", type: "button", onclick: () => { draft.isOpen = false; redraw(); } }, "Bekor"),
+      h("button", { class: "btn grow ghost", type: "button", onclick: () => { draft = { ...draft, isOpen: false, isAdult: false }; redraw(); } }, "Bekor"),
     ),
   );
 }
@@ -117,6 +119,7 @@ function renderTeacher(view, teacherId) {
     manageAccount(teacher, {
       redraw,
       afterDelete: "ustozlar",
+      extra: (status) => agePicker(teacher, status, redraw),
       deleteNote: "Ustozning guruhlari ham o'chadi. O'quvchilar va natijalari qoladi: ular guruhsiz bo'lib, senga ko'rinadi.",
     }),
   );
