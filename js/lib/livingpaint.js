@@ -110,9 +110,9 @@ vec4 seen(sampler2D picture, vec2 p, Pose pose) {
   p = jawed(p, pose.mouth, gap);
   p = lidded(lidded(p, pose.left), pose.right);
   vec2 place = p / frame;
-  if (place.x <= 0.0 || place.x >= 1.0 || place.y <= 0.0 || place.y >= 1.0) return vec4(0.0);
-  vec4 color = texture2D(picture, place);
-  return mix(color, vec4(INSIDE, 1.0) * color.a, gap) * pose.share;
+  vec4 color = texture2D(picture, place); /* outside the picture as well: how sharp a pixel is read depends on its neighbours */
+  vec2 within = step(vec2(0.0), place) * step(place, vec2(1.0));
+  return mix(color, vec4(INSIDE, 1.0) * color.a, gap) * pose.share * within.x * within.y;
 }
 
 void main() {
