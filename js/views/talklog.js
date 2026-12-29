@@ -8,7 +8,7 @@ import { dayNumber } from "../core/srs.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { clearVoiceFile, voiceFile } from "../lib/voicefile.js";
-import { errorText, foldable } from "./forms.js";
+import { dangerButton, errorText, foldable } from "./forms.js";
 
 const WAV = "audio/wav";
 const nothing = (id) => Object.freeze({ id, days: null, keepsVoice: false, day: null, lines: null, error: "" });
@@ -64,6 +64,20 @@ async function keepVoice(isOn, box) {
     box.checked = !isOn;
   }
   box.disabled = false;
+}
+
+/** Empty the whole history of whoever is looked at, and show what is left: nothing. */
+async function clearAll() {
+  const { id } = state;
+  try {
+    const { lines } = await api("talks_clear", { id });
+    hush();
+    toast(`Tozalandi: ${lines} ta gap o'chdi`);
+    if (state.id === id) await load();
+  } catch (error) {
+    toast(textOfError(error));
+    repaint();
+  }
 }
 
 /* ---- the voices ---- */
@@ -157,13 +171,24 @@ function content() {
   if (error) return [h("div", { class: "banner bad", role: "alert" }, error), h("button", { class: "btn sm ghost", type: "button", onclick: load }, icon("refresh", { size: "sm" }), "Qayta urinish")];
   if (!days) return h("p", { class: "muted small", role: "status" }, "Yuklanmoqda…");
   const again = h("button", { class: "btn sm ghost", type: "button", onclick: load }, icon("refresh", { size: "sm" }), "Yangilash");
-  if (days.length === 0) return [h("p", { class: "muted" }, "Hali saqlangan suhbat yo'q. Ilovaning yangi versiyasida gaplashsa, gaplari shu yerda chiqadi."), again];
+  if (days.length === 0) return [h("p", { class: "muted" }, "Saqlangan suhbat yo'q. Keyingi suhbatdagi gaplar shu yerda chiqadi."), again];
   return [dayButtons(state), lines ? h("ol", { class: "log-lines" }, lines.map(lineNode)) : h("p", { class: "muted small", role: "status" }, "Yuklanmoqda…"), again];
 }
 
 function voiceSwitch() {
   if (!state.days) return null;
   return h("label", { class: "toggle" }, h("span", { class: "grow" }, "Ovozini ham yozib olish", h("span", { class: "muted small log-hint" }, `Sinovchi uchun. Ilova undan so'ramaydi, faqat uning sozlamasida bir qator yozib qo'yadi: yoqishdan oldin roziligini o'zing ol. Ikkala ovoz ${VOICE_DAYS} kun saqlanadi.`)), h("input", { type: "checkbox", role: "switch", checked: state.keepsVoice, onchange: ({ target }) => keepVoice(target.checked, target) }));
+}
+
+/** Above the talks, which may be very long. Nothing to empty, nothing to press. It asks once more before it does it: there is no way back. */
+function clearing(redraw) {
+  if (!state.days?.length) return null;
+  return h(
+    "div",
+    { class: "stack log-clear" },
+    dangerButton(`talks:${state.id}`, "Suhbat tarixini tozalash", "Tozalansin", clearAll, redraw),
+    h("p", { class: "muted small" }, "Hamma yozuv va ovozlar butunlay o'chadi. Ustozning xotirasi, olmos va natija qoladi."),
+  );
 }
 
 /**
@@ -175,15 +200,18 @@ export function talkLog(account) {
   if (signedIn()?.role !== ROLE.superadmin) return null;
   // The page is drawn anew under it: what has been opened in it stays open.
   if (section?.isConnected && state.id === account.id) return section;
-  const [switchPlace, place] = [h("div"), h("div", { class: "stack" })];
+  const [switchPlace, place, clearPlace] = [h("div"), h("div", { class: "stack" }), h("div")];
+  // Drawn alone when it asks "are you sure?": the voices that were opened below it stay.
+  const paintClearing = () => mount(clearPlace, clearing(paintClearing));
   hush();
   state = nothing(account.id);
   repaint = () => {
     mount(switchPlace, voiceSwitch());
     mount(place, content());
+    paintClearing();
   };
   repaint();
-  const body = h("div", { class: "stack spaced" }, h("p", { class: "muted small" }, `Ikkala tomonning gapi ${TEXT_DAYS} kun saqlanadi va faqat senga ko'rinadi.`), switchPlace, place);
+  const body = h("div", { class: "stack spaced" }, h("p", { class: "muted small" }, `Ikkala tomonning gapi ${TEXT_DAYS} kun saqlanadi va faqat senga ko'rinadi.`), switchPlace, clearPlace, place);
   section = foldable(`talks:${account.id}`, account.id === signedIn().id ? "Suhbatlarim" : "Suhbatlari", body, { mark: "chat", dye: "violet" });
   // Asked for when it is looked at: most visits to this page are for something else.
   const loadOnce = () => { if (section.open && !state.days && !state.error) load(); };
