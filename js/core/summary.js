@@ -139,10 +139,34 @@ export function readSummary(summary, today, writtenAt = null) {
   };
 }
 
+const later = (one, other) => (TODAY_ORDER.indexOf(one) >= TODAY_ORDER.indexOf(other) ? one : other);
+
+/** Two reports of one person, each of a language: the day is the better one, the words stay those of the first. */
+const joined = (report, other) => ({
+  ...report,
+  state: later(report.state, other.state),
+  week: report.week.map((state, at) => later(state, other.week[at])),
+  streak: Math.max(report.streak, other.streak),
+  best: Math.max(report.best, other.best),
+  daysAgo: report.daysAgo === null ? other.daysAgo : Math.min(report.daysAgo, other.daysAgo),
+  newToday: report.newToday + other.newToday,
+  answersToday: report.answersToday + other.answersToday,
+});
+
+/**
+ * How a student stands today, with what was done in a language they learned before.
+ * @param {{ summary: object | null, summaryAt?: number | null, others?: { summary: object | null, summaryAt?: number | null }[] }} student
+ * @param {number} today
+ */
+export function readStudent({ summary, summaryAt, others }, today) {
+  const elsewhere = (Array.isArray(others) ? others : []).map((other) => readSummary(other?.summary, today, other?.summaryAt)).filter(({ state }) => state !== TODAY.never);
+  return elsewhere.reduce(joined, readSummary(summary, today, summaryAt));
+}
+
 /** Students with their reports read, those who still owe today's work first, then by name. */
 export function readRoster(students, today) {
   return students
-    .map((student) => ({ ...student, report: readSummary(student.summary, today, student.summaryAt) }))
+    .map((student) => ({ ...student, report: readStudent(student, today) }))
     .sort(
       (a, b) =>
         TODAY_ORDER.indexOf(a.report.state) - TODAY_ORDER.indexOf(b.report.state) ||

@@ -2,7 +2,7 @@
 // the thirty-day path, the day's headline and the miner's tunnel; the tasks
 // stand below it in the light.
 
-import { currentDay, currentDeck } from "../app.js";
+import { courseNow, currentDay, currentDeck, wantedCourse } from "../app.js";
 import { TASK, TASK_NAMES } from "../core/dayplan.js";
 import { desktopStatus, enableReminders, installApp } from "../desktop.js";
 import { h, mount, toast } from "../lib/dom.js";
@@ -10,12 +10,14 @@ import { icon } from "../lib/icons.js";
 import { mineToday, saveMine } from "../mining.js";
 import { space } from "../store.js";
 import { balance } from "../wallet.js";
+import { courseChip } from "./coursepicker.js";
 import { rewardRow, startOf, taskGrid } from "./homegrid.js";
 import { mineScene } from "./minescene.js";
 import { redPathLine } from "./redpath.js";
 import { webAppAlerts, webAppOffers } from "./webapp.js";
 
 const ROUTE = "bugun";
+const COURSE_CHIP = ".course-chip";
 // A review is now often a build (letters or a sentence); a new word has four steps.
 const SECONDS_PER_REVIEW = 13;
 const SECONDS_PER_NEW_WORD = 65;
@@ -59,7 +61,7 @@ function hero(day, today) {
     { class: "sky home-sky under-panel" },
     redPathLine(days, day.today),
     deck.builtin ? null : h("p", { class: "deck-name small" }, deck.name),
-    h("h1", { class: "display home-title" }, words),
+    h("div", { class: "home-head" }, h("h1", { class: "display home-title" }, words), courseChip()),
     small ? h("p", { class: "muted small" }, small) : null,
     mineScene.node,
   );
@@ -133,6 +135,8 @@ function appOffer(view) {
 /** Let the miner show what has been finished since the learner last looked. */
 function playWaiting(view, deckId) {
   mineScene.play({
+    // Between the choice of another language and its lessons the tunnel is still that of the old one.
+    isCurrent: () => wantedCourse() === courseNow() && currentDeck().id === deckId,
     read: () => mineToday().mine,
     save: (mine) => saveMine(deckId, mine),
     // The diamond is counted the moment it lands; some of its minutes may have been talked away before.
@@ -146,6 +150,7 @@ export function renderHome(view) {
   const today = mineToday(day);
   const redraw = () => renderHome(view);
   mineScene.paint(today);
+  const isOnChip = document.activeElement?.matches(COURSE_CHIP) ?? false;
   mount(
     view,
     hero(day, today),
@@ -161,5 +166,7 @@ export function renderHome(view) {
       ? h("p", { class: "muted small foot-note" }, `${currentDeck().name}: shu sur'atda yana taxminan ${day.daysLeft + 1} kunda hamma so'z kiritiladi.`)
       : null,
   );
+  // Whoever chose a language by the keyboard goes on from there: the page is drawn anew under them.
+  if (isOnChip) view.querySelector(COURSE_CHIP)?.focus({ preventScroll: true });
   playWaiting(view, today.deckId);
 }

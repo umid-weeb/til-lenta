@@ -1,6 +1,6 @@
 // Entry point: load content and progress, then keep the screen in step with them.
 
-import { MODE, ROLE, api, chooseMode, currentMode, localKey, refreshAccount, signedIn, usesAccounts } from "./account.js";
+import { MODE, ROLE, api, chooseMode, currentMode, localKey, onCourseChange, refreshAccount, signedIn, usesAccounts } from "./account.js";
 import { refreshStatus } from "./actions.js";
 import { courseNow, currentDay, isReady, loadContent, wantedCourse } from "./app.js";
 import { setVoiceMode, warmUp } from "./audio.js";
@@ -168,17 +168,18 @@ function render() {
     applyUpdate();
     return;
   }
-  // A teacher has changed the language of this account: the lessons follow, between two activities as well.
+  // Another language was chosen, here or by a teacher: the lessons follow, between two activities as well.
   if (contentLoad && where !== GATE.login && wantedCourse() !== courseNow()) followCourse();
   shownGate = where;
   shownHash = location.hash;
   renderView();
 }
 
-/** Another language was chosen: its course is opened, also for somebody who was studying a list of their own. */
+/** Another language was chosen: its course is opened, also for somebody who was studying a list of their own, unless that list was chosen since then on another device. */
 async function openCourse() {
   await storeStart;
-  if (!isCourseId(getState().prefs.deck)) savePrefs({ deck: courseNow().id });
+  const { deck, deckIn } = getState().prefs;
+  if (!isCourseId(deck) && deckIn !== courseNow().id) savePrefs({ deck: courseNow().id });
 }
 
 /** Read the lessons of the language the account learns; the screens show them once they are there. */
@@ -295,6 +296,7 @@ async function boot() {
   prepareOffline(requestRender);
   subscribe(onProgress);
   onStaffChange(requestRender);
+  onCourseChange(requestRender);
   onWalletChange(requestRender);
   onTeachersKnow(requestRender);
   window.addEventListener("hashchange", () => {

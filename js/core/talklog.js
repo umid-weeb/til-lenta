@@ -14,10 +14,10 @@ export const TONE = Object.freeze({ good: "good", bad: "bad", plain: "plain" });
 const KIND = Object.freeze({ silent: "silent", failed: "failed", hidden: "hidden" });
 const MOVES = Object.freeze({
   answer: "savolga javob", fix: "xatosini tuzatdi", check: "iborani tekshirdi", recall: "o'tilganini so'radi", live: "yangi ibora", figures: "son yoki soat",
-  teach: "grammatika", practise: "mashq", chat: "suhbat",
+  teach: "grammatika", practise: "mashq", chat: "suhbat", play: "hazil",
 });
 const REFUSALS = Object.freeze({
-  empty: "javob bo'sh keldi", forbidden: "aytib bo'lmaydigan gap", number: "o'ylab topilgan son", alphabet: "o'zbekcha so'z kirillda", leak: "javobni aytib qo'ydi",
+  empty: "javob bo'sh keldi", forbidden: "aytib bo'lmaydigan gap", number: "o'ylab topilgan son", alphabet: "o'zbekcha so'z kirillda", leak: "javobni aytib qo'ydi", drill: "mashqqa o'xshab qoldi", secrecy: "sir saqlashga va'da berdi",
 });
 
 const textOf = (value) => (typeof value === "string" ? value.trim() : "");

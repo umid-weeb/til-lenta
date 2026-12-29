@@ -115,5 +115,5 @@ function tutorGroup(redraw) {
 /** The panel's "Akkaunt" tab. */
 export function renderAccount(view) {
   const redraw = () => renderAccount(view);
-  mount(view, pageHead({ title: "Akkaunt" }, profileCard({ isLearner: false }), accountGroup(redraw, { course: ownCourse(redraw) })), tutorGroup(redraw));
+  mount(view, pageHead({ title: "Akkaunt" }, profileCard({ isLearner: false }), accountGroup(redraw, { course: ownCourse() })), tutorGroup(redraw));
 }

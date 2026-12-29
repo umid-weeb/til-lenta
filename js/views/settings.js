@@ -1,4 +1,4 @@
-// "Sozlama": who is signed in, then pace, word lists, reminders, voice, the
+// "Sozlama": who is signed in, then the language, pace, word lists, reminders, voice, the
 // account and the reset, each a row that opens in its place.
 
 import { usesAccounts } from "../account.js";
@@ -12,6 +12,7 @@ import { getState, resetSpace, savePrefs } from "../store.js";
 import { teachersKnow } from "../teachers-know.js";
 import { accountGroup } from "./accountcard.js";
 import { backupCard } from "./backupcard.js";
+import { ownCourse } from "./coursepicker.js";
 import { deckRowFold } from "./deckcard.js";
 import { dangerButton } from "./forms.js";
 import { pageHead } from "./pagehead.js";
@@ -119,7 +120,7 @@ export function renderSettings(view) {
   const { prefs } = getState();
   // An answer may come from the server when the learner has long gone to another page.
   const redraw = () => { if (view.dataset.route === ROUTE) renderSettings(view); };
-  const study = rowGroup({ title: "O'qish", dye: "violet" }, [paceRow(prefs), deckRowFold(), reminderRow(redraw)]);
+  const study = rowGroup({ title: "O'qish", dye: "violet" }, [ownCourse(), paceRow(prefs), deckRowFold(), reminderRow(redraw)]);
   const profile = profileCard({ isLearner: true });
   mount(
     view,

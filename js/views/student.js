@@ -6,7 +6,7 @@ import { buildDay } from "../core/day.js";
 import { customDeck } from "../core/decks.js";
 import { stateFromDocs } from "../core/docs.js";
 import { dayNumber } from "../core/srs.js";
-import { TODAY, percentText, readSummary } from "../core/summary.js";
+import { TODAY, percentText, readStudent } from "../core/summary.js";
 import { h, mount } from "../lib/dom.js";
 import { change, findStudent, loadStudent, staffState } from "../staff.js";
 import { coursePicker } from "./coursepicker.js";
@@ -174,7 +174,7 @@ export function renderStudent(view, studentId) {
   const redrawIfHere = () => {
     if (view.dataset.route === ROUTE && location.hash.endsWith(studentId)) redraw();
   };
-  const report = readSummary(student.summary, dayNumber(), student.summaryAt);
+  const report = readStudent(student, dayNumber());
   const back = group ? `guruhlar/g/${group.id}` : "guruhlar";
   mount(
     view,

@@ -34,6 +34,11 @@ function readSession() {
 // A build without accounts may follow one with them on the same address: the
 // session it left behind means nothing here.
 let current = usesAccounts() ? readSession() : null;
+/** How often a language was chosen here: an answer asked for before the last choice knows nothing of it. */
+let choices = 0;
+/** The last choice was sent and no answer came. */
+let isUnsure = false;
+const courseListeners = new Set();
 
 function keep(next) {
   current = next;
@@ -43,6 +48,19 @@ function keep(next) {
   } catch {
     // Not remembered: the session lasts until the page is closed.
   }
+}
+
+/** @param {() => void} listener  called when the signed-in account learns another language than before */
+export function onCourseChange(listener) {
+  courseListeners.add(listener);
+}
+
+/** Take in what changed about the signed-in account. */
+function follow(changes) {
+  const before = current.account.course;
+  keep({ ...current, ...changes });
+  if (current.account.course === before) return;
+  for (const listener of courseListeners) listener();
 }
 
 /** True when this app signs people in: on its own address, built with a backend. */
@@ -136,16 +154,30 @@ export function signOut() {
   });
 }
 
-/** Pick up changes made by a teacher: a new name, another group. */
+/** Pick up changes made elsewhere: a new name, another group, another language. */
 export async function refreshAccount() {
+  const chosenBefore = choices;
   const { account, group } = await api("me");
-  if (current) keep({ ...current, account, group: group ?? "" });
+  if (!current || choices !== chosenBefore) return;
+  isUnsure = false;
+  follow({ account, group: group ?? "" });
 }
 
-/** Learn another language: teachers and the superadmin choose their own. @param {string} course @throws {ApiError} */
+/** False when an answer was lost: the server may have changed the language or not. @returns {boolean} */
+export const isCourseSure = () => !isUnsure;
+
+/** Learn another language from now on. @param {string} course @throws {ApiError} */
 export async function chooseCourse(course) {
-  await api("course_own", { course });
-  if (current) keep({ ...current, account: { ...current.account, course } });
+  try {
+    await api("course_own", { course });
+  } catch (error) {
+    isUnsure = isUnsure || error?.code === "unavailable";
+    throw error;
+  }
+  if (!current) return;
+  choices += 1;
+  isUnsure = false;
+  follow({ account: { ...current.account, course } });
 }
 
 /** @throws {ApiError} */

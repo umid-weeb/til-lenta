@@ -10,7 +10,7 @@ import { followWallet } from "./wallet.js";
 /** Asked again after this long: the time for talking comes back by itself, or is made longer. */
 const STALE_MS = 30_000;
 /** A bare name in the list would look like a mistake; the other facts are sentences. */
-const FACT_LABELS = Object.freeze({ name: "Isming: " });
+const FACT_LABELS = Object.freeze({ name: "Isming: ", age: "Yoshing: ", gender: "Jinsing: " });
 
 const listeners = new Set();
 

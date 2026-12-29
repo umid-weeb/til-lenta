@@ -15,7 +15,7 @@ export const PHASE = Object.freeze({
 });
 /** Phrases said right that fill the bar at the top. */
 export const GOAL = 5;
-const HISTORY = 10;
+const HISTORY = 24;
 /** The kinds of the last turns are told to the server, which lets no kind follow itself again and again. */
 const MOVES = 12;
 const FEW_LEFT = 10;

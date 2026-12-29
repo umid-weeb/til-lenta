@@ -1,6 +1,6 @@
 // The settings' row on word lists: switch between them and add a new one (any language).
 
-import { currentDeck, deckChoices } from "../app.js";
+import { courseNow, currentDeck, deckChoices } from "../app.js";
 import { MAX_CUSTOM_ITEMS, parseDeckText } from "../core/decks.js";
 import { h, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
@@ -19,6 +19,9 @@ const ID_RADIX = 36;
 /** What is typed in the form; kept across re-renders. */
 let draft = { name: "", lang: "en", text: "" };
 
+/** With the language in which it was chosen: a device that hears of that language later leaves the choice alone. */
+const chosen = (deckId) => ({ deck: deckId, deckIn: courseNow().id });
+
 function create() {
   const name = draft.name.trim().slice(0, MAX_NAME_LENGTH);
   const { items, badLines } = parseDeckText(draft.text);
@@ -27,7 +30,7 @@ function create() {
   if (JSON.stringify(items).length > MAX_DECK_BYTES) return toast("Ro'yxat juda katta, ikkiga bo'lib qo'sh");
   const deckId = `d${Date.now().toString(ID_RADIX)}`;
   saveDeck(deckId, { name, lang: draft.lang, count: items.length }, items);
-  savePrefs({ deck: deckId });
+  savePrefs(chosen(deckId));
   draft = { name: "", lang: draft.lang, text: "" };
   return toast(badLines.length > 0 ? `${items.length} ta so'z qo'shildi, ${badLines.length} ta qator o'qilmadi` : `${items.length} ta so'z qo'shildi`);
 }
@@ -46,7 +49,7 @@ function corrections(deck) {
 function deckRow({ id, name, count }, isActive) {
   return h(
     "button",
-    { class: "row-button deck-row", type: "button", "aria-pressed": String(isActive), onclick: () => savePrefs({ deck: id }) },
+    { class: "row-button deck-row", type: "button", "aria-pressed": String(isActive), onclick: () => savePrefs(chosen(id)) },
     h("span", { class: "deck-tick" }, isActive ? icon("check") : null),
     h("span", { class: "grow" }, name),
     h("span", { class: "muted small" }, `${count} so'z`),

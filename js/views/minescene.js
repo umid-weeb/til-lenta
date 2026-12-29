@@ -76,9 +76,16 @@ function stepsBetween(from, to, transformAt) {
   };
 }
 
+function stopDigging() {
+  for (const move of moves) move.cancel();
+}
+
 const finished = (animation) => animation.finished.catch(() => {
   // Cancelled: the page has moved on, and what was not seen to the end stays waiting.
 });
+
+/** The blows that are being struck, to be stopped when the ground under them is another one. */
+let moves = [];
 
 async function dig(from, to) {
   stand(from);
@@ -92,10 +99,10 @@ async function dig(from, to) {
     const { frames, duration } = stepsBetween(from, to, transformAt);
     return element.animate([{ offset: 0, transform: transformAt(from), easing: "linear" }, ...frames], { duration, fill: "forwards" });
   };
-  const moves = [run(tunnel, dugTo), run(mover, walkedTo)];
+  moves = [run(tunnel, dugTo), run(mover, walkedTo)];
   await Promise.all(moves.map(finished));
   if (node.isConnected) stand(to);
-  for (const move of moves) move.cancel();
+  stopDigging();
   node.classList.remove("digging");
 }
 
@@ -136,12 +143,15 @@ async function flyUp(reward) {
 }
 
 /**
- * Show how the day stands. While something is being played, that goes on undisturbed.
+ * Show how the day stands. While something is being played, that goes on undisturbed, unless it is of a word list that is no longer on the screen.
  * @param {import("../core/minewords.js").Today} now  from mineToday
  */
 function paint(now) {
   today = now;
-  if (isPlaying) return;
+  if (isPlaying) {
+    if (!latest.isCurrent()) stopDigging(); // it ends there, and the page is painted once more
+    return;
+  }
   const { mine, tasks } = now;
   stand(mine.pendingDigFrom ?? mine.shown);
   say(mine.pendingDigTo === null ? waitWords(now) : digWords({ from: mine.pendingDigFrom, to: mine.pendingDigTo, tasks }));
@@ -156,19 +166,19 @@ let latest = null;
 
 /**
  * Play what is waiting, once.
- * @param {{ read: () => object, save: (mine: object) => void, balanceAfter: () => number, onEnd: () => void }} home
+ * @param {{ isCurrent: () => boolean, read: () => object, save: (mine: object) => void, balanceAfter: () => number, onEnd: () => void }} home
  */
 async function play(home) {
   latest = home;
-  const { read, save, balanceAfter, onEnd } = home;
-  if (isPlaying || !node.isConnected || isCovered() || !hasSomethingToShow(read())) return;
+  const { isCurrent, read, save, balanceAfter, onEnd } = home;
+  if (isPlaying || !isCurrent() || !node.isConnected || isCovered() || !hasSomethingToShow(read())) return;
   isPlaying = true;
   try {
     await playMine({
       read,
       save,
       dig,
-      isWatched: () => node.isConnected && !isCovered(),
+      isWatched: () => node.isConnected && !isCovered() && isCurrent(),
       collect: async () => {
         const { reward } = today;
         await rejoice(reward);
