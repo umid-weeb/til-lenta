@@ -15,6 +15,9 @@ const HEADROOM = 0.8;
 const FADE_S = 0.006;
 const FADED_S = 0.04;
 const FFT_SIZE = 256;
+/** How loud a teacher goes on who may be about to be interrupted, and how quickly they get there. */
+const DUCKED = 0.22;
+const DUCK_S = 0.03;
 
 /** Base64 of little-endian 16-bit samples as numbers from -1 to 1. */
 export function decodeSamples(base64) {
@@ -39,7 +42,10 @@ function openLine(context, output) {
 export function createVoicePlayer(context) {
   const analyser = context.createAnalyser();
   analyser.fftSize = FFT_SIZE;
-  analyser.connect(context.destination);
+  // Measured before it is turned down: what comes back from the loudspeaker is compared with the full voice (core/voicesense.js).
+  const turn = context.createGain();
+  analyser.connect(turn);
+  turn.connect(context.destination);
   const wave = new Uint8Array(analyser.fftSize);
   let line = openLine(context, analyser);
 
@@ -74,6 +80,10 @@ export function createVoicePlayer(context) {
       analyser.getByteTimeDomainData(wave);
       return Math.sqrt(wave.reduce((sum, sample) => sum + ((sample - 128) / 128) ** 2, 0) / wave.length);
     },
+    /** Turn the voice down for a moment, or up again. @param {boolean} isOn */
+    duck(isOn) {
+      turn.gain.setTargetAtTime(isOn ? DUCKED : 1, context.currentTime, DUCK_S);
+    },
     stop() {
       const { volume, playing } = line;
       volume.gain.setTargetAtTime(0, context.currentTime, FADE_S);
@@ -83,6 +93,7 @@ export function createVoicePlayer(context) {
     close() {
       this.stop();
       analyser.disconnect();
+      turn.disconnect();
     },
   };
 }

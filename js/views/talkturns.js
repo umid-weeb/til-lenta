@@ -10,7 +10,7 @@ import { dayTasks } from "../core/dayplan.js";
 import { createRecheck, liveNow } from "../core/live.js";
 import { shuffle } from "../core/session.js";
 import { dayNumber } from "../core/srs.js";
-import { PHASE, isAttempt, isMissed, isRight, newTalk, onEvent, settled, toPhase, withProblem } from "../core/talk.js";
+import { PHASE, isAttempt, isMissed, isRight, newTalk, onEvent, settled, toPhase, withProblem, withUse } from "../core/talk.js";
 import { itemSaid, phrasesFor, progressFor, topicExamples, topicFor, withoutPassed } from "../core/tutor.js";
 import { setAudioSession } from "../lib/recorder.js";
 import { createVoicePlayer } from "../lib/voiceplayer.js";
@@ -27,6 +27,8 @@ export function lessonNow() {
   return { progress: progressFor(day, deck, saved, dayTasks(day, courseContent())), topic: topicFor(day, grammar), phrases: phrasesFor(deck, saved, shuffle, day.today, topicExamples(day, grammar)) };
 }
 
+/** The face of a teacher who worries about the learner. */
+const CARING = "caring";
 /** A slow network must not hold the learner's words back for the sake of the list. */
 const LIST_MS = 1_500;
 
@@ -74,9 +76,10 @@ export function talkSound() {
  *   isHeard: () => boolean,
  *   paint: (talk: object) => void,
  *   onFail: (error: Error) => void,
- * }} setup
+ *   onUnheard?: () => boolean,
+ * }} setup  onUnheard: nothing was understood of the learner's line; true when the teacher need not say so
  */
-export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail }) {
+export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail, onUnheard = () => false }) {
   const leaving = new AbortController();
   const recheck = createRecheck();
   let { phrases } = lessonNow();
@@ -84,6 +87,7 @@ export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail }
   let lastTurn = null; // kept until the next one: a recording is not asked for twice because of the network
   let askedAt = 0; // the server's clock moves when it is asked, not when the answer arrives
   let turnNumber = 0; // an answer is heard out only while no newer turn has begun
+  let isByPhone = false; // the phone's own voice is speaking
 
   const set = (next) => {
     talk = next;
@@ -114,13 +118,23 @@ export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail }
     if (isAttempt(talk)) countAttempt(event.judged);
   }
 
+  /** "I did not hear you", which in a talk without a button is only shown. A teacher who says it to somebody in trouble says it aloud. */
+  function isLeftUnsaid(reply) {
+    if (reply.face === CARING) return false;
+    lastTurn = { ...lastTurn, before: withUse(lastTurn.before, { ...reply, at: askedAt }) }; // the turn has been counted all the same
+    followWallet(reply.wallet);
+    return onUnheard();
+  }
+
   /** Until the teacher's voice has ended; without one the phone says the phrase itself. */
-  async function hearOut(hasVoice) {
+  async function hearOut(hasVoice, isCurrent) {
     if (sound.player && hasVoice) {
       await sound.player.finished();
     } else if (talk.phrase && isHeard()) {
+      isByPhone = true;
       toPhaseNow(PHASE.speaking);
       await speak(talk.phrase.ru, { lang: courseNow().lang });
+      if (isCurrent()) isByPhone = false; // else it is another turn's by now
     }
   }
 
@@ -131,11 +145,14 @@ export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail }
   async function ask(said, { phrase, history, quiz, moves } = talk) {
     turnNumber += 1;
     const asked = { phrase, history, quiz, moves };
-    lastTurn = { said, asked };
+    const request = new AbortController();
+    leaving.signal.addEventListener("abort", () => request.abort(), { once: true });
+    lastTurn = { said, asked, request, before: talk };
     const mine = turnNumber;
     const isCurrent = () => mine === turnNumber && isOpen();
     let hasReply = false;
     let hasVoice = false;
+    let isUnheard = false;
     askedAt = Date.now();
     talk = { ...talk, ...asked };
     toPhaseNow(PHASE.thinking);
@@ -145,10 +162,12 @@ export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail }
       if (!isCurrent()) return;
       await askTutor({ course: courseNow().id, mode, ...(keeps ? { keeps } : {}), phrases, ...asked, progress, topic, live, ...said }, (event) => {
         if (!isCurrent()) return;
+        isUnheard ||= event.type === "heard" && event.text === "";
+        if (event.type === "reply" && isUnheard && isLeftUnsaid(event)) return;
         hasReply ||= event.type === "reply";
         hasVoice ||= event.type === "audio";
         receive(event);
-      }, leaving.signal);
+      }, request.signal);
     } catch (error) {
       if (!isCurrent()) return;
       if (!hasReply) {
@@ -157,18 +176,29 @@ export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail }
       }
       // The words had come before the network broke off: only the voice is cut short.
     }
-    if (isCurrent()) await hearOut(hasVoice);
+    if (isCurrent()) await hearOut(hasVoice, isCurrent);
     if (isCurrent()) settle();
   }
 
   /** The learner speaks over the teacher: the rest of the answer is dropped. */
   function interrupt() {
     turnNumber += 1;
+    isByPhone = false;
     sound.hush();
+  }
+
+  /** The last question is taken back before its answer has come: the talk is as it was before. The server has counted a turn all the same. */
+  function withdraw() {
+    if (!lastTurn) return;
+    turnNumber += 1;
+    lastTurn.request.abort();
+    talk = lastTurn.before;
   }
 
   return {
     now: () => talk,
+    isByPhone: () => isByPhone,
+    withdraw,
     toPhase: toPhaseNow,
     settle,
     /** @param {string} problem  a code of core/problems.js */

@@ -9,10 +9,10 @@ export const TAP_MS = 320;
 
 /**
  * Hold to speak, as with a walkie-talkie; or tap to start and tap to finish.
- * @param {{ onStart: () => void, onFinish: () => void, onGiveUp: () => void, isActive: () => boolean, now?: () => number }} actions
- *   isActive: whether a recording is going on
+ * @param {{ onStart: () => void, onFinish: () => void, onGiveUp: () => void, isActive: () => boolean, onTapped?: () => void, now?: () => number }} actions
+ *   isActive: whether a recording is going on; onGiveUp: held and let go while there was none; onTapped: let go at once
  */
-export function createPress({ onStart, onFinish, onGiveUp, isActive, now = () => performance.now() }) {
+export function createPress({ onStart, onFinish, onGiveUp, isActive, onTapped = () => {}, now = () => performance.now() }) {
   let pressedAt = 0;
   let isHeld = false;
   return {
@@ -29,14 +29,19 @@ export function createPress({ onStart, onFinish, onGiveUp, isActive, now = () =>
     up() {
       if (!isHeld) return;
       isHeld = false;
-      if (now() - pressedAt < TAP_MS) return;
+      if (now() - pressedAt < TAP_MS) {
+        onTapped();
+        return;
+      }
       if (isActive()) onFinish();
       else onGiveUp(); // spoken and let go before the microphone had opened
     },
     /** Pressed by a key or a screen reader: there is nothing to hold. */
     tap() {
       this.down();
+      if (!isHeld) return;
       isHeld = false;
+      onTapped();
     },
     /** The end of this press will not be told: the page went out of sight. */
     forget() {

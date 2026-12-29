@@ -2,6 +2,8 @@
 // straight after: while a page holds it, a phone plays every sound quietly and
 // shows a warning light. Between two lines it may be kept ready (microphone.js).
 
+import { base64Of } from "./base64.js";
+
 const BITS_PER_SECOND = 32_000;
 /** Chrome and Firefox record the first, Safari the second. */
 const TYPES = Object.freeze(["audio/webm;codecs=opus", "audio/mp4"]);
@@ -11,7 +13,6 @@ const SPEECH_LEVEL = 0.012;
 const MIN_SPEECH_MS = 350;
 /** The button is let go together with the last sound, not after it. */
 const TAIL_MS = 220;
-const BASE64_CHUNK = 0x8000;
 
 /** The microphone is there, but could not be had as it was wished for, or is in use. */
 const UNREADABLE = Object.freeze(["NotReadableError", "OverconstrainedError", "AbortError", "TrackStartError"]);
@@ -87,13 +88,6 @@ function meterFor(context, stream) {
   return { level, close: () => source.disconnect() };
 }
 
-async function toBase64(blob) {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  let text = "";
-  for (let at = 0; at < bytes.length; at += BASE64_CHUNK) text += String.fromCharCode(...bytes.subarray(at, at + BASE64_CHUNK));
-  return btoa(text);
-}
-
 /**
  * Start recording. Resolves once the microphone really listens.
  * @param {AudioContext} context  for the level meter
@@ -149,7 +143,7 @@ function recordingOf(stream, context) {
       const isSilent = isMeasured && loudest < SPEECH_LEVEL;
       if (isTooShort || isSilent || pieces.length === 0) throw new RecordError("quiet");
       const blob = new Blob(pieces, { type: recorder.mimeType || type });
-      return { type: blob.type, data: await toBase64(blob) };
+      return { type: blob.type, data: base64Of(new Uint8Array(await blob.arrayBuffer())) };
     },
     cancel() {
       if (recorder.state !== "inactive") recorder.stop();

@@ -27,5 +27,10 @@ export const PROBLEMS = Object.freeze({
   quiet: { text: "Eshitilmadi. Tugmani bosib turib, balandroq gapir.", retry: null },
 });
 
+/** Over as soon as the learner speaks again; the others wait for something else, or keep words that have not arrived. */
+const SAID_AGAIN = Object.freeze(["denied", "taken", "missing", "too_large", "bad_request", "quiet"]);
+/** @param {string} code */
+export const isSaidAgain = (code) => SAID_AGAIN.includes(code);
+
 /** @param {string} code  from the server, the microphone or the network */
 export const problemOf = (code) => (Object.hasOwn(PROBLEMS, code) ? PROBLEMS[code] : PROBLEMS.unavailable);

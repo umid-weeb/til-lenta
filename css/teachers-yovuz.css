@@ -1,0 +1,104 @@
+/* Yovuz (js/views/mascots/yovuz.js): pictures of one man laid on each other,
+   the calm one always at the bottom. Anger comes on in steps, each opaque over
+   the last, so that nothing is ever seen through him; calming down goes back
+   by the same steps. Only opacity and transform move. */
+.strict .man { position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 620 / 1090; translate: -50% 0; transform-origin: 50% 100%; animation: man-breathes 3.8s ease-in-out infinite; }
+.strict :is(.torso, .flush, .look) { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 100% 100%; }
+.strict .torso { background-image: url("../img/yovuz-body.webp"); }
+.strict .flush { background-image: url("../img/yovuz-flush.webp"); opacity: 0; transition: opacity 700ms linear; }
+.strict .neck { position: absolute; left: 30.645%; top: 0.459%; width: 38.71%; height: 33.03%; transform-origin: 50% 94%; transition: transform 420ms var(--swift); }
+.strict .skull { position: absolute; inset: 0; --say: 0; transform-origin: 50% 94%; transform: translateY(calc(var(--say) * -1.2%)) rotate(calc(var(--say) * -1.4deg)); }
+.strict .look { background-image: url("../img/yovuz-looks.webp"); background-size: 600% 400%; background-position: calc(var(--column) * 20%) calc(var(--row) * 33.3333%); opacity: 0; transition: opacity 220ms linear; }
+.strict .look.calm { opacity: 1; }
+
+/* ---- the light moods: one picture over the calm one ---- */
+.strict[data-face="smirk"] .smirk,
+.strict[data-face="pleased"] .smile,
+.strict[data-face="laugh"] .laugh,
+.strict[data-face="surprised"] .surprised,
+.strict[data-face="caring"] .caring { opacity: 1; }
+/* Under anger the old mood stays until it is covered. */
+.strict:is([data-face="cross"], [data-face="offended"], [data-face="furious"]) :is(.smirk, .smile, .laugh, .surprised, .caring) { transition: opacity 1ms linear 640ms; }
+
+/* ---- anger: cheeks and nose redden, then the whole face and the hands ---- */
+.strict .furious { transition-delay: 0ms; }
+.strict .bursting { transition-delay: 110ms; }
+.strict .seething { transition-delay: 220ms; }
+.strict .cross { transition-delay: 330ms; }
+.strict .vexed { transition-delay: 460ms; }
+.strict:is([data-face="cross"], [data-face="offended"], [data-face="furious"]) :is(.vexed, .look.cross) { opacity: 1; }
+.strict:is([data-face="cross"], [data-face="offended"]) .vexed { transition: opacity 260ms linear; }
+.strict:is([data-face="cross"], [data-face="offended"]) .look.cross { transition: opacity 420ms linear 200ms; }
+.strict[data-face="furious"] .flush { opacity: 1; }
+.strict[data-face="furious"] :is(.seething, .bursting, .look.furious) { opacity: 1; }
+.strict[data-face="furious"] .vexed { transition: opacity 120ms linear; }
+.strict[data-face="furious"] .look.cross { transition: opacity 160ms linear 80ms; }
+.strict[data-face="furious"] .seething { transition: opacity 160ms linear 180ms; }
+.strict[data-face="furious"] .bursting { transition: opacity 160ms linear 290ms; }
+.strict[data-face="furious"] .look.furious { transition: opacity 200ms linear 400ms; }
+
+/* ---- eyelids ---- */
+.strict :is(.lids-calm, .lids-cross, .lids-furious) { transition-duration: 50ms; }
+.strict.asleep .lids-calm,
+.strict.blinks:not([data-face="cross"], [data-face="offended"], [data-face="furious"], [data-face="laugh"]) .lids-calm,
+.strict.blinks[data-face="cross"] .lids-cross,
+.strict[data-face="offended"] .lids-cross,
+.strict.blinks[data-face="furious"] .lids-furious { opacity: 1; }
+
+/* ---- the mouth opens with the voice: three widths, each over the narrower one.
+   Laughing or surprised it stands open already, so only the widest is laid over it. ---- */
+.strict [class*="lips-"] { transition: none; }
+.strict[data-phase="speaking"]:not([data-face="cross"], [data-face="offended"], [data-face="furious"], [data-face="laugh"], [data-face="surprised"]) .lips-calm-1,
+.strict[data-phase="speaking"]:is([data-face="cross"], [data-face="offended"]) .lips-cross-1 { opacity: calc((var(--say) - 0.04) * 12); }
+.strict[data-phase="speaking"]:not([data-face="cross"], [data-face="offended"], [data-face="furious"], [data-face="laugh"], [data-face="surprised"]) .lips-calm-2,
+.strict[data-phase="speaking"]:is([data-face="cross"], [data-face="offended"]) .lips-cross-2 { opacity: calc((var(--say) - 0.26) * 10); }
+.strict[data-phase="speaking"]:not([data-face="cross"], [data-face="offended"], [data-face="furious"]) .lips-calm-3,
+.strict[data-phase="speaking"]:is([data-face="cross"], [data-face="offended"]) .lips-cross-3 { opacity: calc((var(--say) - 0.52) * 9); }
+/* His shout stands open by itself: speaking, it shuts between the words. */
+.strict[data-phase="speaking"][data-face="furious"] .lips-furious-1 { opacity: 1; transition: opacity 200ms linear 500ms; }
+.strict[data-phase="speaking"][data-face="furious"] .lips-furious-2 { opacity: calc((var(--say) - 0.12) * 10); }
+.strict[data-phase="speaking"][data-face="furious"] .lips-furious-3 { opacity: calc((var(--say) - 0.36) * 9); }
+
+/* ---- how he holds himself in each state ---- */
+.strict.teacher .pose { transform: none; animation: none; transform-origin: 50% 100%; }
+.strict.teacher:is([data-phase="listening"], [data-phase="opening"]) .pose { transform: scale(1.03); }
+.strict.teacher[data-phase="speaking"] .pose { transform: translateY(1%) scale(1.02); }
+/* His calm face is a serious one already: in earnest he only lowers his head. */
+.strict[data-face="serious"] .neck { transform: translateY(1.6%); }
+.strict:is([data-phase="listening"], [data-phase="opening"]) .neck { transform: rotate(-5deg); }
+.strict[data-phase="thinking"] .neck { transform: rotate(4deg); animation: mull 2.8s ease-in-out infinite; }
+.strict[data-phase="reacting"]:is([data-face="smirk"], [data-face="pleased"], [data-face="laugh"], [data-face="caring"], [data-face="serious"]) .neck { transform: rotate(3deg); }
+.strict[data-phase="reacting"][data-face="surprised"] .neck { transform: translateY(-2.5%); }
+.strict[data-face="laugh"]:is([data-phase="reacting"], [data-phase="speaking"]) .neck { animation: chuckle 200ms ease-in-out 5 alternate; }
+.strict[data-face="cross"]:is([data-phase="reacting"], [data-phase="speaking"]) .neck { animation: head-no 1.5s ease-in-out infinite; }
+/* Only while the anger is being said: a head that shakes in silence tires the eye and the phone. */
+.strict.teacher[data-face="furious"]:is([data-phase="reacting"], [data-phase="speaking"]) .pose { transform: translateY(5%) scale(1.06); }
+.strict[data-face="furious"]:is([data-phase="reacting"], [data-phase="speaking"]) .neck { animation: head-rage 420ms ease-in-out infinite; }
+.strict[data-face="furious"] .man { animation-duration: 1.7s; }
+/* Offended: eyes shut, the head turned away. */
+.strict[data-face="offended"] .neck { transform: rotate(-6deg); animation: none; }
+.strict.asleep .neck { transform: translateY(2%) rotate(6deg); }
+.strict.asleep .man { animation-duration: 6s; }
+.strict.enters .man { animation: steps-up 720ms var(--ease) both; }
+
+@keyframes man-breathes { 0%, 100% { transform: none; } 45% { transform: scale(1.004, 1.012); } }
+@keyframes mull { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(-2deg); } }
+@keyframes chuckle { from { transform: rotate(2deg); } to { transform: translateY(-2%) rotate(-1deg); } }
+@keyframes head-no { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes head-rage { 0%, 100% { transform: translateX(-1.6%) rotate(-3.2deg); } 25% { transform: translateY(1%) rotate(0); } 50% { transform: translateX(1.6%) rotate(3.2deg); } 75% { transform: translateY(1%) rotate(0); } }
+@keyframes steps-up { from { transform: translateY(62%); opacity: 0; } 55% { opacity: 1; } to { transform: none; } }
+
+/* ---- where he stands ---- */
+/* In a talk down to the hands, his legs behind his own words. On a low phone he
+   keeps his size and the hands go first: whatever stands lower than his words
+   begin fades away, for a short line would not hide it. */
+.talk .strict { container-type: size; }
+.talk .strict .man { height: max(100% + 30px, 268px); }
+.talk .strict :is(.torso, .flush) { -webkit-mask-image: linear-gradient(#000 calc(100cqh + 12px), transparent calc(100cqh + 30px)); mask-image: linear-gradient(#000 calc(100cqh + 12px), transparent calc(100cqh + 30px)); }
+@media (max-height: 480px) and (orientation: landscape) { .talk .strict .man { height: 100%; } }
+/* In the globe head and shoulders, cut off by the glass. */
+.globe .strict.teacher { position: absolute; inset: 1.5px; width: auto; height: auto; overflow: hidden; border-radius: 50%; }
+.globe .strict .man { top: 10%; height: 206%; }
+/* The light on the glass would turn his hair grey. */
+.strict-talk .globe::after { opacity: 0.45; }
+@media (hover: hover) { .teacher-pick.strict-talk:hover .strict:not([data-face="offended"], .asleep) .neck { transform: rotate(-4deg); } }

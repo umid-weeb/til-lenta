@@ -1,5 +1,5 @@
-// The three teachers: Mehribon, a woman made of pictures (mascots/mehribon.js),
-// and two drawn things that every Uzbek home knows, each with a face.
+// The three teachers: Mehribon, a woman, and Yovuz, a man, both made of pictures
+// (mascots/mehribon.js, mascots/yovuz.js), and Hazilkash, a drawn doira.
 //
 // A drawing never changes; `data-face` and `data-phase` on it choose the
 // expression and the state (idle, listening, thinking, reacting, speaking),
@@ -12,10 +12,10 @@ import { reducedMotion } from "../lib/motion.js";
 import { s } from "../lib/svg.js";
 import { doira } from "./mascots/doira.js";
 import { mehribon } from "./mascots/mehribon.js";
-import { tandir } from "./mascots/tandir.js";
+import { yovuz } from "./mascots/yovuz.js";
 
 const SIZE = 240;
-const DRAWINGS = Object.freeze({ strict: tandir, joker: doira });
+const DRAWINGS = Object.freeze({ joker: doira });
 /** Mehribon chooses her poses by the talk itself, not by a style sheet: whoever paints the talk tells her of it. */
 const living = new WeakMap();
 /** Eyes close for a moment, never in a steady rhythm. */
@@ -31,6 +31,7 @@ const sheet = (...parts) => s("svg", { viewBox: `0 0 ${SIZE} ${SIZE}` }, parts);
  */
 export function tutorFace(mode, face) {
   const teacher = (...parts) => h("span", { class: `teacher ${mode}`, "data-face": face, "data-phase": "idle", "aria-hidden": "true" }, parts);
+  if (mode === "strict") return teacher(h("span", { class: "pose" }, yovuz()));
   if (mode === "kind") {
     const she = mehribon();
     const face = teacher(h("span", { class: "pose" }, she.node));

@@ -38,13 +38,13 @@ export function linkRow({ mark, title, note = "", isBusy = false, onclick }) {
   );
 }
 
-/** A row with a switch. @param {RowHead & { isOn: boolean, onChange: (isOn: boolean) => void }} row */
-export function switchRow({ mark, title, isOn, onChange }) {
+/** A row with a switch. @param {RowHead & { note?: string, isOn: boolean, onChange: (isOn: boolean) => void }} row */
+export function switchRow({ mark, title, note = "", isOn, onChange }) {
   return h(
     "label",
     { class: "set-row toggle" },
     rowMark(mark),
-    h("span", { class: "grow" }, title),
+    h("span", { class: "grow" }, title, note ? h("span", { class: "set-sub" }, note) : null),
     h("input", { type: "checkbox", role: "switch", checked: isOn, onchange: (event) => onChange(event.target.checked) }),
   );
 }

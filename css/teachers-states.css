@@ -1,4 +1,5 @@
-/* The states of a turn, the same signs for all three teachers: listening leans
+/* The states of a turn for the drawn teacher (Yovuz has his own in
+   teachers-yovuz.css, Mehribon hers in js/core/acting.js): listening leans
    towards the learner with wide eyes, thinking looks up and aside, reacting is
    one movement chosen by the face, speaking moves with the voice, and at rest
    the eyes go down to the microphone: your turn. Each is a different pose too,
@@ -14,10 +15,8 @@
 /* ---- thinking ---- */
 .teacher[data-phase="thinking"] { --gaze-x: 4px; --gaze-y: -5px; }
 .teacher[data-phase="thinking"] .pose { transform: rotate(4deg); }
-/* Each in their own way: the oven stamps with impatience, the lid rattles, the rings tinkle. */
-.strict[data-phase="thinking"]:not([data-face="offended"]) .pose { animation: impatient 1.3s var(--swift) infinite; }
+/* The rings tinkle. */
 .joker[data-phase="thinking"] .ring { animation: jingle 420ms ease-in-out infinite alternate; }
-@keyframes impatient { 0%, 46%, 100% { transform: rotate(4deg); } 12% { transform: translateY(-6px) rotate(6deg); } 23% { transform: rotate(4deg); } 34% { transform: translateY(-4px) rotate(5deg); } }
 
 /* ---- speaking ---- */
 .teacher[data-phase="speaking"] .mouth .open { opacity: 1; }
@@ -28,27 +27,16 @@
 
 /* ---- reacting: one movement, then the pose it ends in ---- */
 .teacher[data-phase="reacting"] .pose { transform: translateY(-4px) rotate(2deg); animation: react-hop 520ms var(--swift); }
-.teacher[data-phase="reacting"]:is([data-face="cross"], [data-face="furious"]) .pose { transform: scale(1.07); animation: react-stomp 480ms var(--swift); }
-.teacher[data-phase="reacting"][data-face="surprised"] .pose { transform: translate(6px, -8px) rotate(5deg); animation: react-start 480ms var(--swift); }
-.teacher[data-phase="reacting"][data-face="laugh"] .pose { animation: react-laugh 170ms ease-in-out 4 alternate; }
-.teacher[data-phase="reacting"]:is([data-face="serious"], [data-face="caring"], [data-face="smirk"]) .pose { transform: translateY(2px) scale(1.06); animation: react-lean 420ms var(--swift); }
-.teacher[data-phase="reacting"][data-face="offended"] .pose { transform: translateX(-10px) rotate(-3deg); animation: react-turn 480ms var(--swift); }
+.joker.teacher[data-phase="reacting"][data-face="surprised"] .pose { transform: translate(6px, -8px) rotate(5deg); animation: react-start 480ms var(--swift); }
+.joker.teacher[data-phase="reacting"][data-face="laugh"] .pose { animation: react-laugh 170ms ease-in-out 4 alternate; }
+.joker.teacher[data-phase="reacting"]:is([data-face="serious"], [data-face="caring"]) .pose { transform: translateY(2px) scale(1.06); animation: react-lean 420ms var(--swift); }
 /* Gathering strength, the movement itself, and coming to rest. */
 @keyframes react-hop { 0% { transform: none; } 18% { transform: scale(1.06, 0.92); } 46% { transform: translateY(-22px) rotate(-4deg) scale(0.98, 1.04); } 74% { transform: scale(1.04, 0.95); } }
-@keyframes react-stomp { 0% { transform: none; } 20% { transform: translateY(-14px) scale(1.04); } 36% { transform: scale(1.14, 0.88); } 52% { transform: translateX(-7px) scale(1.08); } 68% { transform: translateX(7px) scale(1.08); } 84% { transform: translateX(-3px) scale(1.07); } }
 @keyframes react-start { 0% { transform: none; } 24% { transform: scale(1.1, 0.84); } 50% { transform: translate(8px, -28px) rotate(8deg) scale(0.95, 1.08); } }
 @keyframes react-laugh { from { transform: translateY(0) rotate(-3deg) scale(1.03, 0.96); } to { transform: translateY(-9px) rotate(3deg); } }
 @keyframes react-lean { 0% { transform: none; } 45% { transform: translateY(5px) scale(1.1); } }
-@keyframes react-turn { 0% { transform: none; } 40% { transform: translateX(8px) rotate(3deg); } }
 
 /* ---- coming in: each arrives in its own way ---- */
-.strict.enters .figure { animation: slam 620ms cubic-bezier(0.6, 0, 0.9, 0.4) both; }
-.strict.enters .fire { animation: burst 760ms var(--ease) 420ms backwards; }
-.strict.enters .smoke { animation: vent 1s var(--ease) 460ms both; }
-.strict.enters .ground-shadow { animation: spread 620ms cubic-bezier(0.6, 0, 0.9, 0.4) both; }
-@keyframes slam { 0% { transform: translateY(-230px) rotate(-7deg); } 62% { transform: none; } 74% { transform: scale(1.1, 0.84); } 88% { transform: scale(0.97, 1.04); } 100% { transform: none; } }
-@keyframes burst { 0% { transform: scaleY(0); } 45% { transform: scaleY(1.75); } 100% { transform: scaleY(var(--fire)); } }
-@keyframes spread { 0% { transform: scaleX(0.3); opacity: 0; } 62%, 100% { transform: none; opacity: 0.12; } }
 /* The drum rolls in on its rim, and the cap that fell behind lands on it. */
 .joker.enters .figure { transform-origin: 50% 58%; animation: roll-in 820ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 .joker.enters .cap { animation: cap-lands 560ms cubic-bezier(0.5, 0, 0.7, 1) 560ms both; }

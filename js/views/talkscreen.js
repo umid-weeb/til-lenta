@@ -2,53 +2,30 @@
 // say, and the microphone under the thumb. Built once, then only repainted, so
 // that no movement is cut and nothing jumps when words arrive.
 
-import { FIRST_FACES, REACTIONS, TEACHER_NAMES } from "../core/cast.js";
-import { PHASE, isRunningOut } from "../core/talk.js";
+import { FIRST_FACES } from "../core/cast.js";
+import { PHASE } from "../core/talk.js";
+import { buttonText, hintText, statusText } from "../core/talkhints.js";
 import { h } from "../lib/dom.js";
 import { holdButton } from "./holdbutton.js";
 import { silkWave } from "./silkwave.js";
 import { helpCard, learnerWords, teacherBubble, topicLine } from "./talkwords.js";
 import { blinking, livingOf, tutorFace } from "./tutorface.js";
 import { voiceMotion } from "./voicemotion.js";
+import { wayButton } from "./waybutton.js";
 
 const ENTRANCE_MS = 1_800;
 
-/** The state in words, for somebody who does not see the drawing. */
-function statusText({ mode, phase, face, isOver }) {
-  if (isOver) return ""; // the card that takes the place of the phrase is read out by itself
-  const name = TEACHER_NAMES[mode];
-  switch (phase) {
-    case PHASE.listening: return "Eshityapman, gapir";
-    case PHASE.thinking: return `${name} o'ylayapti`;
-    case PHASE.reacting: return `${name} ${REACTIONS[face] ?? "javob beryapti"}`;
-    case PHASE.speaking: return `${name} gapiryapti`;
-    case PHASE.idle: return "Sening navbating";
-    default: return "";
-  }
-}
-
-/** The one line under the microphone: what a press does now. */
-function hintText(talk) {
-  if (talk.isOver) return "Suhbat vaqti tugadi";
-  const name = TEACHER_NAMES[talk.mode];
-  switch (talk.phase) {
-    case PHASE.opening: return "Mikrofon ochilyapti…";
-    case PHASE.listening: return "Eshityapman. Qo'yib yubor yoki yana bos";
-    case PHASE.thinking: return talk.heard || talk.say ? `${name} o'ylayapti…` : `${name} kelyapti…`;
-    case PHASE.reacting:
-    case PHASE.speaking: return "Gapini bo'lish uchun bos";
-    default: return isRunningOut(talk) ? `Bosib turib gapir · bugun yana ${talk.left} ta` : "Bosib turib gapir";
-  }
-}
+/** Only what is new: the same words written again would be read out again. */
+const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 
 /**
  * @param {"kind" | "strict" | "joker"} mode
  * @param {{
  *   onStart: () => void, onFinish: () => void, onGiveUp: () => void, isActive: () => boolean,
- *   onRepeat: (phrase: { ru: string }) => void, onSend: () => void, onListenAgain: () => void, onLeave: () => void, level: () => number,
- * }} actions
+ *   onWay: (() => void) | null, onRepeat: (phrase: { ru: string }) => void, onSend: () => void, onListenAgain: () => void, onLeave: () => void, level: () => number,
+ * }} actions  onWay: talk in the other way; null where there is only one
  */
-export function talkScreen(mode, { onRepeat, onSend, onListenAgain, onLeave, level, ...pressing }) {
+export function talkScreen(mode, { onWay, onRepeat, onSend, onListenAgain, onLeave, level, ...pressing }) {
   const face = tutorFace(mode, FIRST_FACES[mode]);
   blinking(face);
   const status = h("p", { class: "sr-only", role: "status" });
@@ -65,7 +42,8 @@ export function talkScreen(mode, { onRepeat, onSend, onListenAgain, onLeave, lev
   const help = helpCard({ onRepeat, onSend: thenMic(onSend), onListenAgain: thenMic(onListenAgain), onLeave });
   const wave = silkWave();
   const motion = voiceMotion({ face, ring: mic.ring, wave, level });
-  const dock = h("div", { class: "dock" }, wave.left, mic.node, wave.right, h("i", { class: "shuttle", "aria-hidden": "true" }));
+  const way = onWay ? wayButton(onWay) : null;
+  const dock = h("div", { class: way ? "dock chooses" : "dock" }, wave.left, mic.node, wave.right, h("i", { class: "shuttle", "aria-hidden": "true" }), way?.node);
   document.addEventListener("keydown", mic.onKey);
   document.addEventListener("keyup", mic.onKey);
   face.classList.add("enters");
@@ -74,16 +52,20 @@ export function talkScreen(mode, { onRepeat, onSend, onListenAgain, onLeave, lev
   return {
     body: h("div", { class: `talk ${mode}-talk` }, topic.node, h("div", { class: "talk-face" }, face), bubble.node, mine.node, status),
     foot: h("div", { class: `talk-foot ${mode}-talk` }, help.node, dock, hint),
-    paint(talk) {
+    /** @param {object} talk @param {import("../core/talkhints.js").View} view */
+    paint(talk, view) {
       face.setAttribute("data-face", talk.face);
       face.setAttribute("data-phase", talk.phase);
       livingOf(face)?.follow(talk);
       dock.dataset.phase = talk.isOver ? "over" : talk.phase;
+      dock.classList.toggle("free", view.isFree);
+      dock.classList.toggle("rests", view.isFree && talk.phase === PHASE.idle);
       // Not "disabled": the keyboard would lose its place on the page with every turn.
       mic.node.setAttribute("aria-disabled", String(talk.isOver || talk.phase === PHASE.thinking));
-      mic.node.setAttribute("aria-label", talk.phase === PHASE.listening ? "Gapni tugatish" : "Gapirish");
-      status.textContent = statusText(talk);
-      hint.textContent = hintText(talk);
+      mic.node.setAttribute("aria-label", buttonText(talk, view));
+      way?.paint(view);
+      write(status, statusText(talk, view));
+      write(hint, hintText(talk, view));
       for (const part of [topic, bubble, mine, help]) part.paint(talk);
       motion.follow(talk.phase);
     },

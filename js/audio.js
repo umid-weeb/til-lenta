@@ -20,6 +20,7 @@ let mode = "auto";
 let working = "";
 let lastError = "";
 let ttsPromise = null;
+let stops = 0;
 
 export function setVoiceMode(next) {
   if (next === mode) return;
@@ -66,12 +67,14 @@ function pickVoice(voices, lang) {
 async function deviceSpeak(text, lang, rate) {
   const synth = engine();
   if (!synth) return false;
+  const stopsBefore = stops;
   const voices = await voicesReady();
   const voice = pickVoice(voices, lang);
   if (voices.length > 0 && !voice) {
     lastError = "no_device_voice";
     return false;
   }
+  if (stops !== stopsBefore) return true; // stopped before the voices had loaded: over, but not for want of a voice
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = localeOf(lang);
@@ -146,6 +149,7 @@ export async function speak(text, { lang = "ru", rate = DEFAULT_RATE } = {}) {
 }
 
 export function stopSpeaking() {
+  stops += 1;
   engine()?.cancel();
   ttsPromise?.then((tts) => tts?.stop?.()).catch(() => {});
 }

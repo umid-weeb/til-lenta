@@ -46,7 +46,7 @@ export function holdButton(actions) {
       onclick: (event) => { if (event.detail === 0) press.tap(); },
     },
     ring,
-    h("span", { class: "mic-face" }, icon("mic", { size: "lg" })),
+    h("span", { class: "mic-face" }, icon("mic", { size: "lg" }), h("span", { class: "mic-rests" }, icon("micOff", { size: "lg" }))),
   );
   return { node, ring, onKey: spaceKey(node, press), forget: () => press.forget() };
 }

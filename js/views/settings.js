@@ -8,6 +8,7 @@ import { keptText } from "../core/keeps.js";
 import { isStandalone } from "../host.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
+import { saveTalksOver, talksOver } from "../lib/talkway.js";
 import { getState, resetSpace, savePrefs } from "../store.js";
 import { teachersKnow } from "../teachers-know.js";
 import { accountGroup } from "./accountcard.js";
@@ -86,6 +87,9 @@ function voiceRow(prefs) {
 
 const prefSwitch = (head, key, prefs) => switchRow({ ...head, isOn: prefs[key], onChange: (isOn) => savePrefs({ [key]: isOn }) });
 
+/** Kept on this device: whether the teacher stays loud enough with an open microphone depends on it. */
+const talkOverRow = () => switchRow({ mark: "mic", title: "Ustoz gapini gapirib bo'lish", note: "Telefonda ustoz ovozi pasayishi mumkin", isOn: talksOver(), onChange: saveTalksOver });
+
 /** Progress that belongs to this device alone: the app on its own address with no accounts. */
 const isDeviceOnly = () => isStandalone() && !usesAccounts();
 
@@ -130,6 +134,7 @@ export function renderSettings(view) {
       voiceRow(prefs),
       prefSwitch({ mark: "play", title: "So'zni o'zi o'qib bersin" }, "autoSpeak", prefs),
       prefSwitch({ mark: "music", title: "Mashqda tovush chiqsin" }, "sounds", prefs),
+      usesAccounts() ? talkOverRow() : null,
       usesAccounts() ? memoryRow(redraw) : null,
     ]),
     storageBlock(redraw),

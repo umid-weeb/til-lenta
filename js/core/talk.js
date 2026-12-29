@@ -13,6 +13,8 @@ export const PHASE = Object.freeze({
   speaking: "speaking",
   idle: "idle", // the learner's turn
 });
+/** The microphone is being opened or listened to: hands off. */
+export const IN_USE = Object.freeze([PHASE.opening, PHASE.listening]);
 /** Phrases said right that fill the bar at the top. */
 export const GOAL = 5;
 const HISTORY = 24;
@@ -63,6 +65,9 @@ function taskAfter({ moves, quiz, card }, event) {
   return { moves: [...moves, event.move].slice(-MOVES), quiz: event.quiz ?? null, card: cardOf(event) };
 }
 
+/** The same talk, with what the server says is left of the time and the diamonds. */
+export const withUse = (talk, event) => ({ ...talk, left: event.left, time: readTime(event.time, event.at), wallet: walletOf(event) });
+
 /** What a line from the server changes. */
 export function onEvent(talk, event) {
   switch (event.type) {
@@ -70,9 +75,9 @@ export function onEvent(talk, event) {
       return { ...talk, heard: event.text, say: "", verdict: "none", own: "", fix: null, history: withLine(talk.history, "me", event.text) };
     case "reply":
       return {
-        ...talk,
+        ...withUse(talk, event),
         phase: PHASE.reacting,
-        say: event.say, phrase: event.phrase, verdict: event.verdict, own: event.own ?? "", fix: fixOf(event), topic: topicOf(event), face: event.face, level: event.level, left: event.left, time: readTime(event.time, event.at), wallet: walletOf(event),
+        say: event.say, phrase: event.phrase, verdict: event.verdict, own: event.own ?? "", fix: fixOf(event), topic: topicOf(event), face: event.face, level: event.level,
         ...taskAfter(talk, event),
         right: talk.right + (isRight(event) ? 1 : 0),
         history: withLine(talk.history, "tutor", event.say),

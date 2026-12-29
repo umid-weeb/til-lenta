@@ -142,7 +142,30 @@
 .dock:is([data-phase="reacting"], [data-phase="speaking"]) .mic-face { background: var(--undyed); color: var(--ink); }
 .mic:focus-visible { outline-offset: 0; }
 .talk-hint { text-align: center; min-height: 1.45em; }
-@media (hover: hover) { .dock[data-phase="idle"] .mic:hover .mic-face { background: var(--ruby-press); } }
+
+/* Without a button to hold: the microphone listens by itself, and says so. */
+.mic-rests { display: none; }
+.dock.free[data-phase="listening"] .mic::after { content: ""; position: absolute; z-index: -1; inset: 7px; border-radius: 50%; border: 3px solid var(--saffron); animation: listens 2.6s var(--swift) infinite; }
+@keyframes listens { from { opacity: 0.8; transform: none; } 70%, to { opacity: 0; transform: scale(1.32); } }
+/* It rests: the same sign as a microphone that is switched off. */
+.dock.rests .mic-face { background: var(--ink); color: var(--paper); }
+.dock.rests .mic-face > svg.ico { display: none; }
+.dock.rests .mic-rests { display: grid; }
+.dock.rests .strand { opacity: 0.28; }
+
+/* The other way of talking, small on the right. The threads leave as much room on the left, so that the microphone stays in the middle. */
+.dock.chooses { padding-inline: 60px; }
+.dock.chooses .shuttle { left: 60px; right: 60px; }
+.dock.chooses .strand:nth-child(n + 8) { display: none; }
+.way { position: absolute; right: 0; top: 50%; translate: 0 -50%; display: grid; justify-items: center; gap: var(--s1); min-width: 52px; color: var(--ink); }
+.way-face { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--line-2); box-shadow: var(--soft); transition: transform 160ms var(--swift), background-color var(--quick); }
+.way-word { color: var(--ink-2); font-size: var(--t-xs); font-weight: 600; line-height: 1.2; }
+.way:active .way-face { transform: var(--pressed); }
+.dock[data-phase="over"] .way { visibility: hidden; }
+@media (hover: hover) {
+  .dock:not(.free)[data-phase="idle"] .mic:hover .mic-face { background: var(--ruby-press); }
+  .way:hover .way-face { background: var(--undyed); }
+}
 
 /* Short phones: the words matter more than the drawing. */
 @media (max-height: 700px) {
@@ -163,7 +186,7 @@
 @media (max-height: 480px) and (orientation: landscape) {
   .talk-stage { --stage-width: 760px; }
   .talk { display: grid; grid-template: "face topic" auto "face said" minmax(0, 1fr) "face mine" auto / minmax(0, 1fr) minmax(0, 1.5fr); column-gap: var(--s5); }
-  .talk-face { grid-area: face; margin: 0; min-height: 0; max-height: none; }
+  .talk-face { grid-area: face; margin: var(--s4) 0 0; min-height: 0; max-height: none; } /* a listener leans forward, and must not lose the top of the head */
   .talk-topic { grid-area: topic; justify-self: center; }
   .speech-slot { grid-area: said; align-self: center; }
   .speech::before { top: 50%; left: 0; margin: -7px 0 0 -7px; transform: rotate(-45deg); }
