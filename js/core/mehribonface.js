@@ -1,9 +1,9 @@
 // Mehribon's face in parts: brows, lower face and eyes, each drawn once in all its positions, and how every
-// point of the picture moves when her head turns. Made by tools/jonli_yuz/pack.py: not to be changed by hand.
+// point of the picture moves when the head turns. Made by tools/jonli_yuz/pack.py: not to be changed by hand.
 
-/** The picture she stands in, in pixels; `reach`: how high she is in it, from the lower edge. */
+/** The picture the figure stands in, in pixels; `reach`: how high it is in it, from the lower edge. */
 export const FRAME = Object.freeze({ width: 1000, height: 1000, reach: 930 });
-/** How much larger she is for every 1 of `near`. */
+/** How much larger the figure is for every 1 of `near`. */
 export const ZOOM = 0.016;
 
 /**

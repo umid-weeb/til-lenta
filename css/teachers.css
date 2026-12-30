@@ -1,7 +1,7 @@
 /* The teachers: how the parts of the drawn one are dyed, and what holds him at
    rest. His faces are in teachers-faces.css, his states (listening, thinking,
-   reacting, speaking) in teachers-states.css. The two who are made of pictures
-   are in teachers-yovuz.css and teachers-mehribon.css. */
+   reacting, speaking) in teachers-states.css. The two living figures are
+   in teachers-living.css. */
 .teacher {
   position: relative; display: block; width: 100%; height: 100%;
   --say: 0; /* how loud the teacher is now, 0 to 1; set on the mouth itself (js/views/voicemotion.js) */

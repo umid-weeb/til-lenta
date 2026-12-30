@@ -7,6 +7,7 @@ import { FIRST_FACES, TEACHER_NAMES } from "../core/cast.js";
 import { capital } from "../core/courses.js";
 import { keepsOf } from "../core/keeps.js";
 import { problemOf } from "../core/problems.js";
+import { PHASE, newTalk, toPhase } from "../core/talk.js";
 import { isUp } from "../core/talktime.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
@@ -18,7 +19,7 @@ import { livingDoor } from "./livingbook.js";
 import { spentText } from "./spent.js";
 import { openTalk } from "./talk.js";
 import { restLine } from "./talkclock.js";
-import { blinking, tutorFace } from "./tutorface.js";
+import { blinking, livingOf, tutorFace } from "./tutorface.js";
 
 const ROUTE = "suhbat";
 const OFFENDED = 3;
@@ -66,6 +67,7 @@ function press(view, mode) {
 
 function teacher(view, mode) {
   const face = tutorFace(mode, isOffended(mode) ? "offended" : FIRST_FACES[mode]);
+  if (isOffended(mode)) livingOf(face)?.follow(toPhase(newTalk(mode, "offended"), PHASE.idle)); // a figure looks at the talk, not at its style
   if (closedBy()) face.classList.add("asleep");
   else blinking(face);
   return h(

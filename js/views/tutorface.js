@@ -1,4 +1,4 @@
-// The three teachers: Mehribon, a woman, and Yovuz, a man, both made of pictures
+// The three teachers: Mehribon, a woman, and Yovuz, a man, both living figures
 // (mascots/mehribon.js, mascots/yovuz.js), and Hazilkash, a drawn doira.
 //
 // A drawing never changes; `data-face` and `data-phase` on it choose the
@@ -16,7 +16,8 @@ import { yovuz } from "./mascots/yovuz.js";
 
 const SIZE = 240;
 const DRAWINGS = Object.freeze({ joker: doira });
-/** Mehribon chooses her poses by the talk itself, not by a style sheet: whoever paints the talk tells her of it. */
+/** The living figures choose what they do by the talk itself, not by a style sheet: whoever paints the talk tells them of it. */
+const FIGURES = Object.freeze({ kind: mehribon, strict: yovuz });
 const living = new WeakMap();
 /** Eyes close for a moment, never in a steady rhythm. */
 const BLINK_MS = 130;
@@ -31,12 +32,11 @@ const sheet = (...parts) => s("svg", { viewBox: `0 0 ${SIZE} ${SIZE}` }, parts);
  */
 export function tutorFace(mode, face) {
   const teacher = (...parts) => h("span", { class: `teacher ${mode}`, "data-face": face, "data-phase": "idle", "aria-hidden": "true" }, parts);
-  if (mode === "strict") return teacher(h("span", { class: "pose" }, yovuz()));
-  if (mode === "kind") {
-    const she = mehribon();
-    const face = teacher(h("span", { class: "pose" }, she.node));
-    living.set(face, she);
-    return face;
+  if (FIGURES[mode]) {
+    const figure = FIGURES[mode]();
+    const drawn = teacher(h("span", { class: "pose" }, figure.node));
+    living.set(drawn, figure);
+    return drawn;
   }
   const [ground, ...parts] = DRAWINGS[mode]();
   return teacher(sheet(ground), h("span", { class: "pose" }, sheet(...parts)));
@@ -50,7 +50,7 @@ export const livingOf = (face) => living.get(face) ?? null;
 
 /** Blink from time to time, for as long as the drawing is on the page: between two blinks nothing is computed. */
 export function blinking(face) {
-  if (reducedMotion() || livingOf(face)) return; // she blinks by herself
+  if (reducedMotion() || livingOf(face)) return; // a living figure blinks by itself
   const wait = () => setTimeout(blink, OPEN_MS.least + Math.random() * OPEN_MS.more);
   const blink = () => {
     if (!face.isConnected) return;

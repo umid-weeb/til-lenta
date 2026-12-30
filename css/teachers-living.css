@@ -1,0 +1,34 @@
+/* The living figures, Mehribon and Yovuz (js/views/mascots/livingfigure.js): one
+   canvas on which each is drawn anew for every frame. Under it lies a plain
+   picture, seen before the canvas is ready and where it cannot be had. Both are
+   pages of 1000 by 1000, of which the figure takes the lower part (--high) and
+   the middle (--wide): above and beside it there is room for a head that is
+   thrown back and for hands. */
+.woman { --wide: 880; --high: 930; --above: 7%; }
+.man { --wide: 880; --high: 954; --above: 4.6%; }
+.teacher .living-figure { position: absolute; left: 50%; bottom: 0; height: 100%; aspect-ratio: var(--wide) / var(--high); translate: -50% 0; transform-origin: 50% 100%; }
+.living-figure :is(.still, .living) { position: absolute; inset: auto auto 0 50%; width: calc(100% * 1000 / var(--wide)); max-width: none; height: calc(100% * 1000 / var(--high)); translate: -50% 0; }
+.living-figure .living { opacity: 0; }
+/* Never seen: its pictures are laid on the canvas. Not `display: none`, or some phones stop it. */
+.living-figure .hands-film { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.living-figure.alive .living { opacity: 1; }
+.living-figure.alive .still { opacity: 0; }
+/* They move by themselves: the page does not hop or lean them as it does a drawing. */
+.teacher:is(.kind, .strict)[data-phase] .pose { transform: none; animation: none; }
+.teacher.enters .living-figure { animation: comes-up 720ms var(--ease) both; }
+@keyframes comes-up { from { transform: translateY(46%); opacity: 0; } 55% { opacity: 1; } to { transform: none; } }
+
+/* In a talk near enough to read the face, and far enough to see what the hands do; the coat goes on behind the words. */
+.talk .teacher:is(.kind, .strict) { container-type: size; }
+.talk .teacher .living-figure { height: max(142%, 285px); bottom: auto; top: 0; }
+.talk .living-figure :is(.still, .living) { -webkit-mask-image: linear-gradient(#000 calc(100cqh + 10px + var(--above)), transparent calc(100cqh + 32px + var(--above))); mask-image: linear-gradient(#000 calc(100cqh + 10px + var(--above)), transparent calc(100cqh + 32px + var(--above))); }
+/* On its side the phone has no words under them: they fade out by themselves. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .talk .teacher .living-figure { height: 100%; }
+  .talk .living-figure :is(.still, .living) { -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); }
+}
+/* In the globe head and shoulders, cut off by the glass. */
+.globe .teacher:is(.kind, .strict) { position: absolute; inset: 1.5px; width: auto; height: auto; overflow: hidden; border-radius: 50%; }
+.globe .teacher .living-figure { top: 9%; bottom: auto; height: 188%; }
+/* The light on the glass would lie over the face. */
+:is(.kind-talk, .strict-talk) .globe::after { opacity: 0.4; }

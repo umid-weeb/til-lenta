@@ -1,14 +1,12 @@
-// The net that carries Mehribon's picture: at every knot it is known how far
-// the picture moves there when the head turns (MESH in core/mehribonface.js).
-// Around the head, where nothing turns, the net is wide.
-
-import { FRAME, MESH } from "../core/mehribonface.js";
+// The net that carries the picture of a living figure: at every knot it is known
+// how far the picture moves there when the head turns (MESH in core/mehribonface.js
+// and core/yovuzface.js). Around the head, where nothing turns, the net is wide.
 
 /** Numbers at a knot: its place, then the way for yaw, pitch and roll, to the one side and the other, x and y each. */
 export const PER_KNOT = 14;
 const WAYS = PER_KNOT - 2;
 const WIDE_STEP = 60;
-/** Beyond the picture as well: it is carried to where her head goes when her hands move (lib/livingpaint.js), and no gap may open at the edges. */
+/** Beyond the picture as well: it is carried to where the head goes when the hands move (lib/livingpaint.js), and no gap may open at the edges. */
 const BEYOND = 140;
 
 const bytesOf = (base64) => Int8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
@@ -17,11 +15,14 @@ function wide(from, to) {
   const count = Math.max(1, Math.ceil((to - from) / WIDE_STEP));
   return Array.from({ length: count + 1 }, (_, at) => from + ((to - from) * at) / count);
 }
-const inner = (from, count) => Array.from({ length: count }, (_, at) => from + at * MESH.step);
+const inner = (from, count, step) => Array.from({ length: count }, (_, at) => from + at * step);
 
-/** @returns {{ knots: Float32Array, order: Uint16Array }} two triangles for every opening of the net */
-export function faceMesh() {
-  const fine = { x: inner(MESH.x, MESH.columns).filter((x) => x < FRAME.width), y: inner(MESH.y, MESH.rows) };
+/**
+ * @param {import("./livingpaint.js").Look} look
+ * @returns {{ knots: Float32Array, order: Uint16Array }} two triangles for every opening of the net
+ */
+export function faceMesh({ FRAME, MESH }) {
+  const fine = { x: inner(MESH.x, MESH.columns, MESH.step).filter((x) => x < FRAME.width), y: inner(MESH.y, MESH.rows, MESH.step) };
   const xs = [...wide(-BEYOND, fine.x[0]).slice(0, -1), ...fine.x, ...wide(fine.x.at(-1), FRAME.width + BEYOND).slice(1)];
   const ys = [...wide(-BEYOND, MESH.y).slice(0, -1), ...fine.y, ...wide(fine.y.at(-1), FRAME.height + BEYOND).slice(1)];
   const moves = bytesOf(MESH.moves);

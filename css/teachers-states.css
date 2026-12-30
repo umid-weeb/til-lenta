@@ -1,6 +1,5 @@
-/* The states of a turn for the drawn teacher (Yovuz has his own in
-   teachers-yovuz.css, Mehribon hers in js/core/acting.js): listening leans
-   towards the learner with wide eyes, thinking looks up and aside, reacting is
+/* The states of a turn for the drawn teacher (what the living figures do then is
+   told by js/core/acting.js): listening leans towards the learner with wide eyes, thinking looks up and aside, reacting is
    one movement chosen by the face, speaking moves with the voice, and at rest
    the eyes go down to the microphone: your turn. Each is a different pose too,
    so that it still reads when nothing is allowed to move. */

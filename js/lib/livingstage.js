@@ -1,12 +1,12 @@
-// One canvas on which Mehribon is drawn (lib/livingpaint.js), as often as her
-// face changes. A phone without WebGL, or one that takes it back, gets null or a
+// One canvas on which a living figure is drawn (lib/livingpaint.js), as often as
+// the face changes. A phone without WebGL, or one that takes it back, gets null or a
 // call of `onLost`: the still picture is seen then.
 
 import { PER_KNOT, faceMesh } from "./facemesh.js";
-import { FRAGMENT, VERTEX, uniformsOf } from "./livingpaint.js";
+import { programsFor, uniformsOf } from "./livingpaint.js";
 
-/** The pictures the program reads: the whole of her, and the sheets with the parts of her face. */
-export const PICTURES = Object.freeze(["still", "brows", "lower", "eyes"]);
+/** The pictures the program reads: the whole figure, the sheets with the parts of the face, and what anger does to the colours. */
+export const picturesOf = ({ LAYERS, FLUSH }) => ["still", ...Object.keys(LAYERS), ...(FLUSH ? ["flush"] : [])];
 /** The numbers of a knot by name, in their order (lib/facemesh.js). */
 const ATTRIBUTES = Object.freeze({ place: 2, yawed: 4, pitched: 4, rolled: 4 });
 const OPTIONS = Object.freeze({ alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
@@ -19,11 +19,10 @@ function compiled(gl, type, source) {
 }
 
 /** @returns {WebGLProgram | null} null where the program cannot be built */
-function built(gl, canShowHands) {
+function built(gl, { vertex, fragment }) {
   const program = gl.createProgram();
-  const withHands = canShowHands ? "#define HANDS\n" : "";
-  gl.attachShader(program, compiled(gl, gl.VERTEX_SHADER, withHands + VERTEX));
-  gl.attachShader(program, compiled(gl, gl.FRAGMENT_SHADER, withHands + FRAGMENT));
+  gl.attachShader(program, compiled(gl, gl.VERTEX_SHADER, vertex));
+  gl.attachShader(program, compiled(gl, gl.FRAGMENT_SHADER, fragment));
   for (const [index, name] of Object.keys(ATTRIBUTES).entries()) gl.bindAttribLocation(program, index, name);
   gl.linkProgram(program);
   return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
@@ -39,8 +38,8 @@ function setter(gl, program) {
 }
 
 /** Puts the net on the chip. @returns {number} how many corners its triangles have */
-function layMesh(gl) {
-  const { knots, order } = faceMesh();
+function layMesh(gl, look) {
+  const { knots, order } = faceMesh(look);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, knots, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
@@ -70,7 +69,7 @@ function hang(gl, program, unit, name, image) {
   gl.uniform1i(gl.getUniformLocation(program, name), unit);
 }
 
-/** The place for the film of her hands: black until the first picture of one comes. @returns {(video: HTMLVideoElement) => void} puts the picture there that the film is at */
+/** The place for the film of the hands: black until the first picture of one comes. @returns {(video: HTMLVideoElement) => void} puts the picture there that the film is at */
 function screenFor(gl, program, unit) {
   gl.activeTexture(gl.TEXTURE0 + unit);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -83,22 +82,24 @@ function screenFor(gl, program, unit) {
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {Record<string, HTMLImageElement>} images  one for each of PICTURES
+ * @param {{ look: import("./livingpaint.js").Look, sheet: import("./livingpaint.js").Sheet | null }} figure
+ * @param {Record<string, HTMLImageElement>} images  one for each of picturesOf(look)
  * @param {() => void} onLost  the phone has taken the graphics back
  * @returns {{ canShowHands: boolean, show: (video: HTMLVideoElement) => void, draw: (face: import("../core/liveliness.js").Face, hands?: number) => void, close: () => void } | null}
  *   show: the film has gone on; draw: `hands`, how much of the film is seen
  */
-export function livingStage(canvas, images, onLost) {
+export function livingStage(canvas, { look, sheet }, images, onLost) {
   const gl = canvas.getContext("webgl", OPTIONS);
   if (!gl || gl.isContextLost()) return null;
-  const canHold = PICTURES.every((name) => Math.max(images[name].naturalWidth, images[name].naturalHeight) <= gl.getParameter(gl.MAX_TEXTURE_SIZE));
-  const canShowHands = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) > 0;
-  const program = canHold ? built(gl, canShowHands) : null;
+  const pictures = picturesOf(look);
+  const canHold = pictures.every((name) => Math.max(images[name].naturalWidth, images[name].naturalHeight) <= gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  const canShowHands = sheet !== null && gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) > 0;
+  const program = canHold ? built(gl, programsFor(look, canShowHands ? sheet : null)) : null;
   if (!program) return null;
   gl.useProgram(program);
-  const corners = layMesh(gl);
-  for (const [unit, name] of PICTURES.entries()) hang(gl, program, unit, name, images[name]);
-  const show = screenFor(gl, program, PICTURES.length); // the last one: its place stays the one that is written to
+  const corners = layMesh(gl, look);
+  for (const [unit, name] of pictures.entries()) hang(gl, program, unit, name, images[name]);
+  const show = screenFor(gl, program, pictures.length); // the last one: its place stays the one that is written to
   gl.clearColor(0, 0, 0, 0);
   const set = setter(gl, program);
   canvas.addEventListener("webglcontextlost", onLost, { once: true });
@@ -109,7 +110,7 @@ export function livingStage(canvas, images, onLost) {
     draw(face, hands = 0) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      for (const [name, values] of Object.entries(uniformsOf(face, hands))) set(name, values);
+      for (const [name, values] of Object.entries(uniformsOf(look, face, hands))) set(name, values);
       gl.drawElements(gl.TRIANGLES, corners, gl.UNSIGNED_SHORT, 0);
     },
     close() {

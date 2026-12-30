@@ -1,26 +1,27 @@
-// How Mehribon moves from one moment to the next. A feeling (core/emotions.js)
+// How a living face moves from one moment to the next. A feeling (core/feeling.js)
 // says how the face is held; here it is given a body: the eyes arrive first,
 // then the brows and the lips, the head last; they never stand quite still,
 // they stay with whoever is looked at while the head turns, and they blink.
 // Numbers in, numbers out; lib/livingstage.js draws them.
 
-import { EMOTIONS } from "./emotions.js";
 import { TRACKS, TRACK_FPS } from "./headtracks.js";
 
 const TURN = Math.PI * 2;
 /** How quickly each part goes where it is wanted, and whether it swings a little beyond (less than 1). */
 const PACE = Object.freeze({
   x: [62, 1], y: [62, 1], open: [30, 1], round: [22, 1], smile: [11, 0.95], smirk: [9, 1], lift: [14, 0.92], knit: [11, 1], skew: [10, 1], lids: [20, 1], wink: [26, 1],
-  yaw: [7.5, 0.82], pitch: [8.5, 0.8], roll: [6, 0.84], lean: [3.6, 0.9], tilt: [4.4, 0.88], near: [4, 0.95], sink: [5.5, 0.9],
+  yaw: [7.5, 0.82], pitch: [8.5, 0.8], roll: [6, 0.84], lean: [3.6, 0.9], tilt: [4.4, 0.88], near: [4, 0.95], sink: [5.5, 0.9], heat: [1.7, 1],
 });
 const PARTS = Object.freeze(Object.keys(PACE));
-/** How far she may go: less than the drawn positions allow. Beyond it she no longer looks like herself, but like a mask. */
+/** How far a face may go, unless a figure says otherwise: less than the drawn positions allow. Beyond it nobody looks like themself any more, but like a mask. */
 const BOUNDS = Object.freeze({
   smile: [-0.85, 0.82], smirk: [-0.5, 0.5], open: [0, 1.05], round: [0, 1], lift: [-0.78, 0.58], knit: [0, 0.85], skew: [-0.45, 0.45], lids: [-0.42, 1], wink: [0, 2],
-  x: [-13, 13], y: [-12, 12], yaw: [-10, 10], pitch: [-8, 7.5], roll: [-9, 9], lean: [-14, 14], tilt: [-2.2, 2.2], near: [-1, 2], sink: [-10, 10],
+  x: [-13, 13], y: [-12, 12], yaw: [-10, 10], pitch: [-8, 7.5], roll: [-9, 9], lean: [-14, 14], tilt: [-2.2, 2.2], near: [-1, 2], sink: [-13, 13], heat: [0, 1],
 });
 const SIDED = Object.freeze(["yaw", "roll", "x", "skew", "smirk", "lean"]);
 const LONGEST_STEP_MS = 12;
+/** Nobody's head moves alone: for every degree of it the shoulders tilt so many degrees, and go so many pixels to the side and down. */
+const FOLLOWS = Object.freeze({ tilt: 0.21, lean: 0.55, sink: -0.35 });
 
 /** The lids close faster than they open. */
 const CLOSING_MS = 80;
@@ -43,8 +44,6 @@ const LAUGH_HZ = 4.7;
 const LAUGH_MS = 1_500;
 const CATCHES_BREATH_MS = 520;
 const BREATH = Object.freeze({ awake: { ms: 3_700, px: 3.4 }, asleep: { ms: 5_600, px: 5.5 } });
-/** Nobody's head moves alone: for every degree of it the shoulders tilt so many degrees, and go so many pixels to the side and down. */
-const FOLLOWS = Object.freeze({ tilt: 0.21, lean: 0.55, sink: -0.35 });
 const ASLEEP = Object.freeze({ smile: 0.1, pitch: -5, roll: 5, sink: 5 });
 /** How much of a feeling is left once it has faded. */
 const TRACE = 0.4;
@@ -57,12 +56,13 @@ const STRESS = Object.freeze({ least: 620, over: 0.17, lasts: 380 });
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const smooth = (part) => { const p = clamp(part, 0, 1); return p * p * (3 - 2 * p); };
 const eased = (value, goal, ms, slowness) => goal + (value - goal) * Math.exp(-ms / slowness);
-/** The body of whoever holds the head so. Its springs are slower than those of the head: it comes after. */
-const withShoulders = (face) => ({ ...face, tilt: (face.roll ?? 0) * FOLLOWS.tilt, lean: (face.lean ?? 0) + (face.yaw ?? 0) * FOLLOWS.lean, sink: (face.sink ?? 0) + (face.pitch ?? 0) * FOLLOWS.sink });
 /** Waves that never fall into one rhythm. */
 const wander = (now, ms, phase) => (Math.sin((now / ms) * TURN + phase) + 0.6 * Math.sin((now / (ms * 0.618)) * TURN + phase * 2.3) + 0.3 * Math.sin((now / (ms * 0.27)) * TURN + phase * 5.1)) / 1.9;
 /** A movement grows, stays and goes: 0 before and after, 1 in its middle. */
 export const swell = (part) => (part <= 0 || part >= 1 ? 0 : smooth(part / 0.38) * (1 - smooth((part - 0.55) / 0.45)));
+
+/** The body of whoever holds the head so. Its springs are slower than those of the head: it comes after. */
+const withShoulders = (face) => ({ ...face, tilt: (face.roll ?? 0) * FOLLOWS.tilt, lean: (face.lean ?? 0) + (face.yaw ?? 0) * FOLLOWS.lean, sink: (face.sink ?? 0) + (face.pitch ?? 0) * FOLLOWS.sink });
 
 /** How far the lids are down, so many milliseconds after a blink began. */
 export function lidsAt(ms) {
@@ -90,7 +90,7 @@ function plus(face, more, share = 1) {
 }
 
 /** A spring for every part: it is pulled to its place and has a weight, so nothing starts or stops at once. */
-function createSprings() {
+function createSprings(bounds) {
   const at = Object.fromEntries(PARTS.map((part) => [part, 0]));
   const speed = Object.fromEntries(PARTS.map((part) => [part, 0]));
   function pull(part, goal, seconds) {
@@ -100,7 +100,7 @@ function createSprings() {
   }
   return (goals, ms) => {
     const steps = Math.max(1, Math.ceil(ms / LONGEST_STEP_MS));
-    for (let step = 0; step < steps; step += 1) for (const part of PARTS) pull(part, clamp(goals[part] ?? 0, ...BOUNDS[part]), ms / steps / 1000);
+    for (let step = 0; step < steps; step += 1) for (const part of PARTS) pull(part, clamp(goals[part] ?? 0, ...bounds[part]), ms / steps / 1000);
     return { ...at };
   };
 }
@@ -164,12 +164,15 @@ function createSpeaking(random) {
 
 /**
  * @typedef {{ open: number, round: number, wide: number }} Shape  the mouth a sound asks for, each 0 to 1 (core/mouthshape.js)
- * @typedef {Record<string, number>} Face  the numbers that core/emotions.js explains, and `breath` in pixels
+ * @typedef {Record<string, number>} Face  the numbers that core/feeling.js explains, and `breath` in pixels
+ * @typedef {{ feelings: Record<string, object>, bounds?: Record<string, [number, number]> }} Nature  what a figure can feel ("calm" among them), and how far each part of its face may go where that differs from others
+ * @param {Nature} nature
  * @param {{ random?: () => number }} [chance]
  */
-export function createBody({ random = Math.random } = {}) {
+export function createBody({ feelings, bounds }, { random = Math.random } = {}) {
+  const limits = { ...BOUNDS, ...bounds };
   const phases = Array.from({ length: 8 }, () => random() * TURN);
-  const springs = createSprings();
+  const springs = createSprings(limits);
   const gaze = createGaze(random);
   const blinks = createBlinks(random);
   const speaking = createSpeaking(random);
@@ -183,8 +186,8 @@ export function createBody({ random = Math.random } = {}) {
   function become(next) {
     if (next === name) return;
     name = next;
-    mood = { began: now, side: EMOTIONS[next].isSided && random() < 0.5 ? -1 : 1, strength: 0.88 + random() * 0.24, pace: 0.9 + random() * 0.22 };
-    if (EMOTIONS[next].blinks > 0 && random() < 0.6) blinks.soon(now);
+    mood = { began: now, side: feelings[next].isSided && random() < 0.5 ? -1 : 1, strength: 0.88 + random() * 0.24, pace: 0.9 + random() * 0.22 };
+    if (feelings[next].blinks > 0 && random() < 0.6) blinks.soon(now);
   }
 
   /** How the feeling is held now, with what it does at this moment. */
@@ -256,7 +259,7 @@ export function createBody({ random = Math.random } = {}) {
   }
 
   return {
-    /** What she feels from now on. @param {string} next  a name of EMOTIONS */
+    /** What is felt from now on. @param {string} next  a name among the feelings */
     become,
     /**
      * @param {number} ms  since the last step
@@ -269,16 +272,31 @@ export function createBody({ random = Math.random } = {}) {
         depth = eased(depth, 1, ms, SETTLES.breath);
         return { ...springs(withShoulders(ASLEEP), ms), lids: 1, open: 0, breath: breathing(BREATH.asleep) };
       }
-      const { goals, blink } = awake(EMOTIONS[name], voice, heard, ms);
+      const { goals, blink } = awake(feelings[name], voice, heard, ms);
       const face = springs(goals, ms);
-      return { ...face, lids: clamp(face.lids + (1 - face.lids) * blink, ...BOUNDS.lids), wink: clamp(face.wink, ...BOUNDS.wink), breath: breathing(BREATH.awake) };
+      return { ...face, lids: clamp(face.lids + (1 - face.lids) * blink, ...limits.lids), wink: clamp(face.wink, ...limits.wink), breath: breathing(BREATH.awake) };
     },
   };
 }
 
-/** A feeling at its height, without any movement: for those who asked their device for stillness. @returns {Face} */
-export function stillFace(name) {
-  const face = withShoulders(EMOTIONS[name].face);
-  const held = Object.fromEntries(PARTS.map((part) => [part, clamp(face[part] ?? 0, ...BOUNDS[part])]));
+/**
+ * A feeling at its height, without any movement: for those who asked their device for stillness.
+ * @param {Nature} nature
+ * @param {string} name
+ * @returns {Face}
+ */
+export function stillFace({ feelings, bounds }, name) {
+  const limits = { ...BOUNDS, ...bounds };
+  const face = withShoulders(feelings[name].face);
+  const held = Object.fromEntries(PARTS.map((part) => [part, clamp(face[part] ?? 0, ...limits[part])]));
   return { ...held, breath: 0 };
+}
+
+/**
+ * Somebody who sleeps, without any movement.
+ * @param {Nature} nature
+ * @returns {Face}
+ */
+export function sleepingFace(nature) {
+  return { ...stillFace(nature, "calm"), ...withShoulders(ASLEEP), lids: 1, open: 0 };
 }

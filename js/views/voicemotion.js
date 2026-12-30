@@ -12,23 +12,20 @@ import { livingOf } from "./tutorface.js";
 const LONGEST_FRAME_MS = 100;
 const RING_SWELL = 0.16;
 const LIFT_PX = 7;
-/** A man who hopped as high as a teapot would look like a puppet. */
-const MAN_LIFT_PX = 2;
 /** A mouth drawn in fewer steps looks the same and costs half. */
 const MOUTH_STEP = 0.08;
 
-/** The parts that speak: the lips, and Yovuz's whole head, which nods with them. */
+/** The parts of a drawing that speak: its lips. */
 function mouthOf(face) {
-  const lips = face.querySelectorAll(".mouth .open, .mouth .laugh, .skull");
+  const lips = face.querySelectorAll(".mouth .open, .mouth .laugh");
   const pose = face.querySelector(".pose");
-  const lift = face.classList.contains("strict") ? MAN_LIFT_PX : LIFT_PX;
   let shown = 0;
   return (value) => {
     const step = Math.round(value / MOUTH_STEP) * MOUTH_STEP;
     if (step === shown) return;
     shown = step;
     for (const lip of lips) lip.style.setProperty("--say", step.toFixed(2));
-    pose.style.translate = step === 0 ? "" : `0 ${(-step * lift).toFixed(1)}px`;
+    pose.style.translate = step === 0 ? "" : `0 ${(-step * LIFT_PX).toFixed(1)}px`;
   };
 }
 
