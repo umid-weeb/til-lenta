@@ -32,6 +32,9 @@ const told = (name, at) => {
   return `((${share} - black) / max(white - black, 0.01) * 2.0 - 1.0) * ${float(SHEET.reach[name])} * seen`;
 };
 
+/** From the lower edge, which stays where it is, up to here the tilt of the shoulders grows; the head is 1 up. */
+const SHOULDERS = 0.5;
+
 export const VERTEX = `
 attribute vec2 place;
 attribute vec4 yawed;
@@ -39,6 +42,7 @@ attribute vec4 pitched;
 attribute vec4 rolled;
 uniform vec3 turn;   /* yaw, pitch and roll, 1 being the farthest that was drawn */
 uniform vec4 body;   /* near, lean, sink, breath */
+uniform float tilt;  /* of the shoulders and all above them */
 varying vec2 at;     /* on the picture at rest, which carries the living head */
 #ifdef HANDS
 ${FILM}
@@ -59,6 +63,13 @@ vec2 carried(vec2 from) {
 }
 #endif
 
+/* How much of the tilt there is at a height, and all of it that lies below: so the head is turned by it and not bent. */
+vec2 tilted(float up) {
+  float part = clamp(up / ${float(SHOULDERS)}, 0.0, 1.0);
+  float below = ${float(SHOULDERS)} * part * part * part * (1.0 - 0.5 * part) + max(up - ${float(SHOULDERS)}, 0.0);
+  return vec2(part * part * (3.0 - 2.0 * part), below);
+}
+
 vec2 way(vec4 both, float share) { return both.xy * max(-share, 0.0) + both.zw * max(share, 0.0); }
 
 void main() {
@@ -73,8 +84,9 @@ void main() {
   float up = (frame.y - here.y) / ${float(FRAME.reach)};
   float scale = 1.0 + ${float(ZOOM)} * body.x;
   float chest = 1.0 + 0.0016 * body.w * (1.0 - smoothstep(0.3, 0.75, up));
-  float x = frame.x * 0.5 + (here.x - frame.x * 0.5) * scale * chest + body.y * up * up;
-  float y = frame.y + (here.y - frame.y) * scale - body.w * smoothstep(0.0, 0.55, up) + body.z * (0.35 + 0.65 * up);
+  vec2 turned = tilt * tilted(up);
+  float x = frame.x * 0.5 + (here.x - frame.x * 0.5) * scale * chest + body.y * up * up - turned.y * ${float(FRAME.reach)};
+  float y = frame.y + (here.y - frame.y) * scale - body.w * smoothstep(0.0, 0.55, up) + body.z * (0.35 + 0.65 * up) - (here.x - frame.x * 0.5) * turned.x;
   gl_Position = vec4(x / frame.x * 2.0 - 1.0, 1.0 - y / frame.y * 2.0, 0.0, 1.0);
 }`;
 
@@ -181,7 +193,7 @@ function placeAmong(positions, value) {
  * @returns {Record<string, number[]>}
  */
 export function uniformsOf(face, hands = 0) {
-  const values = { turn: Object.entries(TURNS).map(([part, most]) => face[part] / most), body: [face.near, face.lean, face.sink, face.breath], hands: [hands] };
+  const values = { turn: Object.entries(TURNS).map(([part, most]) => face[part] / most), body: [face.near, face.lean, face.sink, face.breath], tilt: [(face.tilt * Math.PI) / 180], hands: [hands] };
   for (const [kind, { axes, uneven }] of Object.entries(LAYERS)) {
     const side = (index) => [0, 1, 2].map((axis) => {
       if (!axes[axis]) return 0;
