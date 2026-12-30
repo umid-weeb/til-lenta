@@ -6,6 +6,7 @@ import { bucketOf } from "./core/decks.js";
 import { LIVE_BUCKET, cardAfter, cardIdOf, isLiveCard } from "./core/live.js";
 import { MISS_TRACK } from "./core/merge.js";
 import { RESULT } from "./core/session.js";
+import { SAY_BUCKET, cardAfterSaid, sayCardId } from "./core/say.js";
 import { graduate, markKnown, review } from "./core/srs.js";
 import { patchDay, saveCard, saveTrack, space } from "./store.js";
 
@@ -90,15 +91,23 @@ export function addPhrases(ids) {
 
 /**
  * Mark a lesson, dialogue, song or night replay as done today.
- * @param track    "g" | "d" | "m" | "nt" | "gd" | "sb" (the sentence drill)
+ * @param track    "g" | "d" | "m" | "nt" | "gd" | "sb" (the sentence drill) | "sy" (the sentences said aloud)
  * @param key      item number within the track
  * @param dayField counter of the day entry to set
+ * @param deck     the course it belongs to, when another one may have been chosen meanwhile
  */
-export function finishActivity(track, key, dayField) {
-  const deck = currentDeck();
-  const day = currentDay();
+export function finishActivity(track, key, dayField, deck = currentDeck()) {
+  const day = currentDay(new Date(), deck);
   if (space(deck.id).tracks[track]?.[key] === undefined) saveTrack(deck.id, track, String(key), day.today);
   if (!day.entry[dayField]) patchDay(deck.id, day.today, { [dayField]: 1, x: (day.entry.x ?? 0) + XP_PER_ACTIVITY });
+  refreshStatus();
+}
+
+/** A lesson was said aloud, every sentence of it once: its card says when it comes back. @param {{ n: number, passed: boolean }} said */
+export function noteSaid({ n, passed }, deck = currentDeck()) {
+  const cardId = sayCardId(n);
+  const next = cardAfterSaid(space(deck.id).cards[cardId], passed, currentDay(new Date(), deck).today, nowSeconds());
+  if (next) saveCard(deck.id, SAY_BUCKET, cardId, next);
   refreshStatus();
 }
 

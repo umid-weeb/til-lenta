@@ -5,7 +5,7 @@ import { chooseCourse, isCourseSure, signedIn } from "../account.js";
 import { ApiError } from "../api.js";
 import { courseNow, readCourse } from "../app.js";
 import { COURSES, courseById } from "../core/courses.js";
-import { isLiveCard } from "../core/live.js";
+import { countWords } from "../core/extracards.js";
 import { h, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { openSheet } from "../lib/sheet.js";
@@ -87,7 +87,7 @@ export function ownCourse() {
 }
 
 function progressIn(id) {
-  const words = Object.keys(space(id).cards).filter((cardId) => !isLiveCard(cardId)).length;
+  const words = countWords(space(id).cards);
   return words > 0 ? `${words} so'z` : "Yangi";
 }
 

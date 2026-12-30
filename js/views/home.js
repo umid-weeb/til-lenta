@@ -11,7 +11,7 @@ import { mineToday, saveMine } from "../mining.js";
 import { space } from "../store.js";
 import { balance } from "../wallet.js";
 import { courseChip } from "./coursepicker.js";
-import { rewardRow, startOf, taskGrid } from "./homegrid.js";
+import { rewardRow, sayingRow, startOf, taskGrid } from "./homegrid.js";
 import { mineScene } from "./minescene.js";
 import { redPathLine } from "./redpath.js";
 import { webAppAlerts, webAppOffers } from "./webapp.js";
@@ -23,7 +23,7 @@ const SECONDS_PER_REVIEW = 13;
 const SECONDS_PER_NEW_WORD = 65;
 const SECONDS_PER_MINUTE = 60;
 /** How long the other tasks take, as their tiles say. */
-const TASK_MINUTES = Object.freeze({ [TASK.grammar]: 5, [TASK.dialog]: 3, [TASK.build]: 3, [TASK.night]: 2 });
+const TASK_MINUTES = Object.freeze({ [TASK.grammar]: 5, [TASK.say]: 3, [TASK.dialog]: 3, [TASK.build]: 3, [TASK.night]: 2 });
 
 function minutesFor(day, left) {
   const words = (day.due.length * SECONDS_PER_REVIEW + day.newLeft * SECONDS_PER_NEW_WORD) / SECONDS_PER_MINUTE;
@@ -158,6 +158,7 @@ export function renderHome(view) {
     taskGrid(day),
     startButton(day, today),
     notice(day),
+    sayingRow(day),
     rewardRow(day),
     // Offers come after the day's tasks: they must not stand between the learner and the start.
     appOffer(view),

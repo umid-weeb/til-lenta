@@ -59,6 +59,7 @@ export function buildDay(deck, saved, pace, now = new Date()) {
     masteredCount: learned.filter((word) => isMastered(cards[word.id])).length,
     daysLeft: forecastDays(Math.max(0, unseen.length - Math.max(0, quota - newDone)), level + 1, pace),
     tracks,
+    cards,
   };
 }
 

@@ -1,6 +1,6 @@
 // The day's activities as a grid of tiles: a picture, a name, one short line.
 
-import { course, hasCourse } from "../app.js";
+import { course, hasCourse, todayTasks } from "../app.js";
 import { nextInTrack } from "../core/day.js";
 import { BUILD_FROM_WORDS, TASK } from "../core/dayplan.js";
 import { h, toast } from "../lib/dom.js";
@@ -9,6 +9,7 @@ import { openDialog } from "./dialog.js";
 import { openSentenceDrill } from "./drill.js";
 import { openMedia, openNight } from "./extras.js";
 import { openLesson } from "./grammar.js";
+import { openSay, sayRow } from "./say.js";
 import { startRound } from "./study.js";
 
 const picture = (name) => h("img", { class: "pic", src: `img/${name}.svg`, alt: "" });
@@ -70,6 +71,13 @@ function courseTiles(day) {
   ];
 }
 
+/** "Tez ayt", while the course has sentences for it. @param day  result of currentDay */
+export function sayingRow(day) {
+  if (!hasCourse() || course().say.length === 0) return null;
+  const task = todayTasks(day).find(({ id }) => id === TASK.say);
+  return sayRow({ day, isDone: task?.isDone ?? true });
+}
+
 /** @param day  result of currentDay */
 export function taskGrid(day) {
   const night = tile({ image: "task-night", name: "Tungi takror", detail: "Bugun 21:00 da", isDone: Boolean(day.entry.nt), onclick: openNight });
@@ -97,6 +105,7 @@ export function startOf(id, day) {
     [TASK.review]: { label: "Boshlash: takror", run: () => startRound("review") },
     [TASK.learn]: { label: "Boshlash: yangi so'zlar", run: () => startRound("learn") },
     [TASK.grammar]: { label: "Boshlash: grammatika", run: () => openLesson(next(course().grammar, "g")) },
+    [TASK.say]: { label: "Boshlash: tez ayt", run: openSay },
     [TASK.dialog]: { label: "Boshlash: dialog", run: () => openDialog(next(course().dialogs, "d")) },
     [TASK.build]: { label: "Boshlash: gap yig'ish", run: openSentenceDrill },
     [TASK.night]: { label: "Boshlash: tungi takror", run: openNight },

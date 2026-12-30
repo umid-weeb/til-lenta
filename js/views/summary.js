@@ -13,7 +13,7 @@ import { gemPicture } from "./topbar.js";
 import { goToTutor } from "./tutor.js";
 
 const PERCENT = 100;
-const TASK_NAMES = Object.freeze({ [TASK.grammar]: "grammatika", [TASK.dialog]: "dialog", [TASK.build]: "gap yig'ish", [TASK.night]: "tungi takror" });
+const TASK_NAMES = Object.freeze({ [TASK.grammar]: "grammatika", [TASK.say]: "tez ayt", [TASK.dialog]: "dialog", [TASK.build]: "gap yig'ish", [TASK.night]: "tungi takror" });
 
 function stat(value, label) {
   return h("div", { class: "stat" }, h("span", { class: "num" }, String(value)), h("span", null, label));
