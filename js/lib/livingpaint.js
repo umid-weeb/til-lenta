@@ -1,124 +1,195 @@
-// The program that bends a pose while it is drawn: the lids come down, the jaw
-// drops, the head turns, the shoulders rise, a hand waves. Every pixel is one of
-// the picture's own, only taken from a little further on; the one colour that is
-// added is the dark between lips that open.
+// The program that draws Mehribon: the still picture, her brows, her mouth and
+// her eyes laid over it, each mixed from the positions nearest to the one that
+// is wanted, and the whole carried by a net that turns the head and lets her
+// breathe. The parts are laid on first and turned with the picture, so the lips
+// stay lips however she holds her head. The same sums, for films:
+// tools/jonli_yuz/puppet.py and reel.py.
 //
-// All places are in the pixels of the frame (FRAME in core/mehribonposes.js),
-// from its top left corner.
+// While her hands move, a film of her body (SHEET in core/handfilms.js) is seen
+// instead of the still one, and the living head is carried to where the head is
+// in the film. The film itself says where that is, in grey squares beside the
+// picture: so the two are never a frame apart.
+//
+// All places are in the pixels of the picture (FRAME in core/mehribonface.js).
+
+import { SHEET } from "../core/handfilms.js";
+import { EYES, FRAME, LAYERS, SOFT, TURNS, ZOOM } from "../core/mehribonface.js";
+
+const float = (value) => (Number.isInteger(value) ? `${value}.0` : String(value));
+const vec = (...values) => `vec${values.length}(${values.map(float).join(", ")})`;
+
+/** What both programs know about the film. An older chip cannot look at a picture before it knows the places of the corners: it is given the programs without `HANDS`. */
+const FILM = `
+uniform highp sampler2D film;
+const vec2 SHEET = ${vec(SHEET.width, SHEET.height)};
+varying float seen;  /* 0 the picture at rest is seen, 1 the film */
+varying vec2 on;     /* the place on the film */`;
+
+/** Three numbers out of the grey squares: the first two squares are black and white, whatever has become of them on the way. */
+const told = (name, at) => {
+  const squares = Array.from({ length: SHEET.perNumber }, (_, third) => `grey(${float(2 + at * SHEET.perNumber + third)})`);
+  const share = `(${squares.join(" + ")}) / ${float(SHEET.perNumber)}`;
+  return `((${share} - black) / max(white - black, 0.01) * 2.0 - 1.0) * ${float(SHEET.reach[name])} * seen`;
+};
 
 export const VERTEX = `
-attribute vec2 corner;
-uniform vec2 frame;
-varying vec2 at;
+attribute vec2 place;
+attribute vec4 yawed;
+attribute vec4 pitched;
+attribute vec4 rolled;
+uniform vec3 turn;   /* yaw, pitch and roll, 1 being the farthest that was drawn */
+uniform vec4 body;   /* near, lean, sink, breath */
+varying vec2 at;     /* on the picture at rest, which carries the living head */
+#ifdef HANDS
+${FILM}
+uniform float hands; /* how much of the film is wanted */
+
+float grey(float square) { return texture2D(film, vec2(${float(SHEET.part)} + (square + 0.5) * ${float(SHEET.square)}, ${float(SHEET.part + SHEET.square / 2)}) / SHEET).r; }
+
+/* Where a point of the picture at rest has gone with her head. */
+vec2 carried(vec2 from) {
+  float black = grey(0.0);
+  float white = grey(1.0);
+  seen = hands * step(0.5, white - black); /* a film that shows nothing yet is as good as none */
+  if (seen <= 0.0) return from;
+  vec2 gone = vec2(${told("across", 0)}, ${told("down", 1)});
+  float turned = radians(${told("turn", 2)});
+  vec2 q = from - ${vec(...SHEET.pivot)};
+  return ${vec(...SHEET.pivot)} + gone + vec2(q.x * cos(turned) - q.y * sin(turned), q.x * sin(turned) + q.y * cos(turned));
+}
+#endif
+
+vec2 way(vec4 both, float share) { return both.xy * max(-share, 0.0) + both.zw * max(share, 0.0); }
+
 void main() {
-  at = vec2(corner.x * 0.5 + 0.5, 0.5 - corner.y * 0.5) * frame;
-  gl_Position = vec4(corner, 0.0, 1.0);
+  vec2 moved = way(yawed, turn.x) + way(pitched, turn.y) + way(rolled, turn.z);
+  vec2 here = place;
+#ifdef HANDS
+  here = carried(place);
+  on = here + moved;
+#endif
+  at = place + moved;
+  vec2 frame = ${vec(FRAME.width, FRAME.height)};
+  float up = (frame.y - here.y) / ${float(FRAME.reach)};
+  float scale = 1.0 + ${float(ZOOM)} * body.x;
+  float chest = 1.0 + 0.0016 * body.w * (1.0 - smoothstep(0.3, 0.75, up));
+  float x = frame.x * 0.5 + (here.x - frame.x * 0.5) * scale * chest + body.y * up * up;
+  float y = frame.y + (here.y - frame.y) * scale - body.w * smoothstep(0.0, 0.55, up) + body.z * (0.35 + 0.65 * up);
+  gl_Position = vec4(x / frame.x * 2.0 - 1.0, 1.0 - y / frame.y * 2.0, 0.0, 1.0);
 }`;
+
+/** How many positions there are along each of the three axes; the brows have two. */
+const countsOf = ({ axes }) => [0, 1, 2].map((axis) => axes[axis]?.at.length ?? 1);
+const softBox = ([left, right, above, below], [, , width, height]) => `rise(p.x / ${float(left)}) * rise((${float(width)} - p.x) / ${float(right)}) * rise(p.y / ${float(above)}) * rise((${float(height)} - p.y) / ${float(below)})`;
+
+/** One part of the face laid over what is there. */
+function laid(kind) {
+  const { box, across, uneven } = LAYERS[kind];
+  const [x, y, width, height] = box;
+  const counts = countsOf(LAYERS[kind]);
+  const rows = Math.ceil((counts[0] * counts[1] * counts[2]) / across);
+  const share = kind === "eyes" ? "max(oval(at, LEFT_EYE), oval(at, RIGHT_EYE))" : softBox(SOFT[kind], box);
+  return `
+  p = at - ${vec(x, y)};
+  if (p.x > 0.0 && p.y > 0.0 && p.x < ${float(width)} && p.y < ${float(height)}) {
+    vec3 place = mix(${kind}Left, ${kind}Right, rise((at.x - ${float(uneven.middle)}) / ${float(2 * uneven.melt)} + 0.5));
+    vec3 part = mixed(${kind}, ${vec(width, height, across)}, ${vec(width * across, height * rows)}, ${vec(...counts)}, place, p);
+    color.rgb = mix(color.rgb, part * color.a, ${share});
+  }`;
+}
+
+const KINDS = Object.freeze(Object.keys(LAYERS));
 
 export const FRAGMENT = `
 precision highp float;
 varying vec2 at;
-uniform vec2 frame;
+uniform sampler2D still;
+${KINDS.map((kind) => `uniform sampler2D ${kind};\nuniform vec3 ${kind}Left;\nuniform vec3 ${kind}Right;`).join("\n")}
 
-struct Eye { vec2 at; float angle; float half_; float upper; float lower; float lid; float shut; };
-struct Mouth { vec2 at; float angle; float half_; float seam; float lip; float chin; float open; float narrow; };
-struct Hand { vec2 at; vec2 reach; vec2 elbow; float turn; };
-struct Pose { vec2 head; float chin; float tilt; vec2 shift; Eye left; Eye right; Mouth mouth; Hand one; Hand two; float share; };
+const vec2 LEFT_EYE = ${vec(...EYES.left)};
+const vec2 RIGHT_EYE = ${vec(...EYES.right)};
 
-uniform Pose now;
-uniform Pose next;
-uniform sampler2D nowPicture;
-uniform sampler2D nextPicture;
-uniform float breath;
-uniform float lean;
-uniform float drop;
+float rise(float part) { return smoothstep(0.0, 1.0, part); }
 
-const float LASHES = 5.0;
-const vec3 INSIDE = vec3(0.17, 0.045, 0.055);
-
-vec2 turnedBy(vec2 p, float angle) {
-  float c = cos(angle), s = sin(angle);
-  return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+/* The eyes lie on a line that hangs a little: the ovals hang with it. */
+float oval(vec2 from, vec2 eye) {
+  vec2 along = normalize(RIGHT_EYE - LEFT_EYE);
+  vec2 q = from - eye;
+  return rise((1.0 - length(vec2(dot(q, along), dot(q, vec2(-along.y, along.x))) / ${vec(...EYES.reach)})) / 0.32);
 }
 
-/* The skin above the lid stretches, the lashes come down whole, and what was
-   seen of the eye disappears under them. */
-vec2 lidded(vec2 p, Eye eye) {
-  if (eye.shut <= 0.0) return p;
-  vec2 q = turnedBy(p - eye.at, -eye.angle);
-  float x = q.x / (eye.half_ * 1.22);
-  if (abs(x) >= 1.0) return p;
-  float bow = 1.0 - x * x;
-  float upper = eye.upper * bow;
-  float line = mix(upper, (eye.lower + 2.5) * bow, eye.shut);
-  float top = upper - eye.lid;
-  if (q.y <= top || q.y >= line) return p;
-  float from = q.y > line - LASHES ? q.y - (line - upper) : mix(top, upper - LASHES, (q.y - top) / max(0.001, line - LASHES - top));
-  return eye.at + turnedBy(vec2(q.x, from), eye.angle);
+/* One position out of a sheet; never read beyond its edge, where another one begins. */
+vec3 position(sampler2D sheet, vec3 size, vec2 whole, float number, vec2 p) {
+  float row = floor((number + 0.5) / size.z);
+  vec2 corner = vec2(number - row * size.z, row) * size.xy;
+  return texture2D(sheet, (corner + clamp(p, vec2(0.5), size.xy - 0.5)) / whole).rgb;
 }
 
-/* The lower lip and the chin go down from the seam between the lips; \`gap\` is
-   how much of this pixel lies in the opening. */
-vec2 jawed(vec2 p, Mouth mouth, out float gap) {
-  gap = 0.0;
-  vec2 q = turnedBy(p - mouth.at, -mouth.angle);
-  float reach = mouth.chin + 30.0;
-  float side = q.x / (mouth.half_ * 1.7);
-  if (abs(side) >= 1.0 || q.y > reach || q.y < -mouth.half_) return p;
-  float near = 1.0 - smoothstep(0.0, 1.0, length(q / vec2(mouth.half_ * 1.7, mouth.half_)));
-  q.x *= 1.0 + mouth.narrow * near;
-  float along = q.x / mouth.half_;
-  float inner = max(0.0, 1.0 - along * along);
-  float seam = mouth.seam * (1.0 - along * along);
-  float below = q.y - seam;
-  float outer = (1.0 - side * side) * (1.0 - side * side);
-  if (below > 0.0 && mouth.open > 0.0) {
-    float opening = mouth.open * inner;
-    float whole = mouth.open * mix(inner, outer, smoothstep(0.0, mouth.lip - mouth.seam, below));
-    float fade = 1.0 - smoothstep(mouth.lip + mouth.open, reach, q.y);
-    if (below < opening) {
-      gap = smoothstep(0.0, 1.4, below) * smoothstep(0.0, 1.4, opening - below);
-      q.y = seam;
-    } else {
-      q.y = max(seam, q.y - whole * fade);
-    }
-  }
-  return mouth.at + turnedBy(q, mouth.angle);
+vec3 pair(sampler2D sheet, vec3 size, vec2 whole, float number, float part, vec2 p) {
+  return mix(position(sheet, size, whole, number, p), position(sheet, size, whole, number + 1.0, p), part);
 }
 
-vec2 waved(vec2 p, Hand hand) {
-  if (hand.turn == 0.0) return p;
-  float share = 1.0 - smoothstep(0.55, 1.0, length((p - hand.at) / hand.reach));
-  if (share <= 0.0) return p;
-  return hand.elbow + turnedBy(p - hand.elbow, -hand.turn * share);
+/* The eight positions around the one that is wanted. */
+vec3 mixed(sampler2D sheet, vec3 size, vec2 whole, vec3 counts, vec3 place, vec2 p) {
+  vec3 low = clamp(floor(place), vec3(0.0), max(counts - 2.0, vec3(0.0)));
+  vec3 part = place - low;
+  vec2 stride = vec2(counts.y * counts.z, counts.z);
+  float first = low.x * stride.x + low.y * stride.y + low.z;
+  vec3 near = mix(pair(sheet, size, whole, first, part.z, p), pair(sheet, size, whole, first + stride.y, part.z, p), part.y);
+  vec3 far = mix(pair(sheet, size, whole, first + stride.x, part.z, p), pair(sheet, size, whole, first + stride.x + stride.y, part.z, p), part.y);
+  return mix(near, far, part.x);
 }
 
-/* The head turns about the neck and takes the scarf along; further away less and less of it is felt. */
-vec2 nodded(vec2 p, Pose pose) {
-  vec2 neck = vec2(pose.head.x, pose.chin + 34.0);
-  float share = 1.0 - smoothstep(0.92, 1.75, length((p - pose.head) / vec2(140.0, 190.0)));
-  if (share <= 0.0) return p;
-  vec2 back = neck + turnedBy(p - neck - pose.shift, -pose.tilt);
-  return mix(p, back, share);
-}
+#ifdef HANDS
+${FILM}
 
-vec4 seen(sampler2D picture, vec2 p, Pose pose) {
-  if (pose.share <= 0.0) return vec4(0.0);
-  p = nodded(p, pose);
-  p = waved(waved(p, pose.one), pose.two);
-  float gap;
-  p = jawed(p, pose.mouth, gap);
-  p = lidded(lidded(p, pose.left), pose.right);
-  vec2 place = p / frame;
-  vec4 color = texture2D(picture, place); /* outside the picture as well: how sharp a pixel is read depends on its neighbours */
-  vec2 within = step(vec2(0.0), place) * step(place, vec2(1.0));
-  return mix(color, vec4(INSIDE, 1.0) * color.a, gap) * pose.share * within.x * within.y;
+/* What is black or white in a film is never quite black or white when it is seen. */
+float share(vec2 q) { return clamp((texture2D(film, q / SHEET).r - 0.02) / 0.95, 0.0, 1.0); }
+
+/* Her body in the film, and her living head where the film leaves it to be seen: a hand before it stays before it. */
+vec4 withHands(vec4 living) {
+  vec2 q = clamp(on * ${float(SHEET.scale)}, vec2(0.5), vec2(${float(SHEET.part - 0.5)}));
+  vec4 drawn = vec4(texture2D(film, q / SHEET).rgb, 1.0) * share(q + vec2(${float(SHEET.part)}, 0.0));
+  vec2 m = on - ${vec(...SHEET.matte.slice(0, 2))};
+  bool isNearHead = m.x > 1.0 && m.y > 1.0 && m.x < ${float(SHEET.matte[2] - 1)} && m.y < ${float(SHEET.matte[3] - 1)};
+  float head = isNearHead ? share(m * ${float(SHEET.scale)} + vec2(0.0, ${float(SHEET.part)})) : 0.0;
+  return mix(drawn, living, head);
 }
+#endif
 
 void main() {
-  float up = 1.0 - at.y / frame.y;
-  float shoulders = smoothstep(0.0, 0.55, up);
-  vec2 p = at + vec2(-lean * up * up, breath * shoulders - drop * (0.35 + 0.65 * up));
-  p.x = frame.x * 0.5 + (p.x - frame.x * 0.5) * (1.0 - 0.0016 * breath * (1.0 - smoothstep(0.3, 0.75, up)));
-  gl_FragColor = seen(nowPicture, p, now) + seen(nextPicture, p, next);
+  vec4 color = texture2D(still, at / ${vec(FRAME.width, FRAME.height)});
+  vec2 p;${KINDS.map(laid).join("\n")}
+#ifdef HANDS
+  if (seen > 0.0) color = mix(color, withHands(color), seen);
+#endif
+  gl_FragColor = color;
 }`;
+
+/** Where a value lies among the positions that were drawn: 1.5 is half-way between the second and the third. */
+function placeAmong(positions, value) {
+  const next = positions.findIndex((position) => position > value);
+  if (next === 0) return 0;
+  if (next < 0) return positions.length - 1;
+  return next - 1 + (value - positions[next - 1]) / (positions[next] - positions[next - 1]);
+}
+
+/**
+ * What the program has to be told to draw a face.
+ * @param {import("../core/liveliness.js").Face} face
+ * @param {number} [hands]  how much of the film is seen, 0 to 1
+ * @returns {Record<string, number[]>}
+ */
+export function uniformsOf(face, hands = 0) {
+  const values = { turn: Object.entries(TURNS).map(([part, most]) => face[part] / most), body: [face.near, face.lean, face.sink, face.breath], hands: [hands] };
+  for (const [kind, { axes, uneven }] of Object.entries(LAYERS)) {
+    const side = (index) => [0, 1, 2].map((axis) => {
+      if (!axes[axis]) return 0;
+      const { name, at } = axes[axis];
+      return placeAmong(at, face[name] + (name === uneven.part ? face[uneven.by] * uneven.way[index] : 0));
+    });
+    values[`${kind}Left`] = side(0);
+    values[`${kind}Right`] = side(1);
+  }
+  return values;
+}

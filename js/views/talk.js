@@ -3,6 +3,7 @@
 
 import { refreshAccount } from "../account.js";
 import { RETRY, problemOf } from "../core/problems.js";
+import { SHUT } from "../core/mouthshape.js";
 import { IN_USE, PHASE, goalShare } from "../core/talk.js";
 import { runningOut } from "../core/talktime.js";
 import { micPermission } from "../lib/micpermission.js";
@@ -63,7 +64,7 @@ function greeter({ turns, sound, isOpen }) {
 }
 
 /** What the learner can do on the screen. @param {{ greet: () => boolean }} parts  greet: have the talk begin; false when it has begun already */
-const talkActions = ({ turns, ways, leave, greet }) => ({
+const talkActions = ({ turns, ways, sound, leave, greet }) => ({
   onStart: () => ways.now().onStart(),
   onFinish: () => ways.now().onFinish(),
   onTapped: () => ways.now().onTapped(),
@@ -75,6 +76,7 @@ const talkActions = ({ turns, ways, leave, greet }) => ({
   onLeave: leave,
   onRepeat: (phrase) => ways.now().onRepeat(phrase),
   level: () => ways.now().level(),
+  mouth: () => sound.player?.lipsNow() ?? SHUT,
 });
 
 /**
@@ -110,7 +112,7 @@ export function openTalk(mode, { keeps, time, wallet, onLeave }) {
   const onView = () => { if (stage.isOpen()) draw(); };
   const ways = talkWays({ press: pressTalk({ turns, sound }), free: canTalkFreely(sound) ? freeTalk({ turns, sound, onView }) : null, onView });
   const greet = greeter({ turns, sound, isOpen: () => stage.isOpen() });
-  const screen = talkScreen(mode, talkActions({ turns, ways, leave: () => stage.close(), greet }));
+  const screen = talkScreen(mode, talkActions({ turns, ways, sound, leave: () => stage.close(), greet }));
   const stopWatching = watchDevice({ turns, ways, screen });
   const stage = openStage({
     name: "talk-stage",

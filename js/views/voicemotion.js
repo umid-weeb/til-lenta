@@ -33,10 +33,11 @@ function mouthOf(face) {
 }
 
 /**
- * @param {{ face: HTMLElement, ring: HTMLElement, wave: ReturnType<typeof import("./silkwave.js").silkWave>, level: () => number }} parts
+ * @param {{ face: HTMLElement, ring: HTMLElement, wave: ReturnType<typeof import("./silkwave.js").silkWave>, level: () => number, mouth: () => import("../core/liveliness.js").Shape }} parts
+ *   mouth: the lips that the teacher's voice asks for at this moment
  * @returns {{ follow: (phase: string) => void, stop: () => void }}
  */
-export function voiceMotion({ face, ring, wave, level }) {
+export function voiceMotion({ face, ring, wave, level, mouth }) {
   const isStill = reducedMotion();
   const smooth = createEnvelope();
   const living = livingOf(face);
@@ -50,7 +51,8 @@ export function voiceMotion({ face, ring, wave, level }) {
     if (phase === PHASE.listening) {
       ring.style.transform = `scale(${(1 + value * RING_SWELL).toFixed(3)})`;
       living?.hear(value);
-    } else moveMouth(phase === PHASE.speaking ? value : 0);
+    } else if (phase === PHASE.speaking) moveMouth(value, mouth());
+    else moveMouth(0);
     return isMoving;
   }
 

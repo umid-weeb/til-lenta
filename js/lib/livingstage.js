@@ -1,13 +1,14 @@
-// One canvas on which a pose is drawn and bent (lib/livingpaint.js), and on
-// which one pose melts into the next. A phone without WebGL, or one that takes
-// it back, gets null or a call of `onLost`: the plain picture is shown then.
+// One canvas on which Mehribon is drawn (lib/livingpaint.js), as often as her
+// face changes. A phone without WebGL, or one that takes it back, gets null or a
+// call of `onLost`: the still picture is seen then.
 
-import { FRAGMENT, VERTEX } from "./livingpaint.js";
+import { PER_KNOT, faceMesh } from "./facemesh.js";
+import { FRAGMENT, VERTEX, uniformsOf } from "./livingpaint.js";
 
-/** Pictures kept on the graphics chip, about 3 MB each: those of the last few gestures. */
-const KEPT = 6;
-const WHOLE_SCREEN = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
-const UNITS = Object.freeze({ now: 0, next: 1 });
+/** The pictures the program reads: the whole of her, and the sheets with the parts of her face. */
+export const PICTURES = Object.freeze(["still", "brows", "lower", "eyes"]);
+/** The numbers of a knot by name, in their order (lib/facemesh.js). */
+const ATTRIBUTES = Object.freeze({ place: 2, yawed: 4, pitched: 4, rolled: 4 });
 const OPTIONS = Object.freeze({ alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
 
 function compiled(gl, type, source) {
@@ -18,11 +19,12 @@ function compiled(gl, type, source) {
 }
 
 /** @returns {WebGLProgram | null} null where the program cannot be built */
-function built(gl) {
+function built(gl, canShowHands) {
   const program = gl.createProgram();
-  gl.attachShader(program, compiled(gl, gl.VERTEX_SHADER, VERTEX));
-  gl.attachShader(program, compiled(gl, gl.FRAGMENT_SHADER, FRAGMENT));
-  gl.bindAttribLocation(program, 0, "corner");
+  const withHands = canShowHands ? "#define HANDS\n" : "";
+  gl.attachShader(program, compiled(gl, gl.VERTEX_SHADER, withHands + VERTEX));
+  gl.attachShader(program, compiled(gl, gl.FRAGMENT_SHADER, withHands + FRAGMENT));
+  for (const [index, name] of Object.keys(ATTRIBUTES).entries()) gl.bindAttribLocation(program, index, name);
   gl.linkProgram(program);
   return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
 }
@@ -30,109 +32,85 @@ function built(gl) {
 /** Sets a uniform by its name and by how many numbers it is given. */
 function setter(gl, program) {
   const places = new Map();
-  return (name, ...values) => {
+  return (name, values) => {
     if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name));
     gl[`uniform${values.length}f`](places.get(name), ...values);
   };
 }
 
-/** The last few pictures as textures, the one used longest ago given up first. */
-function pictureShelf(gl, canShrinkWell) {
-  let shelf = new Map();
-  function added(name, image) {
-    const texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, canShrinkWell ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-    if (canShrinkWell) gl.generateMipmap(gl.TEXTURE_2D);
-    for (const [old, kept] of [...shelf].slice(0, Math.max(0, shelf.size - KEPT + 1))) {
-      gl.deleteTexture(kept);
-      shelf.delete(old);
-    }
-    shelf.set(name, texture);
-    return texture;
+/** Puts the net on the chip. @returns {number} how many corners its triangles have */
+function layMesh(gl) {
+  const { knots, order } = faceMesh();
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, knots, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, order, gl.STATIC_DRAW);
+  let offset = 0;
+  for (const [index, size] of Object.values(ATTRIBUTES).entries()) {
+    gl.enableVertexAttribArray(index);
+    gl.vertexAttribPointer(index, size, gl.FLOAT, false, PER_KNOT * Float32Array.BYTES_PER_ELEMENT, offset * Float32Array.BYTES_PER_ELEMENT);
+    offset += size;
   }
-  return {
-    show(unit, name, image) {
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      const texture = shelf.get(name) ?? added(name, image);
-      shelf.delete(name);
-      shelf.set(name, texture);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-    },
-  };
+  return order.length;
 }
 
-/** Everything of one pose that the program needs. */
-function setPose(set, at, pose, { share, tilt, shift, lids, open, narrow, hands }) {
-  set(`${at}.share`, share);
-  set(`${at}.head`, ...pose.head.at);
-  set(`${at}.chin`, pose.head.chin);
-  set(`${at}.tilt`, tilt);
-  set(`${at}.shift`, ...shift);
-  for (const [side, eye] of [["left", pose.eyes[0]], ["right", pose.eyes[1]]]) {
-    set(`${at}.${side}.at`, ...eye.at);
-    set(`${at}.${side}.angle`, eye.angle);
-    set(`${at}.${side}.half_`, eye.half);
-    set(`${at}.${side}.upper`, eye.upper);
-    set(`${at}.${side}.lower`, eye.lower);
-    set(`${at}.${side}.lid`, eye.lid);
-    set(`${at}.${side}.shut`, eye.blinks ? lids : 0);
-  }
-  const { mouth } = pose;
-  set(`${at}.mouth.at`, ...mouth.at);
-  for (const [name, value] of [["angle", mouth.angle], ["half_", mouth.half], ["seam", mouth.seam], ["lip", mouth.lip], ["chin", mouth.chin], ["open", open], ["narrow", narrow]]) set(`${at}.mouth.${name}`, value);
-  for (const [index, name] of ["one", "two"].entries()) {
-    const hand = pose.hands[index];
-    set(`${at}.${name}.turn`, hand ? hands[index] : 0);
-    if (!hand) continue;
-    set(`${at}.${name}.at`, ...hand.at);
-    set(`${at}.${name}.reach`, ...hand.reach);
-    set(`${at}.${name}.elbow`, ...hand.elbow);
-  }
+/** What a place for pictures does at its edges and between its points. */
+function plain(gl) {
+  for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+  for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, filter, gl.LINEAR);
+}
+
+/** A picture for one of the program's samplers. Not in several sizes: beside each other in a sheet, the positions would run into one another. */
+function hang(gl, program, unit, name, image) {
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+  plain(gl);
+  gl.uniform1i(gl.getUniformLocation(program, name), unit);
+}
+
+/** The place for the film of her hands: black until the first picture of one comes. @returns {(video: HTMLVideoElement) => void} puts the picture there that the film is at */
+function screenFor(gl, program, unit) {
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
+  plain(gl);
+  gl.uniform1i(gl.getUniformLocation(program, "film"), unit);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  return (video) => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
 }
 
 /**
- * @typedef {{ name: string, image: HTMLImageElement, pose: object, share: number, tilt: number, shift: [number, number], lids: number, open: number, narrow: number, hands: [number, number] }} Layer
  * @param {HTMLCanvasElement} canvas
- * @param {{ width: number, height: number }} frame
+ * @param {Record<string, HTMLImageElement>} images  one for each of PICTURES
  * @param {() => void} onLost  the phone has taken the graphics back
- * @returns {{ draw: (now: Layer, next: Layer | null, body: { breath: number, lean: number, drop: number }) => void, close: () => void } | null}
+ * @returns {{ canShowHands: boolean, show: (video: HTMLVideoElement) => void, draw: (face: import("../core/liveliness.js").Face, hands?: number) => void, close: () => void } | null}
+ *   show: the film has gone on; draw: `hands`, how much of the film is seen
  */
-export function livingStage(canvas, frame, onLost) {
-  const sharp = canvas.getContext("webgl2", OPTIONS);
-  const gl = sharp ?? canvas.getContext("webgl", OPTIONS);
-  const program = gl && !gl.isContextLost() ? built(gl) : null;
+export function livingStage(canvas, images, onLost) {
+  const gl = canvas.getContext("webgl", OPTIONS);
+  if (!gl || gl.isContextLost()) return null;
+  const canHold = PICTURES.every((name) => Math.max(images[name].naturalWidth, images[name].naturalHeight) <= gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  const canShowHands = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) > 0;
+  const program = canHold ? built(gl, canShowHands) : null;
   if (!program) return null;
   gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, WHOLE_SCREEN, gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const corners = layMesh(gl);
+  for (const [unit, name] of PICTURES.entries()) hang(gl, program, unit, name, images[name]);
+  const show = screenFor(gl, program, PICTURES.length); // the last one: its place stays the one that is written to
   gl.clearColor(0, 0, 0, 0);
   const set = setter(gl, program);
-  const shelf = pictureShelf(gl, Boolean(sharp));
-  for (const [at, unit] of Object.entries(UNITS)) gl.uniform1i(gl.getUniformLocation(program, `${at}Picture`), unit);
-  set("frame", frame.width, frame.height);
   canvas.addEventListener("webglcontextlost", onLost, { once: true });
 
   return {
-    draw(now, next, { breath, lean, drop }) {
+    canShowHands,
+    show,
+    draw(face, hands = 0) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      shelf.show(UNITS.now, now.name, now.image);
-      setPose(set, "now", now.pose, now);
-      if (next) {
-        shelf.show(UNITS.next, next.name, next.image);
-        setPose(set, "next", next.pose, next);
-      } else set("next.share", 0);
-      set("breath", breath);
-      set("lean", lean);
-      set("drop", drop);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      for (const [name, values] of Object.entries(uniformsOf(face, hands))) set(name, values);
+      gl.drawElements(gl.TRIANGLES, corners, gl.UNSIGNED_SHORT, 0);
     },
     close() {
       canvas.removeEventListener("webglcontextlost", onLost);

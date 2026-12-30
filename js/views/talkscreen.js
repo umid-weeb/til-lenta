@@ -22,10 +22,10 @@ const write = (node, text) => { if (node.textContent !== text) node.textContent 
  * @param {"kind" | "strict" | "joker"} mode
  * @param {{
  *   onStart: () => void, onFinish: () => void, onGiveUp: () => void, isActive: () => boolean,
- *   onWay: (() => void) | null, onRepeat: (phrase: { ru: string }) => void, onSend: () => void, onListenAgain: () => void, onLeave: () => void, level: () => number,
+ *   onWay: (() => void) | null, onRepeat: (phrase: { ru: string }) => void, onSend: () => void, onListenAgain: () => void, onLeave: () => void, level: () => number, mouth: () => import("../core/liveliness.js").Shape,
  * }} actions  onWay: talk in the other way; null where there is only one
  */
-export function talkScreen(mode, { onWay, onRepeat, onSend, onListenAgain, onLeave, level, ...pressing }) {
+export function talkScreen(mode, { onWay, onRepeat, onSend, onListenAgain, onLeave, level, mouth, ...pressing }) {
   const face = tutorFace(mode, FIRST_FACES[mode]);
   blinking(face);
   const status = h("p", { class: "sr-only", role: "status" });
@@ -41,7 +41,7 @@ export function talkScreen(mode, { onWay, onRepeat, onSend, onListenAgain, onLea
   };
   const help = helpCard({ onRepeat, onSend: thenMic(onSend), onListenAgain: thenMic(onListenAgain), onLeave });
   const wave = silkWave();
-  const motion = voiceMotion({ face, ring: mic.ring, wave, level });
+  const motion = voiceMotion({ face, ring: mic.ring, wave, level, mouth });
   const way = onWay ? wayButton(onWay) : null;
   const dock = h("div", { class: way ? "dock chooses" : "dock" }, wave.left, mic.node, wave.right, h("i", { class: "shuttle", "aria-hidden": "true" }), way?.node);
   document.addEventListener("keydown", mic.onKey);
