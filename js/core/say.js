@@ -35,7 +35,7 @@ export const isSayCard = (cardId) => SAY_CARD.test(cardId);
  * @typedef {{ n: number, say: Sentence[] }} SayLesson
  * @typedef {Sentence & { id: string, n: number, isReview: boolean }} SayItem
  * @typedef {{ say: SayLesson[], finished?: Record<string, number>, cards: object, today: number }} SayState
- *   finished: the days the lessons were finished on (tracks.g)
+ *   say: in the order the lessons are taught; finished: the days they were finished on (tracks.g)
  */
 
 /**
@@ -47,8 +47,8 @@ export function saySchedule({ say, finished = {}, cards, today }) {
   const read = say.map(({ n }) => n).filter((n) => finished[n] !== undefined);
   const cardOf = (n) => cards[sayCardId(n)];
   return {
-    due: read.filter((n) => isDue(cardOf(n), today)).sort((a, b) => cardOf(a).d - cardOf(b).d || cardOf(a).s - cardOf(b).s || a - b),
-    fresh: read.filter((n) => !cardOf(n)).sort((a, b) => finished[b] - finished[a] || b - a),
+    due: read.filter((n) => isDue(cardOf(n), today)).sort((a, b) => cardOf(a).d - cardOf(b).d || cardOf(a).s - cardOf(b).s),
+    fresh: read.filter((n) => !cardOf(n)).reverse().sort((a, b) => finished[b] - finished[a]),
   };
 }
 

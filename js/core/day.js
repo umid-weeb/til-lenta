@@ -63,13 +63,19 @@ export function buildDay(deck, saved, pace, now = new Date()) {
   };
 }
 
-/** Lowest numbered item of a track that is not finished yet, or the one finished today. */
+/**
+ * The first item of a track that is not finished yet, or the one finished today. The list is in the order it is taught in; `n` is only a name.
+ * What was finished today counts for the day even when this version of the course no longer has it.
+ */
 export function nextInTrack(items, finished = {}, today) {
   const doneToday = items.find((item) => finished[item.n] === today);
   if (doneToday) return { item: doneToday, done: true };
   const next = items.find((item) => finished[item.n] === undefined);
-  return { item: next ?? items[items.length - 1], done: false, exhausted: !next };
+  return { item: next ?? items[items.length - 1], done: Object.values(finished).includes(today), exhausted: !next };
 }
+
+/** Which lesson of the course it is, counted from 1. @param {{ n: number }[]} items @param {number} n @returns {number} */
+export const placeOf = (items, n) => items.findIndex((item) => item.n === n) + 1;
 
 /** How many cards sit at each review stage (index 0 = not seen yet). */
 export function stageCounts(deck, cards, stages = 6) {

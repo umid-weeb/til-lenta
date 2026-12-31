@@ -34,8 +34,8 @@ function sayTask({ tracks, entry, cards, today }, say, lesson) {
   if (say.length === 0) return null;
   const { due, fresh } = saySchedule({ say, finished: tracks.g, cards, today });
   const isAsked = !lesson.exhausted || Boolean(entry.sy) || due.length + fresh.length > 0;
-  // Old lessons may be said in the morning; the task is done once today's own has been said as well.
-  const isLessonSaid = lesson.exhausted || (lesson.done && Boolean(cards[sayCardId(lesson.item.n)]));
+  // Old lessons may be said in the morning; the task is done once one read today has been said as well.
+  const isLessonSaid = lesson.exhausted || Object.entries(tracks.g ?? {}).some(([n, day]) => day === today && cards[sayCardId(n)]);
   return isAsked ? task(TASK.say, Boolean(entry.sy) && isLessonSaid) : null;
 }
 

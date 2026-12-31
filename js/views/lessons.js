@@ -49,8 +49,8 @@ export function renderLessons(view) {
       row({ mark: icon("shuffle"), dye: "indigo", title: "Gap yig'ish", detail: "Tinglab, so'zlardan gap tuzish: 6 ta gap", isDone: false, onclick: openSentenceDrill }),
       row({ mark: icon("bolt"), dye: "ruby", title: courseNow().forms.title, detail: courseNow().forms.detail, isDone: false, onclick: openDrill }),
     ])),
-    section({ mark: "book", dye: "violet", title: "Grammatika", note: "Kuniga bitta dars. Har biri 5 daqiqa." }, grammar.map((lesson) =>
-      row({ mark: String(lesson.n), title: lesson.title, detail: mixedText(lesson.hook), isDone: finished("g", lesson.n), onclick: () => openLesson(lesson.n) }),
+    section({ mark: "book", dye: "violet", title: "Grammatika", note: "Kuniga bitta dars. Har biri 5 daqiqa." }, grammar.map((lesson, at) =>
+      row({ mark: String(at + 1), title: lesson.title, detail: mixedText(lesson.hook), isDone: finished("g", lesson.n), onclick: () => openLesson(lesson.n) }),
     )),
     section({ mark: "chat", dye: "blue", title: "Dialoglar", note: "Ko'chada kerak bo'ladigan vaziyatlar." }, [
       usesAccounts() ? row({ mark: icon("mic"), dye: "ruby", title: "Jonli suhbat", detail: "Mehribon, Yovuz yoki Hazilkash ustoz bilan ovozli gaplash", isDone: false, onclick: goToTutor }) : null,

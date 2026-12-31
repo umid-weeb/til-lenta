@@ -5,6 +5,7 @@
 import { finishActivity } from "../actions.js";
 import { course, courseNow, currentDay, currentDeck, sayState } from "../app.js";
 import { COURSES } from "../core/courses.js";
+import { placeOf } from "../core/day.js";
 import { genderQuestions } from "../core/gender.js";
 import { saySchedule } from "../core/say.js";
 import { shuffle } from "../core/session.js";
@@ -37,7 +38,7 @@ function lessonBody(lesson) {
   return h(
     "article",
     { class: "lesson" },
-    stageHead({ kicker: `${lesson.n}-dars`, title: lesson.title, note: mixedText(lesson.hook) }),
+    stageHead({ kicker: `${placeOf(course().grammar, lesson.n)}-dars`, title: lesson.title, note: mixedText(lesson.hook) }),
     h("section", { class: "card stack rule" }, cardHead({ mark: "book", dye: "violet", title: "Qoida" }), lesson.explain.map((paragraph) => h("p", null, mixedText(paragraph)))),
     h(
       "section",
@@ -78,7 +79,7 @@ export function openLesson(lessonNumber) {
     const { text, extra } = afterLesson(lesson);
     doneScreen(stage, { title: "Dars o'zlashtirildi", text: `Birinchi urinishda ${Math.round((PERCENT * firstTry) / total)}% to'g'ri. ${text}`, extra });
   };
-  const quiz = () => runQuiz(stage, lesson.quiz, { lead: `${lesson.n}-dars mashqi`, lang: courseNow().lang, onDone: finish });
+  const quiz = () => runQuiz(stage, lesson.quiz, { lead: `${placeOf(course().grammar, lesson.n)}-dars mashqi`, lang: courseNow().lang, onDone: finish });
   const explain = () => {
     stage.setProgress(0);
     stage.show([lessonBody(lesson)], [nextButton(`Mashqqa o'tish: ${lesson.quiz.length} savol`, quiz)]);

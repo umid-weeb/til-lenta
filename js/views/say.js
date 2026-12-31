@@ -7,6 +7,7 @@ import { countAnswer, finishActivity, noteSaid } from "../actions.js";
 import { course, courseNow, currentDay, currentDeck, sayState } from "../app.js";
 import { stopSpeaking } from "../audio.js";
 import { drillStep, newDrill } from "../core/build.js";
+import { placeOf } from "../core/day.js";
 import { firstAnswer, practiceRound, roundMinutes, sayRound } from "../core/say.js";
 import { shuffle } from "../core/session.js";
 import { canDictate } from "../lib/dictation.js";
@@ -81,7 +82,7 @@ function createLedger(items, deck) {
   };
 }
 
-const leadOf = ({ n, isReview }, lessons) => (isReview ? "O'tgan darslardan" : `${n}-dars: ${lessons.find((lesson) => lesson.n === n).title}`);
+const leadOf = ({ n, isReview }, lessons) => (isReview ? "O'tgan darslardan" : `${placeOf(lessons, n)}-dars: ${lessons.find((lesson) => lesson.n === n).title}`);
 
 /** @returns {() => void} asks the next sentence, or the same one again if it has not been answered */
 function runRound(stage, items, { isPractice, setCancel }) {

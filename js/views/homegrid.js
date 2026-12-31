@@ -1,7 +1,7 @@
 // The day's activities as a grid of tiles: a picture, a name, one short line.
 
 import { course, hasCourse, todayTasks } from "../app.js";
-import { nextInTrack } from "../core/day.js";
+import { nextInTrack, placeOf } from "../core/day.js";
 import { BUILD_FROM_WORDS, TASK } from "../core/dayplan.js";
 import { h, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
@@ -57,7 +57,7 @@ function courseTiles(day) {
   const dialog = nextInTrack(dialogs, day.tracks.d, day.today);
   const canBuild = day.learnedCount >= BUILD_FROM_WORDS;
   return [
-    tile({ image: "task-grammar", name: "Grammatika", detail: `${lesson.item.n}-dars: ${lesson.item.title}`, tail: lesson.done ? "" : "5 daq", isDone: lesson.done, onclick: () => openLesson(lesson.item.n) }),
+    tile({ image: "task-grammar", name: "Grammatika", detail: `${placeOf(grammar, lesson.item.n)}-dars: ${lesson.item.title}`, tail: lesson.done ? "" : "5 daq", isDone: lesson.done, onclick: () => openLesson(lesson.item.n) }),
     tile({ image: "task-dialog", name: "Dialog", detail: dialog.item.title, tail: dialog.done ? "" : "3 daq", isDone: dialog.done, onclick: () => openDialog(dialog.item.n) }),
     tile({
       image: "task-build",
