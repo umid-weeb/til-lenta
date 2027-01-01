@@ -8,11 +8,10 @@ import { capital } from "../core/courses.js";
 import { keepsOf } from "../core/keeps.js";
 import { problemOf } from "../core/problems.js";
 import { PHASE, newTalk, toPhase } from "../core/talk.js";
-import { isUp } from "../core/talktime.js";
 import { h, mount, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { micPermission } from "../lib/micpermission.js";
-import { askWhatTheyKnow, followTime, teachersKnow } from "../teachers-know.js";
+import { askWhatTheyKnow, closedBy, followTime, teachersKnow } from "../teachers-know.js";
 import { walletNow } from "../wallet.js";
 import { whenAgreed } from "./consent.js";
 import { livingDoor } from "./livingbook.js";
@@ -33,14 +32,6 @@ const TEACHERS = Object.freeze({
 /** Who stands where; kept while the app is open. */
 let places = Object.freeze({ kind: "left", strict: MIDDLE, joker: "right" });
 const chosen = () => Object.keys(places).find((mode) => places[mode] === MIDDLE);
-
-/** Why nobody can be talked with now; "" when they can. */
-function closedBy() {
-  const { time, turns } = teachersKnow();
-  if (walletNow().seconds === 0) return "spent";
-  if (turns === 0) return "day";
-  return isUp(time) ? "rest" : "";
-}
 
 const isOffended = (mode) => mode === "strict" && teachersKnow().level === OFFENDED;
 

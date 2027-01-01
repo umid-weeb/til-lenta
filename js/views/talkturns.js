@@ -10,7 +10,7 @@ import { dayTasks } from "../core/dayplan.js";
 import { createRecheck, liveNow } from "../core/live.js";
 import { shuffle } from "../core/session.js";
 import { dayNumber } from "../core/srs.js";
-import { PHASE, isAttempt, isMissed, isRight, newTalk, onEvent, settled, toPhase, withProblem, withUse } from "../core/talk.js";
+import { IN_USE, PHASE, isAttempt, isMissed, isRight, newTalk, onEvent, settled, toPhase, withProblem, withUse, withWords } from "../core/talk.js";
 import { itemSaid, phrasesFor, progressFor, topicExamples, topicFor, withoutPassed } from "../core/tutor.js";
 import { setAudioSession } from "../lib/recorder.js";
 import { createVoicePlayer } from "../lib/voiceplayer.js";
@@ -31,6 +31,9 @@ export function lessonNow() {
 const CARING = "caring";
 /** A slow network must not hold the learner's words back for the sake of the list. */
 const LIST_MS = 1_500;
+
+/** Without a line to the streaming listener the words come when the teacher has heard them. */
+const NO_EAR = Object.freeze({ wantsPass: () => false, accept() {} });
 
 /** The living phrases to be asked for and taught now. Without the list, which is one more file to be fetched, the talk goes on without them. */
 async function livingNow(isDueInTalk) {
@@ -77,9 +80,10 @@ export function talkSound() {
  *   paint: (talk: object) => void,
  *   onFail: (error: Error) => void,
  *   onUnheard?: () => boolean,
- * }} setup  onUnheard: nothing was understood of the learner's line; true when the teacher need not say so
+ *   ear?: { wantsPass: () => boolean, accept: (pass: object) => void },
+ * }} setup  ear: the line to the streaming listener, for which the server gives passes; onUnheard: nothing was understood of the learner's line; true when the teacher need not say so
  */
-export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail, onUnheard = () => false }) {
+export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail, onUnheard = () => false, ear = NO_EAR }) {
   const leaving = new AbortController();
   const recheck = createRecheck();
   let { phrases } = lessonNow();
@@ -88,6 +92,7 @@ export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail, 
   let askedAt = 0; // the server's clock moves when it is asked, not when the answer arrives
   let turnNumber = 0; // an answer is heard out only while no newer turn has begun
   let isByPhone = false; // the phone's own voice is speaking
+  let isHeardOf = false; // the teacher has told what they heard: the words written meanwhile are of no more use
 
   const set = (next) => {
     talk = next;
@@ -154,14 +159,20 @@ export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail, 
     let hasVoice = false;
     let isUnheard = false;
     askedAt = Date.now();
+    isHeardOf = false;
     talk = { ...talk, ...asked };
     toPhaseNow(PHASE.thinking);
     try {
       const { progress, topic } = lessonNow();
       const live = await livingNow(recheck.isDue);
       if (!isCurrent()) return;
-      await askTutor({ course: courseNow().id, mode, ...(keeps ? { keeps } : {}), phrases, ...asked, progress, topic, live, ...said }, (event) => {
+      await askTutor({ course: courseNow().id, mode, ...(keeps ? { keeps } : {}), phrases, ...asked, progress, topic, live, ...(ear.wantsPass() ? { ear: true } : {}), ...said }, (event) => {
+        if (event.type === "ear") {
+          ear.accept(event); // good for the whole talk, whatever becomes of this turn
+          return;
+        }
         if (!isCurrent()) return;
+        isHeardOf ||= event.type === "heard";
         isUnheard ||= event.type === "heard" && event.text === "";
         if (event.type === "reply" && isUnheard && isLeftUnsaid(event)) return;
         hasReply ||= event.type === "reply";
@@ -192,13 +203,20 @@ export function talkTurns({ mode, keeps, sound, isOpen, isHeard, paint, onFail, 
     if (!lastTurn) return;
     turnNumber += 1;
     lastTurn.request.abort();
-    talk = lastTurn.before;
+    isHeardOf = false;
+    talk = { ...lastTurn.before, words: talk.words || lastTurn.before.words };
+  }
+
+  /** What has been written down of the line so far. @param {string} text */
+  function showWords(text) {
+    if (IN_USE.includes(talk.phase) || (talk.phase === PHASE.thinking && !isHeardOf)) set(withWords(talk, text));
   }
 
   return {
     now: () => talk,
     isByPhone: () => isByPhone,
     withdraw,
+    showWords,
     toPhase: toPhaseNow,
     settle,
     /** @param {string} problem  a code of core/problems.js */

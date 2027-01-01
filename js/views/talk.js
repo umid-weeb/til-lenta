@@ -6,6 +6,7 @@ import { RETRY, problemOf } from "../core/problems.js";
 import { SHUT } from "../core/mouthshape.js";
 import { IN_USE, PHASE, goalShare } from "../core/talk.js";
 import { runningOut } from "../core/talktime.js";
+import { createLiveEar } from "../lib/liveear.js";
 import { micPermission } from "../lib/micpermission.js";
 import { canTalkFreely, freeTalk } from "./handsfree.js";
 import { pressTalk } from "./presstalk.js";
@@ -88,6 +89,7 @@ export function openTalk(mode, { keeps, time, wallet, onLeave }) {
   const sound = talkSound();
   const clock = talkClock(runningOut(time, wallet));
   sound.toSpeaker();
+  const live = createLiveEar({ onWords: (text) => turns.showWords(text) });
   const draw = () => screen.paint(turns.now(), ways.now().view());
   const turns = talkTurns({
     mode,
@@ -108,9 +110,10 @@ export function openTalk(mode, { keeps, time, wallet, onLeave }) {
       if (error?.code === "other_course") refreshAccount().catch(() => {}); // it is asked again when the app is opened
     },
     onUnheard: () => ways.now().onUnheard(),
+    ear: { wantsPass: () => ways.now().view().isFree && live.wantsPass(), accept: live.accept },
   });
   const onView = () => { if (stage.isOpen()) draw(); };
-  const ways = talkWays({ press: pressTalk({ turns, sound }), free: canTalkFreely(sound) ? freeTalk({ turns, sound, onView }) : null, onView });
+  const ways = talkWays({ press: pressTalk({ turns, sound }), free: canTalkFreely(sound) ? freeTalk({ turns, sound, live, onView }) : null, onView });
   const greet = greeter({ turns, sound, isOpen: () => stage.isOpen() });
   const screen = talkScreen(mode, talkActions({ turns, ways, sound, leave: () => stage.close(), greet }));
   const stopWatching = watchDevice({ turns, ways, screen });
@@ -121,6 +124,7 @@ export function openTalk(mode, { keeps, time, wallet, onLeave }) {
       stopWatching();
       turns.leave();
       ways.close();
+      live.close();
       sound.close();
       screen.close();
       onLeave(turns.now().time);

@@ -12,6 +12,7 @@ import { space } from "../store.js";
 import { balance } from "../wallet.js";
 import { courseChip } from "./coursepicker.js";
 import { rewardRow, sayingRow, startOf, taskGrid } from "./homegrid.js";
+import { minuteRow } from "./minute.js";
 import { mineScene } from "./minescene.js";
 import { redPathLine } from "./redpath.js";
 import { webAppAlerts, webAppOffers } from "./webapp.js";
@@ -159,6 +160,7 @@ export function renderHome(view) {
     startButton(day, today),
     notice(day),
     sayingRow(day),
+    minuteRow(day),
     rewardRow(day),
     // Offers come after the day's tasks: they must not stand between the learner and the start.
     appOffer(view),

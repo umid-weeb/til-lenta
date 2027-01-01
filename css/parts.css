@@ -147,7 +147,7 @@ pre.code { margin: 0; white-space: pre-wrap; line-height: 1.6; }
 /* Fields. */
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field > label, .field > .label { font-weight: 600; font-size: var(--t-sm); }
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: var(--s3); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25em), 1fr)); gap: var(--s3); }
 .input, textarea.input, select.input {
   width: 100%; min-height: 50px; padding: 0 14px; border-radius: var(--r-md);
   border: 1.5px solid var(--line-strong); background: var(--paper); color: var(--ink); font: inherit; box-shadow: var(--sunk);

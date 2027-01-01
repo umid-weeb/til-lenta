@@ -1,0 +1,66 @@
+/* "1 daqiqa gapir": Mehribon and the clock side by side under the night sky,
+   and below them on paper what the learner may hold on to. */
+
+.minute { display: contents; }
+.minute-sky { flex: none; justify-content: flex-start; gap: var(--s2); min-height: 0; }
+/* Nothing left to hold on to: only the learner, Mehribon and the night. */
+.minute-sky:has(+ .minute-below:empty) { flex: 1 0 auto; justify-content: center; }
+.minute-sky:has(+ .minute-below:empty) .minute-pair { --side-by-side: 156px; margin-block: var(--s4); }
+.minute-below:empty { display: none; }
+.minute-sky > .ask { font-size: var(--t-sm); font-weight: 600; }
+.minute-title { max-width: 20ch; font-size: 1.625rem; font-weight: 700; line-height: 1.16; letter-spacing: -0.015em; text-wrap: balance; }
+.minute-pair { --side-by-side: 132px; display: flex; align-items: center; justify-content: center; gap: 28px; margin-block: var(--s3); }
+/* She looks out of a round window. The ring around it swells with the learner's voice. */
+.minute-globe { position: relative; flex: none; width: var(--side-by-side); height: var(--side-by-side); border-radius: 50%; background: radial-gradient(circle at 50% 24%, #2b49dc 30%, #0a1478 96%); box-shadow: inset 0 0 0 1.5px #6f9bff, 0 0 26px 2px rgb(111 155 255 / 0.5); }
+.minute-ring { position: absolute; inset: -4px; border-radius: 50%; box-shadow: 0 0 0 2.5px rgb(150 185 255 / 0.55); }
+.minute-beside { display: grid; place-items: center; min-width: 120px; min-height: 120px; }
+.minute-count { display: grid; justify-items: center; gap: 2px; font-weight: 700; animation: settle var(--calm) var(--ease); }
+.minute-count .say-digits { font-size: 4.25rem; color: #ffcb5e; }
+/* Two lines are always there, so that what stands below does not jump. */
+.minute-line { display: grid; align-content: center; min-height: 3em; max-width: 34ch; line-height: 1.45; color: var(--ink-2); text-wrap: balance; }
+.minute-line:focus, .summary h2:focus { outline: none; }
+.minute-line.minute-says { max-width: 32ch; padding: 10px 16px; border-radius: var(--r-md); background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px var(--night-edge); color: var(--ink); font-weight: 600; }
+
+.minute-below { display: grid; align-content: start; gap: var(--s3); padding-top: var(--s2); }
+.minute-below > * { animation: settle var(--calm) var(--ease); }
+.minute-cues { display: grid; gap: 9px; margin: 0; padding: var(--s4); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--soft); list-style: none; font-weight: 600; line-height: 1.35; }
+.minute-cues li { display: grid; grid-template-columns: 7px 1fr; align-items: baseline; gap: 11px; }
+.minute-cues li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--indigo); translate: 0 -2px; }
+.minute-words { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.minute-word { padding: 6px 12px; border-radius: 14px; background: var(--undyed); font-size: var(--t-sm); }
+.minute-word b { color: var(--foreign); }
+
+.minute-notes { display: grid; gap: var(--s1); padding: var(--s4); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--soft); font-weight: 600; }
+.minute-text { padding: var(--s3) var(--s4); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--soft); }
+.minute-text summary { min-height: 32px; font-weight: 600; }
+.minute-text p { line-height: 1.5; }
+
+/* The sentence with the mistake still in it, above what it should mean. */
+.minute-said { display: block; margin-top: var(--s1); color: #ff9d8c; font-size: var(--t-xl); font-weight: 700; line-height: 1.25; text-wrap: balance; }
+
+/* The end: every round a strip, as long as its words. */
+.minute-card { padding: var(--s4); }
+.minute-strips { display: grid; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.minute-strips li { display: grid; grid-template-columns: 4.4em 1fr 4.6em; align-items: center; gap: var(--s3); font-size: var(--t-sm); font-weight: 600; }
+.minute-strips b { text-align: right; }
+.minute-strip { height: 12px; border-radius: 6px; background: var(--undyed); overflow: hidden; }
+.minute-strip i { display: block; height: 100%; border-radius: 6px; background: var(--deep); transform-origin: 0 50%; }
+.minute-strips li:last-child .minute-strip i { background: linear-gradient(90deg, #ff6a3a, #ffb524); }
+.minute-aside { margin-top: calc(-1 * var(--s2)); }
+.minute-fixes { display: grid; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+.minute-fixes li { display: flex; align-items: center; gap: var(--s3); }
+.minute-fixes li + li { padding-top: var(--s3); border-top: 1.5px solid var(--line); }
+.minute-right { font-size: var(--t-lg); font-weight: 700; line-height: 1.3; }
+.minute-done { display: inline-flex; align-items: center; gap: 4px; margin-left: var(--s2); padding: 2px 9px; border-radius: 11px; background: var(--emerald-wash); color: var(--emerald-text); font-size: var(--t-xs); vertical-align: 2px; }
+.minute-later { padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--saffron-wash); color: var(--saffron-text); font-size: var(--t-sm); font-weight: 600; }
+
+@media (max-height: 700px) {
+  .minute-sky:has(+ .minute-below:empty) .minute-pair { --side-by-side: 112px; margin-block: var(--s2); }
+  .minute-pair { --side-by-side: 96px; margin-block: var(--s2) 0; }
+  .minute-beside { min-width: 88px; min-height: 88px; }
+  .minute-beside .say-dial { width: 88px; height: 88px; }
+  .minute-beside .say-digits { font-size: 2.5rem; }
+  .minute-count .say-digits { font-size: 3rem; }
+  .minute-title { font-size: 1.375rem; }
+  .minute-cues { gap: 6px; padding: var(--s3); font-size: var(--t-sm); }
+}

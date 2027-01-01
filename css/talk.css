@@ -72,6 +72,13 @@
   background: var(--undyed); font-size: var(--t-sm); font-weight: 600; transform-origin: 100% 100%; animation: grow-in var(--calm) var(--swift);
 }
 .mine .words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Still being said: the end of a long line stays in sight, its beginning runs out under the edge. */
+.mine.coming { position: absolute; right: 0; bottom: 4px; justify-content: flex-end; overflow: hidden; color: var(--ink-2); }
+.mine.coming .words { flex: none; overflow: visible; }
+.mine.coming.runs { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 44px); mask-image: linear-gradient(90deg, transparent 0, #000 44px); }
+.mine-live.follows .mine { animation: none; }
+/* What was said before stays where it is, unseen, while something new is being said. */
+.mine-live.gives-way .mine { opacity: 0; pointer-events: none; animation: none; }
 .mine.ok { background: var(--emerald-wash); color: var(--emerald-text); }
 .mine.no { min-height: 44px; background: var(--ruby-wash); color: var(--ruby-text); transition: transform var(--quick) var(--swift); }
 .mine .look-in { flex: none; margin-left: 2px; padding-left: var(--s2); border-left: 1.5px solid color-mix(in srgb, var(--ruby-text) 30%, transparent); font-weight: 700; }

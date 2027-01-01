@@ -15,7 +15,7 @@ const FILES = Object.freeze({
     living: () => import("../data/live.js"),
   }),
   en: Object.freeze({
-    lessons: () => Promise.all([import("../data/en/words.js"), import("../data/en/grammar.js"), import("../data/en/dialogs.js"), import("../data/en/media.js"), import("../data/en/say.js")]),
+    lessons: () => Promise.all([import("../data/en/words.js"), import("../data/en/grammar.js"), import("../data/en/dialogs.js"), import("../data/en/media.js"), import("../data/en/say.js"), import("../data/en/minute.js")]),
     living: () => import("../data/en/live.js"),
   }),
 });
@@ -36,9 +36,9 @@ export const courseNow = () => inUse ?? wantedCourse();
 export async function readCourse(courseId) {
   const course = courseById(courseId);
   if (loaded.has(course.id)) return;
-  // The Russian course has no sentences to say yet.
-  const [words, grammar, dialogs, media, say = []] = (await FILES[course.id].lessons()).map((file) => file.default);
-  loaded.set(course.id, { content: { grammar, dialogs, media, say }, deck: builtinDeck(words, dialogs, course) });
+  // The Russian course has no sentences to say yet, and no topics for a minute.
+  const [words, grammar, dialogs, media, say = [], minute = []] = (await FILES[course.id].lessons()).map((file) => file.default);
+  loaded.set(course.id, { content: { grammar, dialogs, media, say, minute }, deck: builtinDeck(words, dialogs, course) });
 }
 
 /** Put the account's course on the screens. */
@@ -109,6 +109,9 @@ export function hasCourse() {
 
 /** The lessons to be said aloud, and what is known of them. @param day  result of currentDay @returns {import("./core/say.js").SayState} */
 export const sayState = (day = currentDay()) => ({ say: hasCourse() ? course().say : [], finished: day.tracks.g, cards: day.cards, today: day.today });
+
+/** The topics of "1 daqiqa gapir", and which have been told. @param day  result of currentDay @returns {import("./core/minute.js").MinuteState} */
+export const minuteState = (day = currentDay()) => ({ topics: hasCourse() ? course().minute : [], finished: day.tracks.g, done: day.tracks.mg, days: space(currentDeck().id).days, today: day.today });
 
 /** What has to be done today for the white diamond. @param day  result of currentDay */
 export const todayTasks = (day = currentDay()) => dayTasks(day, hasCourse() ? course() : null);

@@ -30,15 +30,17 @@ async function open(context, handlers) {
  * @param {{
  *   turns: ReturnType<typeof import("./talkturns.js").talkTurns>,
  *   sound: ReturnType<typeof import("./talkturns.js").talkSound>,
+ *   live: ReturnType<typeof import("../lib/liveear.js").createLiveEar>,
  *   onView: () => void,
- * }} parts  onView: draw the talk again, it has changed only in how it is listened to
+ * }} parts  live: writes the learner's words down while they speak; onView: draw the talk again, it has changed only in how it is listened to
  * @returns {import("./talkways.js").Way}
  */
-export function freeTalk({ turns, sound, onView }) {
+export function freeTalk({ turns, sound, live, onView }) {
   const canTalkOver = talksOver(); // for the whole talk: it is chosen in the settings
   prepareEar(sound.context);
   const free = createFreeTalk({
     turns,
+    live,
     device: {
       open: (handlers) => open(sound.context, handlers),
       toLine: voiceLine,

@@ -4,8 +4,8 @@
 
 import { api, refreshAccount, signedIn } from "./account.js";
 import { courseById } from "./core/courses.js";
-import { readTime, timeAt } from "./core/talktime.js";
-import { followWallet } from "./wallet.js";
+import { isUp, readTime, timeAt } from "./core/talktime.js";
+import { followWallet, walletNow } from "./wallet.js";
 
 /** Asked again after this long: the time for talking comes back by itself, or is made longer. */
 const STALE_MS = 30_000;
@@ -36,6 +36,14 @@ export function teachersKnow() {
   if (card.accountId !== signedIn().id) card = unknown(signedIn().id);
   card = { ...card, time: timeAt(card.time, Date.now()) };
   return card;
+}
+
+/** Why nobody can be talked with now; "" when they can. @returns {"spent" | "day" | "rest" | ""} */
+export function closedBy() {
+  const { time, turns } = teachersKnow();
+  if (walletNow().seconds === 0) return "spent";
+  if (turns === 0) return "day";
+  return isUp(time) ? "rest" : "";
 }
 
 /** @param {object | null} time  what the last answer of a talk said of it, so that nothing older is shown until the server is asked */

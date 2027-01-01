@@ -9,6 +9,7 @@ import { openSentenceDrill } from "./drill.js";
 import { openMedia } from "./extras.js";
 import { openDrill, openLesson } from "./grammar.js";
 import { cardHead } from "./cardhead.js";
+import { hasMinute, openMinute } from "./minute.js";
 import { pageHead } from "./pagehead.js";
 import { openSay } from "./say.js";
 import { mixedText } from "./parts.js";
@@ -46,6 +47,7 @@ export function renderLessons(view) {
     view,
     pageHead({ title: "Darslar" }, section({ mark: "bolt", dye: "orange", title: "Mashqlar", note: "O'zing bilgan so'zlardan. Har biri kuniga bir marta, 2-3 daqiqa." }, [
       say.length > 0 ? row({ mark: icon("mic"), dye: "saffron", title: "Tez ayt", detail: "O'zbekcha gapni soat tugaguncha inglizcha ayt", isDone: false, onclick: openSay }) : null,
+      hasMinute() ? row({ mark: icon("chat"), dye: "violet", title: "1 daqiqa gapir", detail: "Bitta mavzuni Mehribonga 3 marta gapirib ber", isDone: false, onclick: () => openMinute() }) : null,
       row({ mark: icon("shuffle"), dye: "indigo", title: "Gap yig'ish", detail: "Tinglab, so'zlardan gap tuzish: 6 ta gap", isDone: false, onclick: openSentenceDrill }),
       row({ mark: icon("bolt"), dye: "ruby", title: courseNow().forms.title, detail: courseNow().forms.detail, isDone: false, onclick: openDrill }),
     ])),

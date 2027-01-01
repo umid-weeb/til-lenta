@@ -46,23 +46,27 @@ const OWN_VOICE_TIMES = 2;
 
 const TEACHER_SPEAKS = Object.freeze([PHASE.reacting, PHASE.speaking]);
 
+/** Where nobody writes down what is said while it is being said. */
+const NOBODY_WRITES = Object.freeze({ begin() {}, push() {}, end() {}, goOn() {}, drop() {}, written: () => "", isSettled: () => false });
+
 /**
  * @param {{
  *   turns: {
  *     now: () => object, toPhase: (phase: string) => void, settle: () => void, fail: (problem: string) => void,
- *     ask: (said: { audio: object }) => void, interrupt: () => void, withdraw: () => void, isByPhone: () => boolean,
+ *     ask: (said: { audio: object, written?: string }) => void, interrupt: () => void, withdraw: () => void, isByPhone: () => boolean, showWords: (text: string) => void,
  *   },
  *   device: {
  *     open: (handlers: { onSound: (samples: Float32Array) => void, onLost: () => void }) => Promise<{ rate: number, close: () => void }>,
  *     toLine: (samples: Float32Array, rate: number) => object, played: () => number, duck: (isOn: boolean) => void,
  *     canTalkOver: () => boolean, isSeen: () => boolean, onReleased: () => void, keepAwake: (isOn: boolean) => void,
  *   },
+ *   live?: Pick<ReturnType<typeof import("../lib/liveear.js").createLiveEar>, "begin" | "push" | "end" | "goOn" | "drop" | "written" | "isSettled">,
  *   onView: () => void,
  * }} setup
- *   withdraw: takes the last question back (the server has counted it all the same); isByPhone: the phone's own voice is speaking, which no microphone can tell from the learner's;
- *   canTalkOver: whether the microphone may stay open while the teacher speaks, for as long as they do not interrupt themselves; onView: view() has changed while the talk itself has not
+ *   withdraw: takes the last question back (the server has counted it all the same); showWords: what has been written down of the line so far; isByPhone: the phone's own voice is speaking, which no microphone can tell from the learner's;
+ *   canTalkOver: whether the microphone may stay open while the teacher speaks, for as long as they do not interrupt themselves; live: writes the learner's words down while they speak; onView: view() has changed while the talk itself has not
  */
-export function createFreeTalk({ turns, device, onView }) {
+export function createFreeTalk({ turns, device, live = NOBODY_WRITES, onView }) {
   const sense = createVoiceSense();
   let tape = null;
   const door = createMicDoor({ open: device.open, onOpened: ({ rate }) => { tape = createTape({ rate }); }, onReleased: device.onReleased });
@@ -91,12 +95,19 @@ export function createFreeTalk({ turns, device, onView }) {
     device.duck(next);
   }
 
+  /** The line has been answered, or was none. */
+  function endLine() {
+    tape?.end();
+    live.drop();
+  }
+
   /** Rest: nothing is heard until the button is pressed. */
   function pause(why = NOTE.none) {
     const wasOn = isOn;
     isOn = false;
     note = why;
     sense.reset();
+    live.drop();
     duck(false);
     door.close();
     if (wasOn) device.keepAwake(false);
@@ -138,10 +149,12 @@ export function createFreeTalk({ turns, device, onView }) {
     duck(false);
     if (before === PHASE.thinking) { // they had only paused
       turns.withdraw();
+      live.goOn();
       sense.waitLonger();
       goneOn += 1;
     } else {
       tape.begin(sense.sinceStart() + LEAD_MS);
+      live.begin(tape.line(), door.ear().rate);
       goneOn = 0;
       overAt = TEACHER_SPEAKS.includes(before) ? tape.lineMs() : -1;
       if (before !== PHASE.listening) turns.interrupt();
@@ -163,7 +176,8 @@ export function createFreeTalk({ turns, device, onView }) {
     noteOwnVoice();
     if (hearsTeacher && ownVoiceInRow > 0) { // the teacher's own words are no question to them
       ownVoiceInRow = 0;
-      tape.end();
+      endLine();
+      turns.showWords("");
       sense.reset();
       note = NOTE.unheard;
       turns.toPhase(PHASE.listening);
@@ -171,7 +185,9 @@ export function createFreeTalk({ turns, device, onView }) {
     }
     const line = tape.line(Math.max(0, sense.quietFor() - TAIL_MS));
     sense.reset();
-    turns.ask({ audio: device.toLine(line, door.ear().rate) }); // the tape runs on: they may go on speaking
+    const written = live.written();
+    live.end();
+    turns.ask({ audio: device.toLine(line, door.ear().rate), ...(written ? { written } : {}) }); // the tape runs on: they may go on speaking
   }
 
   /** They do not stop. */
@@ -182,7 +198,7 @@ export function createFreeTalk({ turns, device, onView }) {
       return;
     }
     cutOffInRow = 0;
-    tape.end();
+    endLine();
     pause(NOTE.noisy);
   }
 
@@ -206,7 +222,7 @@ export function createFreeTalk({ turns, device, onView }) {
     return sinceTeacherMs < ECHO_TAIL_MS ? 0 : null;
   }
 
-  /** Whether the line on its way may still be gone on with. */
+  /** Whether the line may still be gone on with once it is on its way. */
   function canGoOn() {
     const { time, wallet } = turns.now();
     const left = runningOut(time, wallet)?.left ?? Infinity;
@@ -225,11 +241,12 @@ export function createFreeTalk({ turns, device, onView }) {
     const features = featuresOf(samples, ear.rate);
     level = features.level;
     tape.push(samples);
+    live.push(samples);
     if (isDeaf()) {
       sense.reset();
       return;
     }
-    switch (sense.hear({ ...features, ms, played: playedNow(ms) })) {
+    switch (sense.hear({ ...features, ms, played: playedNow(ms), isGoingOn: phase() === PHASE.thinking, isSettled: live.isSettled(), isLast: sense.isHearing() && !canGoOn() })) {
       case HEARD.maybe: duck(TEACHER_SPEAKS.includes(phase())); break;
       case HEARD.dropped: duck(false); break;
       case HEARD.speech: begin(); break;
@@ -261,7 +278,7 @@ export function createFreeTalk({ turns, device, onView }) {
       return;
     }
     if (now === PHASE.reacting) {
-      tape?.end(); // answered: what comes next is a line of its own
+      endLine(); // answered: what comes next is a line of its own
       sense.reset();
       sense.waitLess();
       unheardInRow = 0;
@@ -330,7 +347,7 @@ export function createFreeTalk({ turns, device, onView }) {
       if (!isOn) return false;
       unheardInRow += 1;
       turns.withdraw();
-      tape?.end(); // it may have been said with the button
+      endLine();
       if (unheardInRow < NOISY_AFTER) {
         note = NOTE.unheard;
         turns.settle();

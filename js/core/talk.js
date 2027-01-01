@@ -26,7 +26,7 @@ const CLOSE = "close";
 const WRONG = "wrong";
 
 export function newTalk(mode, face) {
-  return { mode, face, phase: PHASE.thinking, heard: "", say: "", phrase: null, verdict: "none", own: "", fix: null, level: 0, right: 0, topic: null, left: null, time: null, wallet: null, isOver: false, problem: "", history: [], moves: [], quiz: null, card: null };
+  return { mode, face, phase: PHASE.thinking, heard: "", words: "", say: "", phrase: null, verdict: "none", own: "", fix: null, level: 0, right: 0, topic: null, left: null, time: null, wallet: null, isOver: false, problem: "", history: [], moves: [], quiz: null, card: null };
 }
 
 const withLine = (history, who, text) => (text ? [...history, { who, text }].slice(-HISTORY) : history);
@@ -68,11 +68,16 @@ function taskAfter({ moves, quiz, card }, event) {
 /** The same talk, with what the server says is left of the time and the diamonds. */
 export const withUse = (talk, event) => ({ ...talk, left: event.left, time: readTime(event.time, event.at), wallet: walletOf(event) });
 
+/** What the learner is saying, or has just said, while nobody is sure of it yet. @param {string} words */
+export const withWords = (talk, words) => ({ ...talk, words });
+
 /** What a line from the server changes. */
 export function onEvent(talk, event) {
   switch (event.type) {
+    case "hearing": // words that were written while they were being said stay: a second guess would only flicker
+      return talk.words === "" ? withWords(talk, event.text) : talk;
     case "heard":
-      return { ...talk, heard: event.text, say: "", verdict: "none", own: "", fix: null, history: withLine(talk.history, "me", event.text) };
+      return { ...talk, heard: event.text, words: "", say: "", verdict: "none", own: "", fix: null, history: withLine(talk.history, "me", event.text) };
     case "reply":
       return {
         ...withUse(talk, event),
@@ -94,7 +99,10 @@ const PASSING = Object.freeze(["laugh", "surprised", "coy"]);
 const TEACHER_BUSY = Object.freeze([PHASE.thinking, PHASE.reacting, PHASE.speaking]);
 const calmed = ({ mode, face }) => (PASSING.includes(face) ? FIRST_FACES[mode] : face);
 
-export const toPhase = (talk, phase) => ({ ...talk, phase, problem: "", face: TEACHER_BUSY.includes(phase) ? talk.face : calmed(talk) });
+/** While somebody speaks, and until the teacher has heard them. */
+const WORDS_COME = Object.freeze([PHASE.listening, PHASE.thinking]);
+
+export const toPhase = (talk, phase) => ({ ...talk, phase, problem: "", words: WORDS_COME.includes(phase) ? talk.words : "", face: TEACHER_BUSY.includes(phase) ? talk.face : calmed(talk) });
 /** The time for one sitting is used up: this talk is over, whatever is pressed. */
 export const TIME_UP = "talk_over";
 /** So it is when the last diamond has been spent. */

@@ -67,7 +67,7 @@ export function addStudent(groupId, classmates, redraw) {
     courseField(current, redraw),
     ageField(current, redraw),
     startDiamonds(current),
-    h("p", { class: "muted small" }, `Suhbatda o'quvchining ovozi Google Gemini xizmatiga boradi. Suhbat matni ${TEXT_DAYS} kun saqlanadi, uni ilova egasi o'qiydi. Yosh o'quvchining ota-onasiga aytib qo'y.`),
+    h("p", { class: "muted small" }, `Suhbatda o'quvchining ovozi gapirayotgan paytidayoq telefonidan to'g'ridan-to'g'ri Google Gemini xizmatiga boradi. Suhbat matni ${TEXT_DAYS} kun saqlanadi, uni ilova egasi o'qiydi. Yosh o'quvchining ota-onasiga aytib qo'y.`),
     status,
     h(
       "div",

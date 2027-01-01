@@ -91,7 +91,7 @@ export function addPhrases(ids) {
 
 /**
  * Mark a lesson, dialogue, song or night replay as done today.
- * @param track    "g" | "d" | "m" | "nt" | "gd" | "sb" (the sentence drill) | "sy" (the sentences said aloud)
+ * @param track    "g" | "d" | "m" | "nt" | "gd" | "sb" (the sentence drill) | "sy" (the sentences said aloud) | "mg" (a topic told for a minute)
  * @param key      item number within the track
  * @param dayField counter of the day entry to set
  * @param deck     the course it belongs to, when another one may have been chosen meanwhile
@@ -121,6 +121,12 @@ export function noteLiving(told, deck) {
   const { today } = currentDay(new Date(), deck);
   const next = cardAfter(space(deck.id).cards[cardId], told.result, today, nowSeconds());
   if (next) saveCard(deck.id, LIVE_BUCKET, cardId, next);
+}
+
+/** How many words the first minute about the first topic had: by them the same topic is compared with itself later. One measure a day. @param {number} words */
+export function noteMinute(words, deck) {
+  const { today, entry } = currentDay(new Date(), deck);
+  if (words > 0 && !entry.mm) patchDay(deck.id, today, { mm: words });
 }
 
 /** The learner said something to the AI teacher today: extra work, which the red diamond asks for. */

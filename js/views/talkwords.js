@@ -103,11 +103,27 @@ function correctionPanel({ said, ru, uz, why }, onListen) {
   );
 }
 
+/** What is being said at this moment: one line, of which the newest words are always seen. Nothing is read out before it is certain. */
+function wordsComing() {
+  const text = h("span", { class: "words" });
+  const line = h("p", { class: "mine coming", "aria-hidden": "true", hidden: true }, text);
+  return {
+    node: line,
+    paint: whenChanged(({ words }) => [words], ({ words }) => {
+      line.hidden = words === "";
+      text.textContent = words;
+      if (words !== "") line.classList.toggle("runs", text.offsetWidth > line.clientWidth - 2 * parseFloat(getComputedStyle(line).paddingLeft));
+    }),
+  };
+}
+
 /** The learner's words with a mark; the mark of a mistake opens the correction. */
 export function learnerWords(onListen) {
+  const coming = wordsComing();
   const node = h("div", { class: "mine-slot" });
   const spoken = h("div", { class: "mine-live", "aria-live": "polite" });
   let panel = null;
+  let isComing = false; // the certain words take the place of those that stood there
   const plain = (talk, mark, className) => h("p", { class: `mine ${className}` }, h("span", { class: "sr-only" }, mark ? "Sen, to'g'ri: " : "Sen: "), mark ? icon(mark, { size: "sm" }) : null, h("span", { class: "words" }, talk.heard));
 
   const isPraised = (talk) => isAttempt(talk) && isRight(talk);
@@ -117,20 +133,28 @@ export function learnerWords(onListen) {
     const card = correctionPanel(correction, onListen);
     panel = popover(chip, card);
     mount(spoken, chip);
-    mount(node, spoken, card);
+    mount(node, spoken, coming.node, card);
   }
+
+  const paintSaid = whenChanged((talk) => [talk.heard, talk.fix, isPraised(talk)], (talk) => {
+    panel?.close();
+    panel = null;
+    mount(node, spoken, coming.node);
+    spoken.classList.toggle("follows", isComing);
+    const correction = correctionOf(talk);
+    if (talk.heard === "") mount(spoken);
+    else if (correction) wrong(talk, correction);
+    else mount(spoken, isPraised(talk) ? plain(talk, "check", "ok") : plain(talk, null, ""));
+  });
 
   return {
     node,
-    paint: whenChanged((talk) => [talk.heard, talk.fix, isPraised(talk)], (talk) => {
-      panel?.close();
-      panel = null;
-      mount(node, spoken);
-      const correction = correctionOf(talk);
-      if (talk.heard === "") mount(spoken);
-      else if (correction) wrong(talk, correction);
-      else mount(spoken, isPraised(talk) ? plain(talk, "check", "ok") : plain(talk, null, ""));
-    }),
+    paint(talk) {
+      paintSaid(talk);
+      isComing = talk.words !== "";
+      spoken.classList.toggle("gives-way", isComing); // only out of sight: put back later, it would be read out again
+      coming.paint(talk);
+    },
     close: () => panel?.close(),
   };
 }

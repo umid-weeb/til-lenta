@@ -7,6 +7,7 @@ import { secondsFor } from "../core/say.js";
 import { inStyleOf, isSaidRight } from "../core/spoken.js";
 import { compareWords, inOneLine } from "../core/worddiff.js";
 import { h } from "../lib/dom.js";
+import { pastDoubleTap } from "../lib/doubletap.js";
 import { OUTCOME, hearOut } from "../lib/hearout.js";
 import { getState } from "../store.js";
 import { button, mixedText, nextButton, speakButton, verdict } from "./parts.js";
@@ -14,8 +15,6 @@ import { sayDial } from "./saydial.js";
 
 const MS_PER_SECOND = 1000;
 const ADVANCE_DELAY_MS = 1100;
-/** The second tap of a double one falls on what has just come up: it is not meant. */
-const DOUBLE_TAP_MS = 350;
 /** For the microphone to come on; the first time, people have a question of the phone to answer. */
 const SECONDS_TO_START = 8;
 const SECONDS_TO_ALLOW = 40;
@@ -28,17 +27,10 @@ let isAllowed = false;
  * @property {string} lang
  * @property {(passed: boolean) => void} onAnswer  counts the answer
  * @property {() => void} onNext
+ * @property {number} [seconds]  the time to say it in, when it is not the usual one
  */
 
 const uzbekLine = (text) => h("p", { class: "say-line", tabIndex: -1 }, text);
-
-/** What a button does, once the screen has stood for a moment. */
-function settled() {
-  const shownAt = performance.now();
-  return (act) => () => {
-    if (performance.now() - shownAt >= DOUBLE_TAP_MS) act();
-  };
-}
 
 /** The button that was pressed is gone: a screen reader goes on from here. */
 const readFrom = (selector) => document.querySelector(`#overlay ${selector}`)?.focus({ preventScroll: true });
@@ -64,7 +56,7 @@ function showAnswer(stage, { item, lead, lang }, heard = "") {
 
 /** @param {{ title: string, heard?: string, claim?: string }} miss  claim: for whoever did say it, and was not heard right */
 function showMiss(stage, step, { title, heard = "", claim = "" }) {
-  const tap = settled();
+  const tap = pastDoubleTap();
   const settle = (passed) => tap(() => {
     step.onAnswer(passed);
     step.onNext();
@@ -88,11 +80,10 @@ const MISSES = Object.freeze({
  * @returns {() => boolean} calls it off; says whether the sentence was still being asked
  */
 export function sayByEar(stage, step) {
-  const { item, lang, onAnswer, onNext, onSound, onSilent, onDeaf, onAlone } = step;
-  const seconds = secondsFor(item);
+  const { item, lang, onAnswer, onNext, onSound, onSilent, onDeaf, onAlone, seconds = secondsFor(item) } = step;
   const dial = sayDial(seconds);
   const status = h("p", { class: "say-status", role: "status", lang: "uz" }, "Mikrofon ochilyapti…");
-  const tap = settled();
+  const tap = pastDoubleTap();
   let advance = 0;
   let isAsked = true;
 
@@ -156,10 +147,9 @@ export function sayByEar(stage, step) {
  * @returns {() => boolean} calls it off; says whether the sentence was still being asked
  */
 export function sayAlone(stage, step) {
-  const { item, onAnswer, onNext, onEar } = step;
-  const seconds = secondsFor(item);
+  const { item, onAnswer, onNext, onEar, seconds = secondsFor(item) } = step;
   const dial = sayDial(seconds);
-  const tap = settled();
+  const tap = pastDoubleTap();
   let timeUp = 0;
   let isAsked = true;
   const callOff = () => {
@@ -171,7 +161,7 @@ export function sayAlone(stage, step) {
     callOff();
     isAsked = false;
     showAnswer(stage, step);
-    const tapNow = settled();
+    const tapNow = pastDoubleTap();
     const settle = (passed) => tapNow(() => {
       onAnswer(passed);
       onNext();

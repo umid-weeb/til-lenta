@@ -13,6 +13,7 @@ import { shuffle } from "../core/session.js";
 import { canDictate } from "../lib/dictation.js";
 import { h, toast } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
+import { pauseOutOfSight } from "../lib/outofsight.js";
 import { button, doneBlock, nextButton } from "./parts.js";
 import { sayAlone, sayByEar } from "./saysteps.js";
 import { openStage } from "./stage.js";
@@ -132,24 +133,6 @@ function runRound(stage, items, { isPractice, setCancel }) {
   };
   next();
   return next;
-}
-
-/**
- * Nobody is listened to, and no clock runs, while the page is out of sight; back on it, the sentence is asked again.
- * @param {{ cancel: () => boolean, resume: () => void }} round  cancel: says whether a sentence was being asked
- * @returns {() => void} ends the watch
- */
-function pauseOutOfSight({ cancel, resume }) {
-  let isPaused = false;
-  const onChange = () => {
-    if (document.hidden) isPaused = cancel() || isPaused;
-    else if (isPaused) {
-      isPaused = false;
-      resume();
-    }
-  };
-  document.addEventListener("visibilitychange", onChange);
-  return () => document.removeEventListener("visibilitychange", onChange);
 }
 
 /** What is due today; after that, any sentences of the lessons done so far, which change no dates. */

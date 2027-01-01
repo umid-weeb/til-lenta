@@ -21,12 +21,23 @@ const MAYBE_MS = 80;
 const SPEECH_MS = 125;
 /** Over the teacher's voice: a "ha" or a cough is no interruption. */
 const SPEECH_OVER_MS = 380;
+/** A line that is on its way is gone on with in the same voice. For a fainter one it takes more than a syllable… */
+const SPEECH_FAINT_MS = 240;
+const LIKE_THE_LINE = 0.5;
+/** …and what is fainter still is a television, or somebody in the next room. */
+const HARDLY_THEIRS = 0.2;
+/** A line does not go on for what is so much fainter than the rest of it. */
+const STILL_LIKE_THE_LINE = 0.15;
 /** Between two syllables a line that has not quite begun is forgotten half as fast as it grew. */
 const FORGET = 0.5;
 /** Learners look for words. A line sent too early can still be gone on with (see freetalk.js), so this need not be longer. */
-const PAUSE_MS = 1_000;
-const LONGER_MS = 450;
-const LONGEST_PAUSE_MS = 2_200;
+const PAUSE_MS = 800;
+/** After a whole sentence nobody is looking for a word. */
+const SOONER_MS = 250;
+/** Where nothing can be added to a line any more, whatever comes after its end is lost. */
+const LAST_PAUSE_MS = 1_000;
+const LONGER_MS = 500;
+const LONGEST_PAUSE_MS = 1_900;
 /** What is given back with every line that was not gone on with. */
 const SHORTER_MS = 100;
 
@@ -155,10 +166,28 @@ function createEcho() {
   };
 }
 
+/** How loud the learner speaks, as a mean of the line; still known when it has ended. */
+function createLoudness() {
+  let sum = 0;
+  let count = 0;
+  return {
+    begin() {
+      sum = 0;
+      count = 0;
+    },
+    add(level) {
+      sum += level;
+      count += 1;
+    },
+    mean: () => (count > 0 ? sum / count : 0),
+  };
+}
+
 /** One listener for the whole talk: it learns the room and the loudspeaker as it goes. */
 export function createVoiceSense() {
   const roomAt = createRoom();
   const echo = createEcho();
+  const line = createLoudness();
   let pauseMs = PAUSE_MS;
   let isHearing = false;
   let isMaybe = false;
@@ -167,6 +196,7 @@ export function createVoiceSense() {
   let quietMs = 0; // since they last spoke; still known when the line has just ended
   let lowest = Infinity; // pitch of a line that has not quite begun
   let highest = 0;
+  let loudest = 0; // likewise
 
   function reset() {
     isHearing = false;
@@ -175,24 +205,28 @@ export function createVoiceSense() {
     sinceMs = 0;
     lowest = Infinity;
     highest = 0;
+    loudest = 0;
   }
 
-  /** @param {number} pitch  0 when there was no voice */
-  function follow(pitch, ms, enoughMs) {
+  /** @param {{ level: number, pitch: number, ms: number }} piece  pitch: 0 when there was no voice */
+  function follow({ level, pitch, ms }, enoughMs) {
     voiceMs = pitch > 0 ? Math.min(voiceMs + ms, enoughMs) : Math.max(0, voiceMs - ms * FORGET);
     sinceMs = voiceMs > 0 ? sinceMs + ms : 0;
     lowest = voiceMs > 0 ? Math.min(lowest, pitch || lowest) : Infinity;
     highest = voiceMs > 0 ? Math.max(highest, pitch) : 0;
+    loudest = voiceMs > 0 ? Math.max(loudest, level) : 0;
   }
 
-  function begin(pitch, ms, isOver) {
-    const enoughMs = isOver ? SPEECH_OVER_MS : SPEECH_MS;
-    follow(pitch, ms, enoughMs);
+  function begin(piece, { isOver, isGoingOn }) {
+    const isFaint = isGoingOn && Math.max(loudest, piece.level) < line.mean() * LIKE_THE_LINE;
+    const enoughMs = isOver ? SPEECH_OVER_MS : isFaint ? SPEECH_FAINT_MS : SPEECH_MS;
+    follow(piece, enoughMs);
     // Not only while the voice sounds: a "ha" said just as the teacher falls silent is over before it can be told from an echo.
     if (voiceMs >= enoughMs && highest > lowest * MOVES) {
       isHearing = true;
       isMaybe = false;
       quietMs = 0;
+      if (!isGoingOn) line.begin();
       return HEARD.speech;
     }
     if (!isMaybe && voiceMs >= MAYBE_MS) {
@@ -207,26 +241,33 @@ export function createVoiceSense() {
     return HEARD.nothing;
   }
 
-  function goOn(isStill, ms) {
+  function goOn(isStill, ms, { isSettled, isLast }) {
     sinceMs += ms;
     quietMs = isStill ? 0 : quietMs + ms;
-    if (quietMs < pauseMs) return HEARD.nothing;
+    if (quietMs < (isLast ? Math.max(pauseMs, LAST_PAUSE_MS) : pauseMs - (isSettled ? SOONER_MS : 0))) return HEARD.nothing;
     reset();
     return HEARD.end;
   }
 
   return {
     /**
-     * @param {{ level: number, pitch: number, ms: number, played: number | null }} piece
-     *   level, pitch: see featuresOf; ms: how long the piece is; played: how loud the teacher is at this moment, null while they are silent
+     * @param {{ level: number, pitch: number, ms: number, played: number | null, isGoingOn?: boolean, isSettled?: boolean, isLast?: boolean }} piece
+     *   level, pitch: see featuresOf; ms: how long the piece is; played: how loud the teacher is at this moment, null while they are silent;
+     *   isGoingOn: whoever speaks now goes on with a line that was taken for finished; isSettled: what they have said so far is a whole sentence;
+     *   isLast: whatever they say after the end of this line cannot be added to it
      * @returns {string} one of HEARD
      */
-    hear({ level, pitch, ms, played }) {
+    hear({ level, pitch, ms, played, isGoingOn = false, isSettled = false, isLast = false }) {
       const room = roomAt(level, ms);
       const teacher = played === null ? 0 : echo.at({ level, played, ms, isAlone: voiceMs === 0 && !isHearing });
       const start = Math.max(START_LEVEL, room * ABOVE_ROOM, teacher * ABOVE_ECHO);
-      if (!isHearing) return begin(level > start ? pitch : 0, ms, played !== null);
-      return goOn(level > start || (pitch > 0 && level > Math.max(KEEP_LEVEL, room * STILL_ABOVE_ROOM)), ms);
+      if (!isHearing) {
+        const isLoudEnough = level > start && (!isGoingOn || level > line.mean() * HARDLY_THEIRS);
+        return begin({ level, pitch: isLoudEnough ? pitch : 0, ms }, { isOver: played !== null, isGoingOn });
+      }
+      if (pitch > 0 && level > start) line.add(level);
+      const isStill = level > start || (pitch > 0 && level > Math.max(KEEP_LEVEL, room * STILL_ABOVE_ROOM));
+      return goOn(isStill && level > line.mean() * STILL_LIKE_THE_LINE, ms, { isSettled, isLast });
     },
     isHearing: () => isHearing,
     /** How long ago the line began, in milliseconds. */

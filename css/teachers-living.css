@@ -28,7 +28,7 @@
   .talk .living-figure :is(.still, .living) { -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); }
 }
 /* In the globe head and shoulders, cut off by the glass. */
-.globe .teacher:is(.kind, .strict) { position: absolute; inset: 1.5px; width: auto; height: auto; overflow: hidden; border-radius: 50%; }
-.globe .teacher .living-figure { top: 9%; bottom: auto; height: 188%; }
+:is(.globe, .minute-globe) .teacher:is(.kind, .strict) { position: absolute; inset: 1.5px; width: auto; height: auto; overflow: hidden; border-radius: 50%; }
+:is(.globe, .minute-globe) .teacher .living-figure { top: 9%; bottom: auto; height: 188%; }
 /* The light on the glass would lie over the face. */
 :is(.kind-talk, .strict-talk) .globe::after { opacity: 0.4; }
