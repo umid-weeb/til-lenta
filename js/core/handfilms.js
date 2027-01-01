@@ -18,4 +18,9 @@ export const HAND_FILMS = Object.freeze({
   cheers: Object.freeze({"held": 1.557, "again": null, "ends": 3.5}),
   halts: Object.freeze({"held": 1.557, "again": null, "ends": 3.5}),
   hips: Object.freeze({"held": 1.557, "again": null, "ends": 3.5}),
+  beats: Object.freeze({"held": null, "again": null, "ends": 2.614}),
+  waves: Object.freeze({"held": null, "again": null, "ends": 2.977}),
+  laughs: Object.freeze({"held": 0.92, "again": null, "ends": 2.227}),
+  thinks: Object.freeze({"held": null, "again": null, "ends": 2.977}),
+  shrugs: Object.freeze({"held": 1.239, "again": null, "ends": 2.864}),
 });

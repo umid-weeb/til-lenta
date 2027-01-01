@@ -5,7 +5,7 @@
 // lib/livingstage.js draws that. Where that cannot be drawn there is a plain
 // picture; where nothing should move the face changes without a movement.
 
-import { createActing } from "../../core/acting.js";
+import { ANSWERING, createActing } from "../../core/acting.js";
 import { createHands } from "../../core/handacting.js";
 import { createBody, sleepingFace, stillFace } from "../../core/liveliness.js";
 import { SHUT } from "../../core/mouthshape.js";
@@ -234,8 +234,10 @@ export function livingFigure(figure) {
   return {
     node,
     follow(talk) {
+      const isNewAnswer = ANSWERING.includes(talk.phase) && !ANSWERING.includes(phase);
       phase = talk.phase;
       feel(acting.follow(talk));
+      if (isNewAnswer) shownMs = 0; // it may be felt already, but until now for another reason
     },
     utter(loudness, shape = { ...SHUT, open: loudness }) {
       sound = { ...sound, voice: loudness, shape, heard: 0 };

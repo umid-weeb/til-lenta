@@ -10,7 +10,7 @@
 //   knit   0 … 1 how close they are drawn to each other: down it is anger, up it is grief
 //   lids   -1 wide open … 1 shut, wink: one eye          x, y   where the eyes look: right and up are more
 //   yaw, pitch, roll  degrees: the head to the right, up, and hanging to the left
-//   lean   pixels to the side    near  0 … 1 towards the learner    sink  pixels the shoulders go down
+//   lean   pixels to the side    near  0 … 2 towards the learner, below nothing away    sink  pixels the shoulders go down
 //          (tilt, how far the shoulders lean over, follows the head by itself: core/liveliness.js)
 //   heat   0 … 1 how red the face is, for those who redden
 

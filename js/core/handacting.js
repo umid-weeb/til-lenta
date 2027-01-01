@@ -12,14 +12,14 @@ const NEXT_REST_MS = Object.freeze([1_400, 4_200]);
 const between = ([least, most], random) => least + (most - least) * random();
 
 /**
- * @typedef {{ handsOf: Record<string, readonly string[]>, talking: readonly string[], staysMs: Record<string, readonly [number, number]> }} Manners
- *   handsOf: the movements that go with a feeling; talking: those that come again while the figure talks, and never while it is silent; staysMs: how long each is wanted
+ * @typedef {{ handsOf: Record<string, readonly string[]>, talking: readonly string[], aloud?: readonly string[], staysMs: Record<string, readonly [number, number]> }} Manners
+ *   handsOf: the movements that go with a feeling; talking: those that come again while the figure talks, and never while it is silent; aloud: those that go with words as well, but once for one feeling; staysMs: how long each is wanted
  * @param {Manners} manners
  * @param {{ random?: () => number }} [chance]
  * @returns {{ feel: (mood: string) => void, step: (ms: number, now: { isSpeaking: boolean, canPlay: (name: string) => boolean }) => string | null, isOver: () => void }}
  *   feel: something else is felt now; step: the movement that is wanted at this moment, or null; isOver: it has been played to its end
  */
-export function createHands({ handsOf, talking, staysMs }, { random = Math.random } = {}) {
+export function createHands({ handsOf, talking, aloud = [], staysMs }, { random = Math.random } = {}) {
   let mood = "calm";
   let wish = null;
   let restMs = 0;
@@ -30,7 +30,8 @@ export function createHands({ handsOf, talking, staysMs }, { random = Math.rando
   let isNew = false;
 
   function choice({ isSpeaking, canPlay }) {
-    const fitting = (handsOf[mood] ?? []).filter((name) => canPlay(name) && (talking.includes(name) ? isSpeaking : !isSaid));
+    const isTime = (name) => (talking.includes(name) ? isSpeaking : !isSaid && (isSpeaking || !aloud.includes(name)));
+    const fitting = (handsOf[mood] ?? []).filter((name) => canPlay(name) && isTime(name));
     const fresh = fitting.filter((name) => name !== last);
     const among = fresh.length > 0 ? fresh : fitting;
     return among[Math.floor(random() * among.length)] ?? null;

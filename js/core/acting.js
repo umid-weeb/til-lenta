@@ -53,7 +53,8 @@ export function scenesFor(script, talk, hadGrudge = false) {
   }
 }
 
-const ANSWERING = Object.freeze([PHASE.reacting, PHASE.speaking]);
+/** The phases in which there is an answer. */
+export const ANSWERING = Object.freeze([PHASE.reacting, PHASE.speaking]);
 const RECENT = 3;
 /** So many quiet feelings one after another, and the figure shows that it is waiting. */
 const PATIENCE = 4;

@@ -62,7 +62,10 @@ vec2 carried(vec2 from) {
 /** From the lower edge, which stays where it is, up to here the tilt of the shoulders grows; the head is 1 up. */
 const SHOULDERS = 0.5;
 
-const vertexOf = ({ FRAME, ZOOM }, sheet) => `
+/** Whoever leans towards somebody brings the face nearer, not the hips: from the lower edge up to here it grows. */
+export const LEANS = 0.72;
+
+const vertexOf = ({ FRAME, ZOOM, EYES }, sheet) => `
 attribute vec2 place;
 attribute vec4 yawed;
 attribute vec4 pitched;
@@ -89,11 +92,13 @@ void main() {
   at = place + moved;
   vec2 frame = ${vec(FRAME.width, FRAME.height)};
   float up = (frame.y - here.y) / ${float(FRAME.reach)};
-  float scale = 1.0 + ${float(ZOOM)} * body.x;
+  float leans = clamp(up / ${float(LEANS)}, 0.0, 1.0);
+  float scale = 1.0 + ${float(ZOOM)} * body.x * leans * leans * (3.0 - 2.0 * leans);
+  float eyes = ${float((EYES.left[1] + EYES.right[1]) / 2)};
   float chest = 1.0 + 0.0016 * body.w * (1.0 - smoothstep(0.3, 0.75, up));
   vec2 turned = tilt * tilted(up);
   float x = frame.x * 0.5 + (here.x - frame.x * 0.5) * scale * chest + body.y * up * up - turned.y * ${float(FRAME.reach)};
-  float y = frame.y + (here.y - frame.y) * scale - body.w * smoothstep(0.0, 0.55, up) + body.z * (0.35 + 0.65 * up) - (here.x - frame.x * 0.5) * turned.x;
+  float y = eyes + (here.y - eyes) * scale - body.w * smoothstep(0.0, 0.55, up) + body.z * (0.35 + 0.65 * up) - (here.x - frame.x * 0.5) * turned.x;
   gl_Position = vec4(x / frame.x * 2.0 - 1.0, 1.0 - y / frame.y * 2.0, 0.0, 1.0);
 }`;
 

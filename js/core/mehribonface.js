@@ -3,8 +3,8 @@
 
 /** The picture the figure stands in, in pixels; `reach`: how high it is in it, from the lower edge. */
 export const FRAME = Object.freeze({ width: 1000, height: 1000, reach: 930 });
-/** How much larger the figure is for every 1 of `near`. */
-export const ZOOM = 0.016;
+/** How much larger the face is for every 1 of `near`. */
+export const ZOOM = 0.045;
 
 /**
  * Each part in the order in which they are laid over each other: where it lies (x, y, width, height), how many
